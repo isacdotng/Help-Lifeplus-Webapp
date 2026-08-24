@@ -1,0 +1,120 @@
+{% extends '../base.html' %}
+{% load static %}
+{% load humanize %}
+{% load crispy_forms_tags %}
+
+{% block title %}Create Deposit{% endblock title %}
+
+{% block content %}
+
+
+<div class="container-fluid bg-soft min-vh-100">
+    <div class="row">
+        <div class="col-12">
+            {% include '../includes/alerts.html' %}
+            {% include 'includes/member_nav.html' %}
+
+            <main class="content">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center py-4">
+                    <div class="d-block mb-4 mb-md-0">
+                        <nav aria-label="breadcrumb" class="d-none d-md-inline-block">
+                            <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent">
+                                <li class="breadcrumb-item">
+                                    <a href="{% url 'memberDashboard' %}"><span class="fas fa-home"></span></a>
+                                </li>
+                                <li class="breadcrumb-item"><a href="{% url 'savings:plans_list' %}">Savings</a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'savings:plan_details' plan.pk %}">{{ plan.get_plan_type_display }}</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">Create Deposit</li>
+                            </ol>
+                        </nav>
+                        <div class="mb-4">
+                            <a href="{% url 'savings:plan_details' plan.pk %}" class="text-decoration-none text-muted">
+                                <i class="fas fa-arrow-left me-2"></i>Back to Savings Plan
+                            </a>
+                        </div>
+                        <h2 class="h5">Create Deposit</h2>
+                    </div>
+                </div>
+
+                <div class="container-fluid">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-xl-8">
+                            <div class="card card-body border-0 shadow mb-4">
+                                <h2 class="h5 mb-4">Payment Details</h2>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-group">
+                                            <label class="form-control-label">Bank Name</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" value="{{ form.bank_name.value }}" disabled>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-group">
+                                            <label class="form-control-label">Account Name</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" value="{{ form.account_name.value }}" disabled>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12 mb-3">
+                                        <div class="form-group">
+                                            <label class="form-control-label">Account Number</label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control" id="account_number" value="{{ form.account_number.value }}" readonly>
+                                                <div class="input-group-append">
+                                                    <button class="btn btn-outline-primary" type="button" onclick="copyAccountNumber()">
+                                                        <i class="fas fa-copy"></i> Copy
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <small class="form-text text-muted">Click the copy button or select to copy the account number</small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h2 class="h5 mb-4">Deposit Details</h2>
+                                <form action="{% url 'savings:create_deposit' plan.pk %}" method="post" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            {{ form.amount|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-12 mb-3">
+                                            {{ form.payment_proof|as_crispy_field }}
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <button type="submit" class="btn btn-primary">Submit Deposit</button>
+                                        <a href="{% url 'savings:plan_details' plan.pk %}" class="btn btn-secondary"><span class="text-white">Cancel</span></a>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function copyAccountNumber() {
+    var accountNumber = document.getElementById("account_number");
+    accountNumber.select();
+    document.execCommand("copy");
+
+    // Show a tooltip or some indication that the copy was successful
+    var button = event.currentTarget;
+    var originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+    setTimeout(function() {
+        button.innerHTML = originalText;
+    }, 5000);
+}
+</script>
+{% endblock extra_js %}
+
+{% endblock content %}

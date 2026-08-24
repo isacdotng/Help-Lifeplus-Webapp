@@ -1,0 +1,76 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Django web app for **Help-LifePLUS** (formerly branded "Prudent Women Cooperative" / "MMS Wof Hof") — a member-based thrift/cooperative society. It manages membership applications, member savings plans, loans (application → disbursement → repayment), Paystack payments, and Mono bank-statement integration used for loan-eligibility checks.
+
+## Commands
+
+Setup (no virtualenv is committed):
+```bash
+pip install -r requirements.txt
+```
+
+`DATABASE_URL` must be set even for local development — `prudent_proj/settings.py` parses it directly (`urlparse(os.getenv("DATABASE_URL"))`) with no SQLite fallback. `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
+
+Migrations are **not committed** (`migrations/` is git-ignored). Generate them per app before migrating on a fresh checkout:
+```bash
+python manage.py makemigrations accounts members savings loans mono
+python manage.py migrate
+```
+
+Run the dev server:
+```bash
+python manage.py runserver
+```
+
+Tests (all `tests.py` files are currently the unedited Django boilerplate — no real test suite exists yet):
+```bash
+python manage.py test                # all apps
+python manage.py test accounts       # single app
+python manage.py test accounts.tests.ClassName.test_method_name   # single test
+```
+
+Static files: `staticfiles/` is the committed `collectstatic` output served by WhiteNoise; the `static/` source directory is git-ignored and auto-created by settings.py if missing.
+
+```bash
+python manage.py collectstatic --no-input
+```
+
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate) and `render.yaml` (`gunicorn prudent_proj.wsgi:application`).
+
+## Architecture
+
+**Apps** (all under `INSTALLED_APPS` except `apis`, which is defined but commented out and unused):
+- `accounts` — custom `User`/`UserProfile` models, auth views (login/register/activate/reset-password), role-based dashboard redirection, context processors.
+- `members` — `MembershipApplication` → `Member` lifecycle, Paystack registration-fee payment, admin review of applications/members.
+- `savings` — `SavingsPlan` (Ordinary/Special) and `SavingsTransaction` (deposit/withdrawal) against a fixed `PaymentAccount` per plan type.
+- `loans` — `LoanPlan`/`LoanTenure` → `LoanApplication` (with `Guarantor`s) → `Loan` → `LoanTransaction` (disbursement/repayment) lifecycle.
+- `mono` — Mono Open Banking integration (`MonoAccount`, `BankStatement`) used to pull and analyze a member's bank statement for loan-eligibility assessment (see `loans/utils.py:check_loan_eligibility` and `mono/utils.py`).
+- `herald` — third-party app used for notifications, wired at `/herald/`.
+
+**Auth model**: `AUTH_USER_MODEL = 'accounts.User'`, a custom `AbstractBaseUser` with `USERNAME_FIELD = 'email'` and an integer `role` field (`User.MEMBER = 1`, `User.ADMIN = 2`). Role-based redirect after login is handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), not by the `RoleMiddleware` described below.
+
+**URL routing**: each app owns its own `urls.py` with an `app_name` namespace (`members`, `savings`, `loans`, `mono`); `accounts.urls` is mounted at the site root with no namespace. Root config is `prudent_proj/urls.py`. Cross-app view reuse happens directly — e.g. `members/urls.py` routes dashboard URLs to `accounts.views`.
+
+**Payments**: Paystack integration (init/verify/callback view pairs) is duplicated per-app in `members/views.py`, `savings/views.py`, and `loans/views.py` rather than shared — check the existing pattern in one before adding a new payment flow.
+
+**Templates**: global `templates/` at the project root (not per-app `templates/` dirs), sub-divided by app (`templates/accounts`, `templates/members`, `templates/loans`, `templates/savings`, `templates/mono`, `templates/pages`, `templates/faqs`, `templates/includes`).
+
+**Admin UI**: uses `django-daisy` (`DAISY_SETTINGS` in settings.py) as the admin theme; a `django-jazzmin` config block exists but is fully commented out.
+
+## Known unwired / dead code
+
+Several modules exist in the codebase but are not actually connected to anything — don't assume they're active without checking:
+- `accounts/analytics/` (`UserAnalyticsService`, `UserActivity`/`LoginAttempt`/`UserMetrics` models) has no `__init__.py`, isn't a registered app, and is never imported outside itself — its models won't be picked up by migrations as-is.
+- `accounts/cache.py` (`ProfileCache`) is never imported/used anywhere.
+- `celery`/`@shared_task` is used in `accounts/tasks.py`, but there is no Celery app instance (no `prudent_proj/celery.py`), no Celery broker settings, and `celery` isn't in `INSTALLED_APPS` — tasks decorated with `@shared_task` will run synchronously/inline at best, not as background jobs, unless this is wired up.
+
+`accounts/middleware/` (`RoleMiddleware` and `SessionTrackingMiddleware`) and `accounts/models/session.py` (`UserSession`, only ever used by that middleware) have been removed — neither middleware was ever listed in `MIDDLEWARE` in `settings.py` or imported elsewhere, and `RoleMiddleware` also had a broken import (`detect_user_role`/`get_allowed_urls_for_role` didn't exist in `accounts.utils`), which used to make `python manage.py test` fail immediately on discovery. Role-based redirect after login remains handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), as noted above.
+
+## Notes
+
+- All secrets (`PAYSTACK_*`, `MONO_*`, `EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`, `DJANGO_SECRET_KEY`) are sourced via `decouple.config()` from environment variables / `.env` — don't hardcode credentials directly in `prudent_proj/settings.py`.
+- There is a stray `txt` file at the repo root that looks like an older/aspirational `requirements.txt` (unpinned versions, references packages like `django-comments-xtd`, `celery`, `channels`, `cloudinary` that aren't in the real `requirements.txt`). It is not used by tooling — `requirements.txt` is the source of truth.

@@ -1,0 +1,137 @@
+{% extends '../base.html' %}
+{% load static %}
+{% block content %}
+<main>
+    <section class="min-vh-100 d-flex align-items-center justify-content-center py-4 py-md-5" style="background-color: #f8f9fa;">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-12 col-md-10 col-lg-8">
+                    <div class="signin-inner my-3 my-lg-0 border border-3 rounded p-3 p-md-4 p-lg-5 w-100" style="background-color: #f1f3f5;">
+                        <div class="text-center mb-4">
+                            <!-- <img src="{% static 'images/logo.jpeg' %}" alt="Help-LifePLUS Logo" class="img-fluid mb-3" style="max-width: 150px;"> -->
+                            <h2 class="h4 mb-0">Help-LifePLUS Portal</h2>
+                        </div>
+                        {% include '../includes/alerts.html' %}
+                        <div class="text-center mb-4">
+                            <h1 class="h5 mb-0">Register Member</h1>
+                        </div>
+                        <form method="post" action="{% url 'registerMember'%}" id="registrationForm" novalidate>
+                            {% csrf_token %}
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <div class="alert alert-info">
+                                        <p class="small mb-0"><strong>Important:</strong> After registration, please check your email to activate your account.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label for="first_name" class="form-label">First Name</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-user"></span>
+                                            </span>
+                                            {{ form.first_name }}
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-3">
+                                        <label for="last_name" class="form-label">Last Name</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-user"></span>
+                                            </span>
+                                            {{ form.last_name }}
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-3">
+                                        <label for="username" class="form-label">Username</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-user"></span>
+                                            </span>
+                                            {{ form.username }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <div class="form-group mb-3">
+                                        <label for="email" class="form-label">Email</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-envelope"></span>
+                                            </span>
+                                            {{ form.email }}
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-3">
+                                        <label for="password" class="form-label">Password</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-lock"></span>
+                                            </span>
+                                            {{ form.password }}
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-3">
+                                        <label for="confirm_password" class="form-label">Confirm Password</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">
+                                                <span class="fas fa-lock"></span>
+                                            </span>
+                                            {{ form.confirm_password }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-grid gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary py-2">Sign up</button>
+                            </div>
+                        </form>
+                        <div class="position-relative my-4">
+                            <hr>
+                            <p class="small position-absolute top-50 start-50 translate-middle bg-light px-2 text-muted">or</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="mb-0">
+                                Already have an account?
+                                <a href="{% url 'login' %}" class="text-primary fw-bold">Login here</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('registrationForm');
+    const password = form.querySelector('input[name="password"]');
+    const confirmPassword = form.querySelector('input[name="confirm_password"]');
+
+    function validatePassword() {
+        if (password.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity("Passwords don't match");
+        } else {
+            confirmPassword.setCustomValidity('');
+        }
+    }
+
+    password.addEventListener('change', validatePassword);
+    confirmPassword.addEventListener('keyup', validatePassword);
+
+    // Add touch-friendly form validation
+    form.addEventListener('submit', function(event) {
+        if (!form.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+});
+</script>
+{% endblock extra_js %}

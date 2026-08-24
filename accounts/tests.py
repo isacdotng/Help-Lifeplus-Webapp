@@ -1,0 +1,67 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from members.tests import make_application, make_user
+from members.models import MembershipApplication
+from .models import User as AccountsUser
+from .utils import detectUser
+
+User = get_user_model()
+
+
+class DetectUserTests(TestCase):
+    """Bug: accounts/utils.py used MembershipApplication without importing
+    it -> NameError for any MEMBER-role user with a pending application and
+    no Member row yet (the normal state for every new applicant)."""
+
+    def test_pending_applicant_without_member_profile_does_not_crash(self):
+        user = make_user('pending_applicant@example.com')
+        make_application(user)  # status defaults to PENDING, no Member row
+
+        redirect_url = detectUser(user)
+
+        self.assertEqual(redirect_url, 'members:application_status')
+
+
+class AdminDashboardPendingCountTests(TestCase):
+    """Bug: adminDashboard filtered MembershipApplication by status='pending'
+    (lowercase), but STATUS_CHOICES/all writers use 'PENDING' -> the pending
+    applications count on the admin dashboard was always 0."""
+
+    def test_pending_applications_count_reflects_real_pending_applications(self):
+        admin = make_user('dash_admin@example.com', role=AccountsUser.ADMIN, is_staff=True)
+        applicant = make_user('dash_applicant@example.com')
+        make_application(applicant)  # status defaults to 'PENDING'
+
+        self.client.force_login(admin)
+        response = self.client.get(reverse('members:adminDashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['pending_applications'], 1)
+
+
+class UserConvenienceMethodTests(TestCase):
+    """Bug: User extends AbstractBaseUser (not AbstractUser), so it never
+    had get_full_name() -- 14+ templates across the app assumed it did and
+    were silently rendering blank names. A couple of templates also assumed
+    phone_number lives on User directly; it's actually on UserProfile."""
+
+    def test_get_full_name_combines_first_and_last_name(self):
+        user = make_user('fullname@example.com', first_name='Ada', last_name='Lovelace')
+        self.assertEqual(user.get_full_name(), 'Ada Lovelace')
+
+    def test_phone_number_proxies_to_user_profile_when_it_exists(self):
+        user = make_user('withprofile@example.com')
+        user.userprofile.phone_number = '+2348012345678'
+        user.userprofile.save()
+        self.assertEqual(user.phone_number, '+2348012345678')
+
+    def test_phone_number_is_blank_by_default(self):
+        user = make_user('defaultprofile@example.com')
+        self.assertEqual(user.phone_number, '')
+
+    def test_phone_number_is_blank_if_profile_is_missing_entirely(self):
+        user = make_user('noprofile@example.com')
+        user.userprofile.delete()
+        self.assertEqual(user.phone_number, '')
