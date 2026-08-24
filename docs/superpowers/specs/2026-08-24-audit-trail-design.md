@@ -135,3 +135,15 @@ def log_status_transition(actor, previous_status, obj, *, approved_action, rejec
 - A detail view per audit log entry.
 - Reminders and admin CSV/PDF export/reporting — separate backlog
   items, not part of this design.
+- Django-admin site bypass: actions taken through Django's built-in
+  `/admin/` change forms (not this app's own admin views) are not
+  logged — e.g. an admin editing `status` directly via `/admin/loans/loanapplication/`
+  or `/admin/savings/savingstransaction/` bypasses the ledger entirely.
+  Confirmed present for all 5 instrumented models, not just savings
+  (which additionally has an explicit `approve_transactions` bulk action
+  in `savings/admin.py`).
+- Member-initiated auto-approval bypass: Paystack payment callbacks
+  (membership registration-fee payment, savings deposits) can move a
+  `MembershipApplication`/`SavingsTransaction` to an approved state
+  without going through an admin review view, and are not logged --
+  only admin-reviewed approvals are covered by this ledger.

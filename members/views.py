@@ -174,6 +174,8 @@ def review_application(request, application_id):
 
     if request.method == 'POST':
         action = request.POST.get('action')
+        already_approved = application.status == 'APPROVED'
+        already_rejected = application.status == 'REJECTED'
         if action == 'approve':
             verified_payment_types = list(
                 PaymentVerification.objects.filter(application=application, verified=False)
@@ -204,17 +206,19 @@ def review_application(request, application_id):
             description = f'Membership application {application.application_number} for {application.full_name}'
             if verified_payment_types:
                 description += f'; {len(verified_payment_types)} payment(s) verified: ' + ', '.join(verified_payment_types)
-            log_action(request.user, 'membership_application_approved', application, description=description)
+            if not already_approved:
+                log_action(request.user, 'membership_application_approved', application, description=description)
 
             messages.success(request, 'Application approved, payments verified, and member profile created.')
         elif action == 'reject':
             application.status = 'REJECTED'
             application.rejection_reason = request.POST.get('rejection_reason', '')
             application.save()
-            log_action(
-                request.user, 'membership_application_rejected', application,
-                description=f'Membership application {application.application_number} for {application.full_name}: {application.rejection_reason}',
-            )
+            if not already_rejected:
+                log_action(
+                    request.user, 'membership_application_rejected', application,
+                    description=f'Membership application {application.application_number} for {application.full_name}: {application.rejection_reason}',
+                )
             messages.success(request, 'Application rejected.')
 
         return redirect('members:review_applications')

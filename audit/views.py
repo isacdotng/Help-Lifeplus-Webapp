@@ -1,6 +1,8 @@
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.views.generic import ListView
 
+from accounts.models import User
+
 from .models import AuditLog
 
 
@@ -11,7 +13,7 @@ class AdminRequiredMixin(UserPassesTestMixin):
     duplicated per-app in this codebase)."""
 
     def test_func(self):
-        return self.request.user.is_authenticated and self.request.user.role == 2
+        return self.request.user.is_authenticated and self.request.user.role == User.ADMIN
 
 
 class AdminAuditLogListView(AdminRequiredMixin, ListView):

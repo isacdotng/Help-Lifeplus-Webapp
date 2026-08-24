@@ -295,3 +295,13 @@ class ReviewApplicationAuditLogTests(TestCase):
         entry = AuditLog.objects.get(action='membership_application_rejected')
         self.assertEqual(entry.actor, self.admin)
         self.assertIn('Incomplete documents', entry.description)
+
+    def test_approving_twice_logs_only_one_audit_entry(self):
+        self.client.force_login(self.admin)
+        url = reverse('members:review_application', args=[self.application.id])
+        self.client.post(url, {'action': 'approve'})
+        self.client.post(url, {'action': 'approve'})
+
+        self.assertEqual(
+            AuditLog.objects.filter(action='membership_application_approved').count(), 1
+        )

@@ -15,7 +15,7 @@ def log_action(actor, action, target, description=''):
         action=action,
         content_type=ContentType.objects.get_for_model(target),
         object_id=target.pk,
-        target_repr=str(target),
+        target_repr=str(target)[:255],
         description=description,
     )
 
