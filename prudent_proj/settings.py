@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "members.apps.MembersConfig",  # Use the custom app config
     "savings.apps.SavingsConfig",
     "loans.apps.LoansConfig",
+    "audit.apps.AuditConfig",
     "mono.apps.MonoConfig",
     # "apis.apps.ApisConfig",
     'crispy_forms',
