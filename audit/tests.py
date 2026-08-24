@@ -143,3 +143,11 @@ class AdminAuditLogListViewTests(TestCase):
         entries = list(response.context['audit_logs'])
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0].action, 'guarantor_verified')
+
+    def test_pagination_controls_render_when_multiple_pages(self):
+        for _ in range(26):
+            log_action(self.admin, 'guarantor_verified', self.admin, description='bulk')
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('audit:admin_audit_log_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'page=2')

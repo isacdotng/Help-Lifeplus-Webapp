@@ -95,20 +95,20 @@
                             </table>
                         </div>
 
-                        {% if audit_logs.paginator.num_pages > 1 %}
+                        {% if page_obj.paginator.num_pages > 1 %}
                         <div class="px-4 py-3 border-top">
                             <nav>
                                 <ul class="pagination mb-0 justify-content-center">
-                                    {% if audit_logs.has_previous %}
+                                    {% if page_obj.has_previous %}
                                     <li class="page-item">
-                                        <a class="page-link" href="?page={{ audit_logs.previous_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}">
                                             <i class="fas fa-angle-left"></i>
                                         </a>
                                     </li>
                                     {% endif %}
-                                    {% if audit_logs.has_next %}
+                                    {% if page_obj.has_next %}
                                     <li class="page-item">
-                                        <a class="page-link" href="?page={{ audit_logs.next_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}{% if request.GET.date_from %}&date_from={{ request.GET.date_from }}{% endif %}{% if request.GET.date_to %}&date_to={{ request.GET.date_to }}{% endif %}">
                                             <i class="fas fa-angle-right"></i>
                                         </a>
                                     </li>
