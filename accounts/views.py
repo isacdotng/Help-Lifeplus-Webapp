@@ -16,6 +16,7 @@ from .models import User, UserProfile
 from members.models import Member, MembershipApplication
 from savings.models import SavingsTransaction, SavingsPlan
 from loans.models import LoanTransaction, Loan, LoanApplication
+from audit.models import AuditLog
 from django.template.defaultfilters import slugify
 from members.forms import MemberForm
 from .utils import detectUser, send_verification_email, get_member, get_admin
@@ -502,6 +503,9 @@ def adminDashboard(request):
         # Additional admin statistics
         'pending_withdrawals': pending_withdrawals,
         'pending_loans': pending_loans,
+
+        # Audit trail
+        'recent_activity': AuditLog.objects.select_related('actor')[:8],
 
         'debug': True,
     }

@@ -6,6 +6,7 @@ from members.tests import make_application, make_user
 from members.models import MembershipApplication
 from .models import User as AccountsUser
 from .utils import detectUser
+from audit.services import log_action
 
 User = get_user_model()
 
@@ -65,3 +66,30 @@ class UserConvenienceMethodTests(TestCase):
         user = make_user('noprofile@example.com')
         user.userprofile.delete()
         self.assertEqual(user.phone_number, '')
+
+
+class AdminDashboardRecentActivityTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            first_name='Admin', last_name='User', username='dashboard_admin',
+            email='dashboard_admin@example.com', password='pw12345',
+        )
+        self.admin.role = User.ADMIN
+        self.admin.is_active = True
+        self.admin.is_staff = True
+        self.admin.save()
+        log_action(self.admin, 'guarantor_verified', self.admin, description='seed entry')
+        self.client.force_login(self.admin)
+
+    def test_dashboard_context_includes_recent_activity(self):
+        response = self.client.get(reverse('members:adminDashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['recent_activity']), 1)
+        self.assertContains(response, 'Recent Activity')
+
+    def test_dashboard_renders_with_no_activity_yet(self):
+        from audit.models import AuditLog
+        AuditLog.objects.all().delete()
+        response = self.client.get(reverse('members:adminDashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No activity recorded yet')
