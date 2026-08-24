@@ -503,3 +503,13 @@ class AdminLoanApplicationUpdateAuditLogTests(TestCase):
         self.client.post(url, data)
 
         self.assertTrue(AuditLog.objects.filter(action='loan_application_rejected').exists())
+
+    def test_disbursing_a_loan_application_logs_an_audit_entry(self):
+        url = reverse('loans:admin_loan_update', args=[self.application.pk])
+        data = {
+            'loan_plan': self.loan_plan.pk, 'loan_amount': '20000', 'tenure': self.tenure.pk,
+            'purpose': 'business', 'status': 'disbursed', 'review_notes': '',
+        }
+        self.client.post(url, data)
+
+        self.assertTrue(AuditLog.objects.filter(action='loan_disbursed').exists())

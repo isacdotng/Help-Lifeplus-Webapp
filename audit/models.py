@@ -16,6 +16,7 @@ class AuditLog(models.Model):
         ('loan_transaction_rejected', 'Loan Transaction Rejected'),
         ('loan_application_approved', 'Loan Application Approved'),
         ('loan_application_rejected', 'Loan Application Rejected'),
+        ('loan_disbursed', 'Loan Disbursed'),
         ('guarantor_verified', 'Guarantor Verified'),
         ('membership_application_approved', 'Membership Application Approved'),
         ('membership_application_rejected', 'Membership Application Rejected'),

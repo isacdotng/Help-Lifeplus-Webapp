@@ -845,6 +845,11 @@ class AdminLoanApplicationUpdateView(AdminRequiredMixin, UpdateView):
             rejected_action='loan_application_rejected',
             description=f'Loan application for ₦{self.object.loan_amount} by {self.object.user.get_full_name()}',
         )
+        if self.object.status == 'disbursed' and previous_status != 'disbursed':
+            log_action(
+                self.request.user, 'loan_disbursed', self.object,
+                description=f'Loan application for ₦{self.object.loan_amount} by {self.object.user.get_full_name()}',
+            )
         if is_ajax_request(self.request):
             return JsonResponse({'success': True})
         return response
