@@ -1,0 +1,133 @@
+{% extends '../../base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - Audit Log{% endblock title %}
+
+{% block content %}
+<div class="container-fluid bg-soft">
+    <div class="row">
+        <div class="col-12">
+            {% include '../../includes/alerts.html' %}
+            {% include '../../includes/admin_nav.html' %}
+
+            <main class="content px-3 py-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center mb-4">
+                    <div>
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent mb-2">
+                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}"><span class="fas fa-home"></span></a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}">Help-LifePLUS</a></li>
+                                <li class="breadcrumb-item active" aria-current="page">Audit Log</li>
+                            </ol>
+                        </nav>
+                        <h2 class="h4 mb-0">Audit Log</h2>
+                        <p class="mb-0">Financial approval actions taken by admins</p>
+                    </div>
+                </div>
+
+                <!-- Filters -->
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-body">
+                        <form method="get" class="row g-3 align-items-center">
+                            <div class="col-12 col-sm-6 col-md-4">
+                                <label class="form-label">Action</label>
+                                <select name="action" class="form-select">
+                                    <option value="">All Actions</option>
+                                    {% for value, label in action_choices %}
+                                    <option value="{{ value }}" {% if request.GET.action == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-4">
+                                <label class="form-label">Date From</label>
+                                <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-4">
+                                <label class="form-label">Date To</label>
+                                <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-filter me-2"></i>Apply Filters
+                                </button>
+                                <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-light">
+                                    <i class="fas fa-redo me-2"></i>Reset
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Audit Log Table -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="border-0 text-muted px-4">When</th>
+                                        <th class="border-0 text-muted">Admin</th>
+                                        <th class="border-0 text-muted">Action</th>
+                                        <th class="border-0 text-muted">Target</th>
+                                        <th class="border-0 text-muted">Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in audit_logs %}
+                                    <tr>
+                                        <td class="px-4">{{ entry.timestamp|date:"M d, Y H:i" }}</td>
+                                        <td>{{ entry.actor.get_full_name|default:"Unknown" }}</td>
+                                        <td><span class="badge bg-primary-soft text-primary">{{ entry.get_action_display }}</span></td>
+                                        <td class="text-muted">{{ entry.target_repr }}</td>
+                                        <td class="text-muted">{{ entry.description|default:"—" }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="5" class="text-center py-5">
+                                            <div class="text-muted">
+                                                <i class="fas fa-inbox fa-3x mb-3"></i>
+                                                <p class="mb-0">No audit log entries found</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {% if audit_logs.paginator.num_pages > 1 %}
+                        <div class="px-4 py-3 border-top">
+                            <nav>
+                                <ul class="pagination mb-0 justify-content-center">
+                                    {% if audit_logs.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ audit_logs.previous_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}">
+                                            <i class="fas fa-angle-left"></i>
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if audit_logs.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ audit_logs.next_page_number }}{% if request.GET.action %}&action={{ request.GET.action }}{% endif %}">
+                                            <i class="fas fa-angle-right"></i>
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
+    .table > :not(caption) > * > * { padding: 1rem 0.75rem; }
+    .page-link { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0 3px; border-radius: 50% !important; font-size: 0.875rem; border: none; }
+    .page-link:hover { background-color: var(--bs-primary); color: white; }
+</style>
+{% endblock content %}

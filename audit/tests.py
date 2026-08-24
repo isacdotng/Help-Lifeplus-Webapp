@@ -96,3 +96,50 @@ class LogStatusTransitionTests(TestCase):
             rejected_action='loan_application_rejected',
         )
         self.assertEqual(AuditLog.objects.count(), 0)
+
+
+from django.urls import reverse
+
+from .services import log_action
+
+
+def make_staff_user(email, role=User.ADMIN, is_staff=True):
+    user = User.objects.create_user(
+        first_name='Test', last_name='User', username=email.split('@')[0],
+        email=email, password='pw12345',
+    )
+    user.role = role
+    user.is_active = True
+    user.is_staff = is_staff
+    user.save()
+    return user
+
+
+class AdminAuditLogListViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_staff_user('audit_listadmin@example.com', role=User.ADMIN, is_staff=True)
+        self.member = make_staff_user('audit_listmember@example.com', role=User.MEMBER, is_staff=False)
+        log_action(self.admin, 'guarantor_verified', self.admin, description='first')
+        log_action(self.admin, 'membership_application_approved', self.member, description='second')
+
+    def test_non_admin_cannot_view_audit_log(self):
+        self.client.force_login(self.member)
+        response = self.client.get(reverse('audit:admin_audit_log_list'))
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_anonymous_user_cannot_view_audit_log(self):
+        response = self.client.get(reverse('audit:admin_audit_log_list'))
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_admin_sees_all_entries(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('audit:admin_audit_log_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['audit_logs']), 2)
+
+    def test_filter_by_action(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse('audit:admin_audit_log_list'), {'action': 'guarantor_verified'})
+        entries = list(response.context['audit_logs'])
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0].action, 'guarantor_verified')

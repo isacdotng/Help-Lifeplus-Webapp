@@ -27,6 +27,7 @@ urlpatterns = [
     path('members/', include('members.urls')),
     path('savings/', include('savings.urls')),
     path('loans/', include('loans.urls')),
+    path('audit/', include('audit.urls')),
     path('mono/', include('mono.urls')),
     path('herald/', include('herald.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

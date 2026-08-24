@@ -95,6 +95,12 @@
                 </div>
             </li>
 
+            <li class="nav-item {% if section == 'audit' %} active {%endif%}">
+                <a href="{% url 'audit:admin_audit_log_list' %}" class="nav-link">
+                    <span class="sidebar-icon"><span class="fas fa-clipboard-list"></span></span> <span>Audit Log</span>
+                </a>
+            </li>
+
             <li class="nav-item {% if section == 'payments' %} active {%endif%}">
                 <a href="{% url 'mono:mono_connect' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-credit-card"></span></span> <span>Mono Connect</span>
