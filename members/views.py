@@ -5,6 +5,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import DetailView, CreateView
 from django.urls import reverse_lazy
 from .models import Member, MembershipApplication, PaymentVerification
+from audit.services import log_action
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -174,6 +175,11 @@ def review_application(request, application_id):
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'approve':
+            verified_payment_types = list(
+                PaymentVerification.objects.filter(application=application, verified=False)
+                .values_list('payment_type', flat=True)
+            )
+
             # Verify any payment proofs still awaiting verification (e.g.
             # entered via the admin inline) before approving.
             for payment in PaymentVerification.objects.filter(application=application, verified=False):
@@ -195,11 +201,20 @@ def review_application(request, application_id):
             # The Member object will be created by the signal handler
             # No need to create it here
 
+            description = f'Membership application {application.application_number} for {application.full_name}'
+            if verified_payment_types:
+                description += f'; {len(verified_payment_types)} payment(s) verified: ' + ', '.join(verified_payment_types)
+            log_action(request.user, 'membership_application_approved', application, description=description)
+
             messages.success(request, 'Application approved, payments verified, and member profile created.')
         elif action == 'reject':
             application.status = 'REJECTED'
             application.rejection_reason = request.POST.get('rejection_reason', '')
             application.save()
+            log_action(
+                request.user, 'membership_application_rejected', application,
+                description=f'Membership application {application.application_number} for {application.full_name}: {application.rejection_reason}',
+            )
             messages.success(request, 'Application rejected.')
 
         return redirect('members:review_applications')

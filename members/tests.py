@@ -256,3 +256,42 @@ class PaystackCallbackApprovalTests(TestCase):
         self.assertEqual(self.application.status, 'APPROVED')
         self.assertTrue(self.application.payment_completed)
         self.assertEqual(Member.objects.filter(user=self.user).count(), 1)
+
+
+from audit.models import AuditLog
+
+
+class ReviewApplicationAuditLogTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('audit_review_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.applicant = make_user('audit_review_applicant@example.com')
+        self.application = make_application(self.applicant)
+        PaymentVerification.objects.create(
+            application=self.application, payment_type='REGISTRATION', amount=Decimal('1000'),
+            payment_proof=make_image('reg.png'), verified=False,
+        )
+        PaymentVerification.objects.create(
+            application=self.application, payment_type='WELFARE', amount=Decimal('1000'),
+            payment_proof=make_image('welfare.png'), verified=False,
+        )
+
+    def test_approving_logs_action_with_payment_verification_summary(self):
+        self.client.force_login(self.admin)
+        url = reverse('members:review_application', args=[self.application.id])
+        self.client.post(url, {'action': 'approve'})
+
+        entry = AuditLog.objects.get(action='membership_application_approved')
+        self.assertEqual(entry.actor, self.admin)
+        self.assertIn(self.application.application_number, entry.target_repr)
+        self.assertIn('2 payment(s) verified', entry.description)
+        self.assertIn('REGISTRATION', entry.description)
+        self.assertIn('WELFARE', entry.description)
+
+    def test_rejecting_logs_action_with_reason(self):
+        self.client.force_login(self.admin)
+        url = reverse('members:review_application', args=[self.application.id])
+        self.client.post(url, {'action': 'reject', 'rejection_reason': 'Incomplete documents'})
+
+        entry = AuditLog.objects.get(action='membership_application_rejected')
+        self.assertEqual(entry.actor, self.admin)
+        self.assertIn('Incomplete documents', entry.description)
