@@ -22,6 +22,7 @@ from .forms import (
     LoanApplicationForm, GuarantorForm, GuarantorFormSet, LoanRepaymentForm,
     LoanApplicationForm2, LoanForm, LoanTransactionForm
 )
+from audit.services import log_action, log_status_transition
 
 logger = logging.getLogger(__name__)
 
@@ -817,6 +818,10 @@ class VerifyGuarantorView(AdminRequiredMixin, View):
             guarantor.verification_date = timezone.now()
             guarantor.verified_by = request.user
             guarantor.save()
+            log_action(
+                request.user, 'guarantor_verified', guarantor,
+                description=f'Guarantor for loan application #{guarantor.loan_application_id}',
+            )
             messages.success(request, f'{guarantor.full_name} has been verified.')
         else:
             messages.info(request, f'{guarantor.full_name} was already verified.')

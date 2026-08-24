@@ -11,6 +11,7 @@ from django.utils import timezone
 from PIL import Image
 
 from .models import Guarantor, Loan, LoanApplication, LoanPlan, LoanTenure, LoanTransaction
+from audit.models import AuditLog
 
 User = get_user_model()
 
@@ -402,3 +403,32 @@ class AdminLoanApplicationDetailPageTests(TestCase):
         self.assertIn('12 months', content)  # tenure.months
         self.assertIn('Review Application', content)  # status == under_review shows the button
         self.assertIn('mono-acct-123', content)  # monoaccount (correct related name)
+
+
+class VerifyGuarantorAuditLogTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('guarantor_audit_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.borrower = make_user('guarantor_audit_borrower@example.com')
+        self.application = make_application(self.borrower)
+        self.guarantor = Guarantor.objects.create(
+            full_name='Audit Guarantor', email='audit.g@example.com', phone_number='+2348011111112',
+            relationship='Sister', occupation='Trader', address='addr',
+            loan_application=self.application,
+        )
+
+    def test_verifying_a_guarantor_creates_an_audit_log_entry(self):
+        self.client.force_login(self.admin)
+        url = reverse('loans:admin_verify_guarantor', args=[self.guarantor.pk])
+        self.client.post(url)
+
+        entry = AuditLog.objects.get(action='guarantor_verified')
+        self.assertEqual(entry.actor, self.admin)
+        self.assertIn('Audit Guarantor', entry.target_repr)
+
+    def test_reverifying_does_not_create_a_second_entry(self):
+        self.client.force_login(self.admin)
+        url = reverse('loans:admin_verify_guarantor', args=[self.guarantor.pk])
+        self.client.post(url)
+        self.client.post(url)
+
+        self.assertEqual(AuditLog.objects.filter(action='guarantor_verified').count(), 1)
