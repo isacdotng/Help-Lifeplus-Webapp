@@ -835,7 +835,16 @@ class AdminLoanApplicationUpdateView(AdminRequiredMixin, UpdateView):
 
     def form_valid(self, form):
         form.instance.reviewed_by = self.request.user
+        previous_status = LoanApplication.objects.filter(pk=self.object.pk).values_list(
+            'status', flat=True
+        ).first()
         response = super().form_valid(form)
+        log_status_transition(
+            self.request.user, previous_status, self.object,
+            approved_action='loan_application_approved',
+            rejected_action='loan_application_rejected',
+            description=f'Loan application for ₦{self.object.loan_amount} by {self.object.user.get_full_name()}',
+        )
         if is_ajax_request(self.request):
             return JsonResponse({'success': True})
         return response

@@ -472,3 +472,34 @@ class AdminLoanTransactionUpdateAuditLogTests(TestCase):
         self.client.post(url, data)
 
         self.assertTrue(AuditLog.objects.filter(action='loan_transaction_rejected').exists())
+
+
+class AdminLoanApplicationUpdateAuditLogTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('loanapp_audit_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('loanapp_audit_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.client.force_login(self.admin)
+
+    def test_approving_a_loan_application_logs_an_audit_entry(self):
+        url = reverse('loans:admin_loan_update', args=[self.application.pk])
+        data = {
+            'loan_plan': self.loan_plan.pk, 'loan_amount': '20000', 'tenure': self.tenure.pk,
+            'purpose': 'business', 'status': 'approved', 'review_notes': '',
+        }
+        self.client.post(url, data)
+
+        entry = AuditLog.objects.get(action='loan_application_approved')
+        self.assertEqual(entry.actor, self.admin)
+
+    def test_rejecting_a_loan_application_logs_an_audit_entry(self):
+        url = reverse('loans:admin_loan_update', args=[self.application.pk])
+        data = {
+            'loan_plan': self.loan_plan.pk, 'loan_amount': '20000', 'tenure': self.tenure.pk,
+            'purpose': 'business', 'status': 'rejected', 'review_notes': 'insufficient collateral',
+        }
+        self.client.post(url, data)
+
+        self.assertTrue(AuditLog.objects.filter(action='loan_application_rejected').exists())
