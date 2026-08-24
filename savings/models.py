@@ -127,4 +127,4 @@ class SavingsTransaction(models.Model):
             plan.save(update_fields=['amount', 'last_transaction_date', 'status'])
 
     def __str__(self):
-        return f"{self.transaction_type.capitalize()} - {self.amount} for {self.savings_plan}"
+        return f"{self.transaction_type.capitalize()} {self.reference_number} - {self.amount} for {self.savings_plan}"

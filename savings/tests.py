@@ -105,12 +105,15 @@ class AdminTransactionUpdateAuditLogTests(TestCase):
             first_name='Admin', last_name='User', username='savings_audit_admin',
             email='savings_audit_admin@example.com', password='pw12345',
         )
+        self.admin.is_active = True
         self.admin.is_staff = True
         self.admin.save()
         self.member = get_user_model().objects.create_user(
             first_name='Test', last_name='Member', username='savings_audit_member',
             email='savings_audit_member@example.com', password='password',
         )
+        self.member.is_active = True
+        self.member.save()
         account = PaymentAccount.objects.create(
             plan_type='Special', account_name='Prudent',
             account_number='0123456780', bank_name='Test Bank'
