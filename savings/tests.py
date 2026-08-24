@@ -6,6 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .models import PaymentAccount, SavingsPlan, SavingsTransaction
+from audit.models import AuditLog
 
 
 class SavingsTransactionTests(TestCase):
@@ -96,3 +97,48 @@ class PaystackCallbackViewTests(TestCase):
         self.assertEqual(txn.amount, Decimal('1500.00'))
         self.plan.refresh_from_db()
         self.assertEqual(self.plan.amount, Decimal('1500.00'))
+
+
+class AdminTransactionUpdateAuditLogTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            first_name='Admin', last_name='User', username='savings_audit_admin',
+            email='savings_audit_admin@example.com', password='pw12345',
+        )
+        self.admin.is_staff = True
+        self.admin.save()
+        self.member = get_user_model().objects.create_user(
+            first_name='Test', last_name='Member', username='savings_audit_member',
+            email='savings_audit_member@example.com', password='password',
+        )
+        account = PaymentAccount.objects.create(
+            plan_type='Special', account_name='Prudent',
+            account_number='0123456780', bank_name='Test Bank'
+        )
+        self.plan = SavingsPlan.objects.create(
+            user=self.member, plan_type='Special', payment_account=account
+        )
+        self.transaction = SavingsTransaction.objects.create(
+            savings_plan=self.plan, transaction_type='deposit',
+            amount=Decimal('100.00'), reference_number='AUDIT-DEP-1',
+        )
+        self.client.force_login(self.admin)
+
+    def test_approving_a_transaction_logs_an_audit_entry(self):
+        url = reverse('savings:admin_transaction_update', args=[self.transaction.pk])
+        self.client.post(url, {'status': 'approved', 'description': 'ok'})
+
+        entry = AuditLog.objects.get(action='savings_transaction_approved')
+        self.assertIn('AUDIT-DEP-1', entry.target_repr)
+
+    def test_rejecting_a_transaction_logs_an_audit_entry(self):
+        url = reverse('savings:admin_transaction_update', args=[self.transaction.pk])
+        self.client.post(url, {'status': 'rejected', 'description': 'no'})
+
+        self.assertTrue(AuditLog.objects.filter(action='savings_transaction_rejected').exists())
+
+    def test_editing_description_without_changing_status_does_not_log(self):
+        url = reverse('savings:admin_transaction_update', args=[self.transaction.pk])
+        self.client.post(url, {'status': 'pending', 'description': 'still pending'})
+
+        self.assertFalse(AuditLog.objects.exists())

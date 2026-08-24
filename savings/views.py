@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.http import FileResponse
 from .utils import generate_savings_receipt_pdf
 from django.contrib.auth.mixins import UserPassesTestMixin
+from audit.services import log_status_transition
 
 # Set up logger
 logger = logging.getLogger(__name__)
@@ -531,7 +532,16 @@ class AdminTransactionUpdateView(UserPassesTestMixin, UpdateView):
         return self.request.user.is_staff
 
     def form_valid(self, form):
+        previous_status = SavingsTransaction.objects.filter(pk=self.object.pk).values_list(
+            'status', flat=True
+        ).first()
         response = super().form_valid(form)
+        log_status_transition(
+            self.request.user, previous_status, self.object,
+            approved_action='savings_transaction_approved',
+            rejected_action='savings_transaction_rejected',
+            description=f'{self.object.get_transaction_type_display()} of ₦{self.object.amount} for {self.object.savings_plan.user.get_full_name()}',
+        )
         if self.request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return JsonResponse({
                 'success': True,
