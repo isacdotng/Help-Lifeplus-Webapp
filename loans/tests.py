@@ -432,3 +432,43 @@ class VerifyGuarantorAuditLogTests(TestCase):
         self.client.post(url)
 
         self.assertEqual(AuditLog.objects.filter(action='guarantor_verified').count(), 1)
+
+
+class AdminLoanTransactionUpdateAuditLogTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('loantx_audit_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('loantx_audit_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.loan = Loan.objects.create(
+            user=self.user, application=self.application, loan_plan=self.loan_plan,
+            loan_amount=Decimal('20000'), monthly_payment=Decimal('1000'),
+            total_payable=Decimal('22000'), final_payment_date='2027-01-01',
+        )
+        self.transaction = LoanTransaction.objects.create(
+            loan=self.loan, transaction_type='repayment', amount=Decimal('1000'),
+            reference_number='AUDIT-REPAY-1',
+        )
+        self.client.force_login(self.admin)
+
+    def test_approving_a_loan_transaction_logs_an_audit_entry(self):
+        url = reverse('loans:admin_loan_transaction_update', args=[self.loan.pk, self.transaction.pk])
+        data = {
+            'transaction_type': 'repayment', 'amount': '1000', 'payment_method': 'bank_transfer',
+            'reference_number': self.transaction.reference_number, 'description': '', 'status': 'approved',
+        }
+        self.client.post(url, data)
+
+        entry = AuditLog.objects.get(action='loan_transaction_approved')
+        self.assertIn('AUDIT-REPAY-1', entry.target_repr)
+
+    def test_rejecting_a_loan_transaction_logs_an_audit_entry(self):
+        url = reverse('loans:admin_loan_transaction_update', args=[self.loan.pk, self.transaction.pk])
+        data = {
+            'transaction_type': 'repayment', 'amount': '1000', 'payment_method': 'bank_transfer',
+            'reference_number': self.transaction.reference_number, 'description': '', 'status': 'rejected',
+        }
+        self.client.post(url, data)
+
+        self.assertTrue(AuditLog.objects.filter(action='loan_transaction_rejected').exists())

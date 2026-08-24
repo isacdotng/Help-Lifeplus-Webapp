@@ -347,7 +347,7 @@ class LoanTransaction(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"{self.transaction_type} - {self.amount} ({self.status})"
+        return f"{self.transaction_type} {self.reference_number} - {self.amount} ({self.status})"
 
     def save(self, *args, **kwargs):
         # Generate reference number if not provided
