@@ -17,7 +17,7 @@ pip install -r requirements.txt
 
 Migrations are **not committed** (`migrations/` is git-ignored). Generate them per app before migrating on a fresh checkout:
 ```bash
-python manage.py makemigrations accounts members savings loans mono
+python manage.py makemigrations accounts members savings loans mono audit
 python manage.py migrate
 ```
 

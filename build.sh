@@ -24,6 +24,7 @@ python manage.py makemigrations members
 python manage.py makemigrations savings
 python manage.py makemigrations loans
 python manage.py makemigrations mono
+python manage.py makemigrations audit
 
 # Run migrations with more verbose output and in a specific order
 echo "Running migrations..."
