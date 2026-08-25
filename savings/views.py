@@ -499,12 +499,21 @@ class AdminTransactionListView(LoginRequiredMixin, UserPassesTestMixin, ListView
         status = self.request.GET.get('status')
         if status:
             queryset = queryset.filter(status=status)
+        transaction_type = self.request.GET.get('type')
+        if transaction_type:
+            queryset = queryset.filter(transaction_type=transaction_type)
         return queryset.select_related('savings_plan', 'savings_plan__user').order_by('-transaction_date')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['title'] = 'Savings Transactions'
         context['pending_count'] = self.model.objects.filter(status='pending').count()
+        context['total_deposits'] = self.model.objects.filter(
+            transaction_type='deposit', status='approved'
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        context['total_withdrawals'] = self.model.objects.filter(
+            transaction_type='withdrawal', status='approved'
+        ).aggregate(total=Sum('amount'))['total'] or 0
         return context
 
 

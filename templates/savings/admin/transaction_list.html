@@ -135,16 +135,16 @@
                                         </td>
                                         <td>
                                             <div class="d-flex align-items-center">
-                                                {% if transaction.user.userprofile.profile_picture %}
-                                                    <img src="{{ transaction.user.userprofile.profile_picture.url }}" class="avatar-sm rounded-circle me-2" alt="Profile Picture">
+                                                {% if transaction.savings_plan.user.userprofile.profile_picture %}
+                                                    <img src="{{ transaction.savings_plan.user.userprofile.profile_picture.url }}" class="avatar-sm rounded-circle me-2" alt="Profile Picture">
                                                 {% else %}
                                                     <div class="avatar-sm bg-light rounded-circle me-2 d-flex align-items-center justify-content-center">
                                                         <i class="fas fa-user text-muted"></i>
                                                     </div>
                                                 {% endif %}
                                                 <div>
-                                                    <span class="d-block fw-medium">{{ transaction.user.get_full_name }}</span>
-                                                    <small class="text-muted">{{ transaction.user.email }}</small>
+                                                    <span class="d-block fw-medium">{{ transaction.savings_plan.user.get_full_name }}</span>
+                                                    <small class="text-muted">{{ transaction.savings_plan.user.email }}</small>
                                                 </div>
                                             </div>
                                         </td>

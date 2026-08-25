@@ -145,3 +145,53 @@ class AdminTransactionUpdateAuditLogTests(TestCase):
         self.client.post(url, {'status': 'pending', 'description': 'still pending'})
 
         self.assertFalse(AuditLog.objects.exists())
+
+
+class AdminTransactionListViewContextTests(TestCase):
+    """Bug: the Member column and Total Deposits/Withdrawals summary cards
+    were always blank -- the template read transaction.user (no such field;
+    only transaction.savings_plan.user exists), and the view never computed
+    total_deposits/total_withdrawals into context at all."""
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            first_name='Admin', last_name='User', username='list_ctx_admin',
+            email='list_ctx_admin@example.com', password='pw12345',
+        )
+        self.admin.is_active = True
+        self.admin.is_staff = True
+        self.admin.save()
+        self.member = get_user_model().objects.create_user(
+            first_name='Amaka', last_name='Bello', username='list_ctx_member',
+            email='list_ctx_member@example.com', password='password',
+        )
+        account = PaymentAccount.objects.create(
+            plan_type='Ordinary', account_name='Prudent',
+            account_number='0111111111', bank_name='Test Bank'
+        )
+        self.plan = SavingsPlan.objects.create(
+            user=self.member, plan_type='Ordinary', payment_account=account
+        )
+        self.deposit = SavingsTransaction.objects.create(
+            savings_plan=self.plan, transaction_type='deposit',
+            amount=Decimal('100.00'), reference_number='LIST-DEP-1', status='approved',
+        )
+        self.withdrawal = SavingsTransaction.objects.create(
+            savings_plan=self.plan, transaction_type='withdrawal',
+            amount=Decimal('40.00'), reference_number='LIST-WDR-1', status='approved',
+        )
+        self.client.force_login(self.admin)
+
+    def test_context_includes_correct_totals_and_member_details(self):
+        response = self.client.get(reverse('savings:admin_transaction_list'))
+
+        self.assertEqual(response.context['total_deposits'], Decimal('100.00'))
+        self.assertEqual(response.context['total_withdrawals'], Decimal('40.00'))
+        self.assertContains(response, 'Amaka Bello')
+        self.assertContains(response, 'list_ctx_member@example.com')
+
+    def test_type_filter_is_applied(self):
+        response = self.client.get(reverse('savings:admin_transaction_list'), {'type': 'withdrawal'})
+
+        transactions = list(response.context['transactions'])
+        self.assertEqual(transactions, [self.withdrawal])

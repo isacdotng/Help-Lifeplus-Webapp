@@ -75,10 +75,10 @@
                 </a>
             </li> -->
             <li class="nav-item dropdown {% if section == 'loans' %} active {%endif%}">
-                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
+                <a class="nav-link dropdown-toggle" href="#" id="loansDropdown" role="" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
                     <span class="sidebar-icon"><span class="fas fa-money-bill-wave"></span></span> <span>Loans</span>
                 </a>
-                <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                <div class="dropdown-menu" aria-labelledby="loansDropdown">
                     <a class="dropdown-item" href="{% url 'loans:admin_loan_list' %}">Loans</a>
                     <a class="dropdown-item" href="{% url 'loans:admin_loan_application_list' %}">Applications</a>
                     <a class="dropdown-item" href="{% url 'loans:admin_loan_transaction_list' %}">Transactions</a>
@@ -86,10 +86,10 @@
             </li>
 
             <li class="nav-item dropdown {% if section == 'members' %} active {%endif%}">
-                <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
+                <a class="nav-link dropdown-toggle" href="#" id="membershipDropdown" role="" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
                     <span class="sidebar-icon"><span class="fas fa-users"></span></span> <span>Membership</span>
                 </a>
-                <div class="dropdown-menu" aria-labelledby="navbarDropdown">
+                <div class="dropdown-menu" aria-labelledby="membershipDropdown">
                     <a class="dropdown-item" href="{% url 'members:admin_member_list' %}">Members</a>
                     <a class="dropdown-item" href="{% url 'members:admin_application_list' %}">Members Application</a>
                 </div>
