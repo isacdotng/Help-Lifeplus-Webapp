@@ -1,3 +1,5 @@
+import logging
+
 from .models import User
 from members.models import Member, MembershipApplication
 from django.contrib import messages
@@ -8,6 +10,8 @@ from django.utils.encoding import force_bytes
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMessage
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 def detectUser(user):
     if user.role == User.MEMBER:
@@ -55,19 +59,21 @@ def send_verification_email(request, user, mail_subject, email_template):
             'domain': current_site,
             'uid': urlsafe_base64_encode(force_bytes(user.pk)),
             'token': default_token_generator.make_token(user),
+            'site_name': settings.SITE_NAME,
         })
         to_email = user.email
         mail = EmailMessage(mail_subject, message, from_email, to=[to_email])
         mail.content_subtype = "html"
         mail.send()
         return True
-    except Exception as e:
-        print(f'Error sending verification email to {user.email}: {str(e)}')
+    except Exception:
+        logger.exception('Error sending verification email to %s', user.email)
         return False
 
 
 def send_notification(mail_subject, mail_template, context):
     from_email = settings.DEFAULT_FROM_EMAIL
+    context = {**context, 'site_name': settings.SITE_NAME}
     message = render_to_string(mail_template, context)
     if(isinstance(context['to_email'], str)):
         to_email = []
@@ -83,6 +89,7 @@ def send_appointment_email(mail_subject, mail_template, context):
 
         from_email = settings.DEFAULT_FROM_EMAIL
         to_email = context['to_email']
+        context = {**context, 'site_name': settings.SITE_NAME}
         message = render_to_string(mail_template, context)
         mail = EmailMessage(mail_subject, message, from_email, to=[to_email])
         mail.content_subtype = "html"

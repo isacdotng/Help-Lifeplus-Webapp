@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.tokens import default_token_generator
@@ -28,6 +29,8 @@ from django.db.models.functions import TruncMonth
 from datetime import timedelta
 from django.views.generic import ListView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+
+logger = logging.getLogger(__name__)
 
 
 # Restrict the member from accessing the admin page
@@ -75,8 +78,7 @@ def registerAdmin(request):
 
             return redirect('login')
         else:
-            print('invalid form')
-            print(form.errors)
+            logger.warning('Registration form invalid: %s', form.errors)
     else:
         form = UserForm()
     context = {
@@ -124,8 +126,7 @@ def registerMember(request):
 
             return redirect('login')
         else:
-            print('invalid form')
-            print(form.errors)
+            logger.warning('Registration form invalid: %s', form.errors)
     else:
         form = UserForm()
         m_form = MemberForm()
@@ -244,10 +245,6 @@ def memberDashboard(request):
     end_date = datetime.now()
     start_date = end_date - timedelta(days=180)
 
-    # Debug print statements
-    print("User:", user.username)
-    print("Date range:", start_date, "to", end_date)
-
     # Monthly savings data
     monthly_savings = (
         SavingsTransaction.objects
@@ -263,9 +260,6 @@ def memberDashboard(request):
         .order_by('month')
     )
 
-    print("Monthly savings query:", monthly_savings.query)
-    print("Monthly savings data:", list(monthly_savings))
-
     # Monthly loans data
     monthly_loans = (
         LoanTransaction.objects
@@ -280,9 +274,6 @@ def memberDashboard(request):
         .annotate(total=Sum('amount'))
         .order_by('month')
     )
-
-    print("Monthly loans query:", monthly_loans.query)
-    print("Monthly loans data:", list(monthly_loans))
 
     # Generate last 6 months properly
     months = []
@@ -314,10 +305,6 @@ def memberDashboard(request):
 
         # Move to previous month
         current_date = first_day - timedelta(days=1)
-
-    print("Final months:", months)
-    print("Final savings data:", savings_data)
-    print("Final loans data:", loans_data)
 
     # Calculate savings by type
     savings_types = ['Ordinary', 'Special']
@@ -364,14 +351,6 @@ def memberDashboard(request):
         'loan_balance': float(loan_remaining),
         'debug': True,
     }
-
-    # Debug the final context
-    print("Context data for charts:", {
-        'monthly_labels': months,
-        'monthly_savings': savings_data,
-        'monthly_loans': loans_data,
-        'savings_amounts': savings_amounts
-    })
 
     return render(request, 'accounts/memberDashboard.html', context)
 
@@ -533,7 +512,7 @@ def admin_profile(request):
             messages.success(request, 'Profile updated successfully.')
             return redirect('admin_profile')
         else:
-            print(profile_form.errors)
+            logger.warning('Profile form invalid: %s', profile_form.errors)
     else:
         profile_form = UserProfileForm(instance=profile)
 
@@ -565,7 +544,7 @@ def member_profile(request):
             messages.success(request, 'Profile updated successfully.')
             return redirect('member_profile')
         else:
-            print(profile_form.errors)
+            logger.warning('Profile form invalid: %s', profile_form.errors)
     else:
         profile_form = UserProfileForm(instance=profile)
 

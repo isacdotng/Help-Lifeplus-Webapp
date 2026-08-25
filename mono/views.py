@@ -1,3 +1,5 @@
+import logging
+
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views import View
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -11,6 +13,8 @@ import time
 
 from .utils import MonoStatementAPI
 from .models import BankStatement, MonoAccount
+
+logger = logging.getLogger(__name__)
 
 
 class MonoConnectView(LoginRequiredMixin, View):
@@ -55,10 +59,10 @@ class MonoAuthView(LoginRequiredMixin, View):
                     json={'code': code},
                     timeout=30
                 )
-                print("Mono API Response Status:", response.status_code)
+                logger.debug('Mono API response status: %s', response.status_code)
 
                 response_data = response.json()
-                print("Mono API Response:", json.dumps(response_data, indent=2))
+                logger.debug('Mono API response: %s', response_data)
 
                 if response.status_code != 200:
                     error_msg = response_data.get('message', 'Failed to authenticate with Mono')
@@ -68,7 +72,7 @@ class MonoAuthView(LoginRequiredMixin, View):
                     }, status=400)
 
             except requests.RequestException as e:
-                print("Network error:", str(e))
+                logger.warning('Mono network error: %s', e)
                 return JsonResponse({
                     'success': False,
                     'error': f'Network error: {str(e)}'
@@ -86,7 +90,7 @@ class MonoAuthView(LoginRequiredMixin, View):
                     account_id = response_data['data'].get('id')
 
             if not account_id:
-                print("Failed to extract account ID from response:", response_data)
+                logger.warning('Failed to extract account ID from Mono response: %s', response_data)
                 return JsonResponse({
                     'success': False,
                     'error': 'Could not retrieve account ID from Mono'
@@ -102,7 +106,7 @@ class MonoAuthView(LoginRequiredMixin, View):
                     user=request.user,
                     account_id=account_id
                 )
-                print("Created new MonoAccount with ID:", account_id)
+                logger.info('Created new MonoAccount %s for user %s', account_id, request.user.id)
 
                 return JsonResponse({
                     'success': True,
@@ -110,15 +114,15 @@ class MonoAuthView(LoginRequiredMixin, View):
                     'redirect_url': reverse('mono:mono_connect')
                 })
 
-            except Exception as e:
-                print(f"Database error while saving MonoAccount: {str(e)}")
+            except Exception:
+                logger.exception('Database error while saving MonoAccount')
                 return JsonResponse({
                     'success': False,
                     'error': 'Failed to save account information'
                 }, status=400)
 
         except Exception as e:
-            print("Unexpected error:", str(e))
+            logger.exception('Unexpected error in MonoAuthView')
             return JsonResponse({
                 'success': False,
                 'error': str(e)

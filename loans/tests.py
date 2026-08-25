@@ -535,3 +535,30 @@ class AdminLoanApplicationListPageTests(TestCase):
 
         self.assertContains(response, self.loan_plan.get_plan_type_display())
         self.assertContains(response, '9 months')
+
+
+class AdminLoanListPageTests(TestCase):
+    """Smoke test for the loans list page after its visual consistency
+    pass (breadcrumb + soft-badge styling) -- confirms the template still
+    renders real loan data without errors."""
+
+    def setUp(self):
+        self.admin = make_user('loanlist_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('loanlist_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.loan = Loan.objects.create(
+            user=self.user, application=self.application, loan_plan=self.loan_plan,
+            loan_amount=Decimal('20000'), monthly_payment=Decimal('1000'),
+            total_payable=Decimal('22000'), final_payment_date='2027-01-01', status='active',
+        )
+        self.client.force_login(self.admin)
+
+    def test_loan_list_renders_with_status_badge(self):
+        url = reverse('loans:admin_loan_list')
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.user.get_full_name())
+        self.assertContains(response, 'bg-success-soft')
