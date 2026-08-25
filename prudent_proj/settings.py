@@ -35,6 +35,15 @@ SECRET_KEY = config('DJANGO_SECRET_KEY', default='1dxpr)p0!=ldc1(!*a8zy$#&3%-@3r
 DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
 ALLOWED_HOSTS = ['app.prudentwomen.org', 'www.app.prudentwomen.org', 'localhost', '127.0.0.1']
 
+# Cooperative branding -- set these per-deployment (e.g. in .env) to
+# relabel and recolor the site for a different cooperative organisation
+# without touching code. Defaults match the app's current look, so an
+# existing deployment is unaffected unless these are explicitly set.
+SITE_NAME = config('SITE_NAME', default='Help-LifePLUS')
+BRAND_PRIMARY_COLOR = config('BRAND_PRIMARY_COLOR', default='#0d6efd')
+BRAND_PRIMARY_DARK_COLOR = config('BRAND_PRIMARY_DARK_COLOR', default='#0043ce')
+BRAND_ACCENT_COLOR = config('BRAND_ACCENT_COLOR', default='#FFD700')
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -84,6 +93,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                'accounts.context_processors.branding',
                 'accounts.context_processors.get_member',
                 'accounts.context_processors.get_user_profile',
                 'accounts.context_processors.get_customer',

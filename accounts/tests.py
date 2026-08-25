@@ -139,3 +139,35 @@ class PageTitleBlockTests(TestCase):
     def test_admin_login_page_has_its_own_title(self):
         response = self.client.get(reverse('admin_login'))
         self.assertContains(response, '<title>Admin Login</title>', html=False)
+
+
+class BrandingTests(TestCase):
+    """The site name and brand palette are configurable per-deployment
+    (settings.SITE_NAME / BRAND_PRIMARY_COLOR / etc.) so a different
+    cooperative organisation can relabel and recolor the app without code
+    changes. These tests confirm the values actually reach rendered pages,
+    and that pages across the app render cleanly after the site-wide
+    Help-LifePLUS -> {{ site_name }} template substitution."""
+
+    def test_site_name_appears_on_public_home_page(self):
+        from django.conf import settings
+        response = self.client.get(reverse('home'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, settings.SITE_NAME)
+
+    def test_brand_colors_are_injected_as_css_variables(self):
+        from django.conf import settings
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, f'--brand-primary: {settings.BRAND_PRIMARY_COLOR}')
+        self.assertContains(response, f'--brand-accent: {settings.BRAND_ACCENT_COLOR}')
+
+    def test_public_pages_render_cleanly_after_brand_name_templating(self):
+        for name in ['home', 'about', 'faq', 'contact', 'terms']:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                self.assertEqual(response.status_code, 200)
+
+    def test_admin_login_page_renders_with_site_name_in_portal_heading(self):
+        from django.conf import settings
+        response = self.client.get(reverse('admin_login'))
+        self.assertContains(response, f'{settings.SITE_NAME} Portal')

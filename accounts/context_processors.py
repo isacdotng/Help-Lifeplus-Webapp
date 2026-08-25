@@ -3,6 +3,19 @@ from accounts.models import UserProfile, User
 from members.models import Member
 from django.conf import settings
 
+
+def branding(request):
+    """Cooperative-organisation branding: site name and brand palette,
+    sourced from settings (env-configurable) so a deployment can relabel
+    and recolor the whole app without touching templates."""
+    return {
+        'site_name': settings.SITE_NAME,
+        'brand_primary_color': settings.BRAND_PRIMARY_COLOR,
+        'brand_primary_dark_color': settings.BRAND_PRIMARY_DARK_COLOR,
+        'brand_accent_color': settings.BRAND_ACCENT_COLOR,
+    }
+
+
 def get_member(request):
     try:
         member = Member.objects.get(user=request.user)

@@ -7,9 +7,9 @@
 {% block content %}
 <nav class="navbar navbar-dark navbar-theme-primary col-12 d-md-none">
     <a class="navbar-brand mr-lg-5" href="{% url 'adminDashboard' %}">
-        <img class="navbar-brand-dark" src="{% static './assets/img/gv-logo.png' %}" alt="Help-LifePLUS Logo" />
-        <img class="navbar-brand-light" src="{% static './assets/img/gv-logo2.png' %}" alt="Help-LifePLUS Logo Dark" />
-        <h6 style="font-weight: bold; color: white;" class="mt-1 ml-2">Help-LifePLUS</h6>
+        <img class="navbar-brand-dark" src="{% static './assets/img/gv-logo.png' %}" alt="{{ site_name }} Logo" />
+        <img class="navbar-brand-light" src="{% static './assets/img/gv-logo2.png' %}" alt="{{ site_name }} Logo Dark" />
+        <h6 style="font-weight: bold; color: white;" class="mt-1 ml-2">{{ site_name }}</h6>
     </a>
     <div class="d-flex align-items-center">
         <button class="navbar-toggler d-md-none collapsed" type="button" data-toggle="collapse" data-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
@@ -30,7 +30,7 @@
                         <nav aria-label="breadcrumb" class="d-none d-md-inline-block">
                             <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent">
                                 <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}"><span class="fas fa-home"></span></a></li>
-                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}">Help-LifePLUS</a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}">{{ site_name }}</a></li>
                                 <li class="breadcrumb-item active" aria-current="page">Transactions</li>
                             </ol>
                         </nav>

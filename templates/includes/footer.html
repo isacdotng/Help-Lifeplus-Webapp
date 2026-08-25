@@ -8,13 +8,13 @@
             <div class="col-lg-4 mb-4 mb-lg-0">
                 <a class="footer-brand mr-lg-5 d-flex" href="#">
                     <img src="{% static './assets/images/logo.jpeg' %}" class="mr-3" alt="Footer logo" />
-                    <h4>Help-LifePLUS</h4>
+                    <h4>{{ site_name }}</h4>
                 </a>
-                <p class="my-4">Help-LifePLUS</p>
+                <p class="my-4">{{ site_name }}</p>
 
             </div>
             <div class="col-6 col-sm-3 col-lg-2 mb-4 mb-lg-0">
-                <h5>Help-LifePLUS</h5>
+                <h5>{{ site_name }}</h5>
                 <ul class="links-vertical">
                     <li><a  href="{% url 'about' %}">About</a></li>
                     <li><a  href="{% url 'faq' %}">FAQ</a></li>
@@ -39,7 +39,7 @@
             <div class="col pb-4 mb-md-0">
 
                 <div class="d-flex text-center justify-content-center align-items-center">
-                    <p class="font-weight-normal font-small mb-0">Copyright © <a href="https://help-lifeplus.com">Help-LifePLUS</a> <span class="current-year"></span>. All rights reserved.</p>
+                    <p class="font-weight-normal font-small mb-0">Copyright © <a href="{% url 'home' %}">{{ site_name }}</a> <span class="current-year"></span>. All rights reserved.</p>
                 </div>
             </div>
         </div>
