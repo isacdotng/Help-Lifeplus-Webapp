@@ -513,3 +513,25 @@ class AdminLoanApplicationUpdateAuditLogTests(TestCase):
         self.client.post(url, data)
 
         self.assertTrue(AuditLog.objects.filter(action='loan_disbursed').exists())
+
+
+class AdminLoanApplicationListPageTests(TestCase):
+    """Bug: the list page referenced application.loan_plan.name and
+    tenure.duration, fields that don't exist on those models (LoanPlan has
+    no 'name', LoanTenure's field is 'months') -- Loan Plan and Tenure
+    columns silently rendered blank/incomplete on every row."""
+
+    def setUp(self):
+        self.admin = make_user('applist_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('applist_borrower@example.com')
+        self.tenure = make_tenure(months=9)
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.client.force_login(self.admin)
+
+    def test_loan_plan_and_tenure_render_with_real_values(self):
+        url = reverse('loans:admin_loan_application_list')
+        response = self.client.get(url)
+
+        self.assertContains(response, self.loan_plan.get_plan_type_display())
+        self.assertContains(response, '9 months')

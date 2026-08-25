@@ -2,8 +2,11 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from decimal import Decimal
+
 from members.tests import make_application, make_user
 from members.models import MembershipApplication
+from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
 from .models import User as AccountsUser
 from .utils import detectUser
 from audit.services import log_action
@@ -93,3 +96,46 @@ class AdminDashboardRecentActivityTests(TestCase):
         response = self.client.get(reverse('members:adminDashboard'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'No activity recorded yet')
+
+
+class AdminDashboardSavingsDistributionTests(TestCase):
+    """Bug: the Savings Distribution chart queried plan types
+    'Regular'/'Investment'/'Children', but SavingsPlan.PLAN_CHOICES is
+    actually 'Ordinary'/'Special' -- the chart was always empty regardless
+    of real data."""
+
+    def setUp(self):
+        self.admin = make_user('dist_admin@example.com', role=AccountsUser.ADMIN, is_staff=True)
+        member = make_user('dist_member@example.com')
+        account = PaymentAccount.objects.create(
+            plan_type='Ordinary', account_name='Prudent',
+            account_number='0122223333', bank_name='Test Bank'
+        )
+        plan = SavingsPlan.objects.create(user=member, plan_type='Ordinary', payment_account=account)
+        SavingsTransaction.objects.create(
+            savings_plan=plan, transaction_type='deposit',
+            amount=Decimal('5000.00'), reference_number='DIST-DEP-1', status='approved',
+        )
+        self.client.force_login(self.admin)
+
+    def test_savings_types_use_real_plan_choices(self):
+        import json
+        response = self.client.get(reverse('members:adminDashboard'))
+        self.assertEqual(json.loads(response.context['savings_types']), ['Ordinary', 'Special'])
+
+    def test_ordinary_deposit_is_reflected_in_chart_amounts(self):
+        import json
+        response = self.client.get(reverse('members:adminDashboard'))
+        amounts = json.loads(response.context['savings_amounts'])
+        self.assertEqual(amounts[0], 5000.0)
+
+
+class PageTitleBlockTests(TestCase):
+    """Bug: base.html hardcoded <title>Help-LifePLUS - Home Page</title>
+    instead of wrapping it in {% block title %}...{% endblock %} -- every
+    child template's own {% block title %} was silently ignored, so every
+    page in the app showed the identical browser-tab title."""
+
+    def test_admin_login_page_has_its_own_title(self):
+        response = self.client.get(reverse('admin_login'))
+        self.assertContains(response, '<title>Admin Login</title>', html=False)

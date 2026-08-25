@@ -320,7 +320,7 @@ def memberDashboard(request):
     print("Final loans data:", loans_data)
 
     # Calculate savings by type
-    savings_types = ['Regular', 'Investment', 'Children']
+    savings_types = ['Ordinary', 'Special']
     savings_amounts = []
 
     for plan_type in savings_types:
@@ -446,7 +446,7 @@ def adminDashboard(request):
         current_date = first_day - timedelta(days=1)
 
     # Savings distribution data
-    savings_types = ['Regular', 'Investment', 'Children']
+    savings_types = ['Ordinary', 'Special']
     savings_amounts = []
 
     for plan_type in savings_types:

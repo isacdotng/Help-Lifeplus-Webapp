@@ -62,9 +62,9 @@
                             <tr>
                                 <td>{{ application.id }}</td>
                                 <td>{{ application.user.get_full_name }}</td>
-                                <td>{{ application.loan_plan.name }}</td>
+                                <td>{{ application.loan_plan.get_plan_type_display }}</td>
                                 <td>₦{{ application.loan_amount|floatformat:2|intcomma }}</td>
-                                <td>{{ application.tenure.duration }} months</td>
+                                <td>{{ application.tenure.months }} months</td>
                                 <td>
                                     <span class="badge bg-{% if application.status == 'approved' %}success{% elif application.status == 'rejected' %}danger{% else %}warning{% endif %}">
                                         {{ application.get_status_display }}

@@ -212,7 +212,7 @@
                             </div>
                             <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-hover mb-0">
+                                    <table class="table table-hover mb-0 nowrap-table">
                                         <thead class="bg-light">
                                             <tr>
                                                 <th class="border-0 text-muted px-4">When</th>
@@ -246,6 +246,14 @@
                     .content {
                         min-height: 100vh;
                         background-color: #f8f9fa;
+                    }
+                    /* Without this, .table-responsive's horizontal scroll
+                       never engages -- cells wrap instead of overflowing,
+                       so on narrow screens the table just crams itself
+                       illegibly rather than scrolling. */
+                    .nowrap-table th,
+                    .nowrap-table td {
+                        white-space: nowrap;
                     }
                     .financial-stats-section {
                         background: linear-gradient(45deg, #4158D0, #C850C0);

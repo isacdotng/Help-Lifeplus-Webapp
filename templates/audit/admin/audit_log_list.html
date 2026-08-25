@@ -62,7 +62,7 @@
                 <div class="card border-0 shadow-sm">
                     <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-hover mb-0">
+                            <table class="table table-hover mb-0 nowrap-table">
                                 <thead class="bg-light">
                                     <tr>
                                         <th class="border-0 text-muted px-4">When</th>
@@ -129,5 +129,13 @@
     .table > :not(caption) > * > * { padding: 1rem 0.75rem; }
     .page-link { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0 3px; border-radius: 50% !important; font-size: 0.875rem; border: none; }
     .page-link:hover { background-color: var(--bs-primary); color: white; }
+    /* Without this, .table-responsive's horizontal scroll never engages --
+       cells wrap instead of overflowing, so on narrow screens the table
+       just crams itself illegibly (Target/Details squeezed out of view)
+       rather than scrolling. */
+    .nowrap-table th,
+    .nowrap-table td {
+        white-space: nowrap;
+    }
 </style>
 {% endblock content %}

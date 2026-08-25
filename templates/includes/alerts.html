@@ -105,14 +105,20 @@
             opacity: 1;
         }
 
-        /* Mobile responsiveness */
-        @media (max-width: 576px) {
+        /* Below md, the app's mobile top navbar (with the sidebar's
+           hamburger toggle) is visible -- keep the toast clear of it
+           instead of overlapping the only way to reach navigation. */
+        @media (max-width: 767.98px) {
             .alerts-container {
-                top: 10px;
+                top: 68px;
                 right: 10px;
-                width: 95%;
+                left: 10px;
+                width: auto;
+                max-width: none;
             }
+        }
 
+        @media (max-width: 576px) {
             .alert {
                 margin-bottom: 5px;
                 padding: 12px 35px 12px 12px;
