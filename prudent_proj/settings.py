@@ -55,19 +55,22 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     'django.contrib.humanize',
     "django.contrib.staticfiles",
-    # "django.contrib.sites",
+    "django.contrib.sites",
     "accounts.apps.AccountsConfig",
     "members.apps.MembersConfig",  # Use the custom app config
     "savings.apps.SavingsConfig",
     "loans.apps.LoansConfig",
     "audit.apps.AuditConfig",
     "mono.apps.MonoConfig",
+    "reminders.apps.RemindersConfig",
     # "apis.apps.ApisConfig",
     'crispy_forms',
     'crispy_bootstrap5',
     'widget_tweaks',
     "herald",
 ]
+
+SITE_ID = 1
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

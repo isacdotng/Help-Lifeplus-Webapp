@@ -1,0 +1,12 @@
+{% autoescape off %}Hi {{ user.first_name }},
+
+This is a reminder that your next loan repayment is coming up.
+
+Amount due: NGN {{ loan.monthly_payment }}
+Due date: {{ loan.next_payment_date }}
+Outstanding balance: NGN {{ loan.loan_balance }}
+
+Please ensure funds are available to avoid a late payment.
+
+Help-LifePLUS
+{% endautoescape %}

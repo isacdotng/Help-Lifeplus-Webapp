@@ -1,0 +1,13 @@
+<p>Hi {{ user.first_name }},</p>
+
+<p>This is a reminder that your next loan repayment is coming up.</p>
+
+<ul>
+  <li>Amount due: NGN {{ loan.monthly_payment }}</li>
+  <li>Due date: {{ loan.next_payment_date }}</li>
+  <li>Outstanding balance: NGN {{ loan.loan_balance }}</li>
+</ul>
+
+<p>Please ensure funds are available to avoid a late payment.</p>
+
+<p>Help-LifePLUS</p>
