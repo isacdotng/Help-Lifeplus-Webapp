@@ -256,6 +256,8 @@ else:
 
 DEFAULT_FROM_EMAIL = f'Help-LifePLUS <{EMAIL_HOST_USER}>'
 
+REMINDER_LEAD_DAYS = config('REMINDER_LEAD_DAYS', default=7, cast=int)
+
 # For development, store emails in the console
 if DEBUG:
     EMAIL_FILE_PATH = BASE_DIR / 'sent_emails'

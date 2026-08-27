@@ -1,7 +1,9 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
@@ -86,3 +88,75 @@ class SavingsMaturityReminderTests(TestCase):
         sent = mail.outbox[0]
         self.assertEqual(sent.to, ['saver@example.com'])
         self.assertIn(str(maturity_date), sent.subject)
+
+
+class SendDueRemindersCommandTests(TestCase):
+    def setUp(self):
+        self.due_date = timezone.now().date() + timezone.timedelta(days=7)
+        self.off_window_date = timezone.now().date() + timezone.timedelta(days=3)
+
+    def test_sends_reminder_for_loan_due_in_lead_days(self):
+        user = make_user('borrower1@example.com')
+        make_loan(user, next_payment_date=self.due_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['borrower1@example.com'])
+
+    def test_no_reminder_for_loan_outside_the_lead_window(self):
+        user = make_user('borrower2@example.com')
+        make_loan(user, next_payment_date=self.off_window_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_no_reminder_for_inactive_loan(self):
+        user = make_user('borrower3@example.com')
+        make_loan(user, next_payment_date=self.due_date, status='completed')
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_sends_reminder_for_savings_plan_maturing_in_lead_days(self):
+        user = make_user('saver1@example.com')
+        make_savings_plan(user, maturity_date=self.due_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['saver1@example.com'])
+
+    def test_no_reminder_for_savings_plan_outside_the_lead_window(self):
+        user = make_user('saver2@example.com')
+        make_savings_plan(user, maturity_date=self.off_window_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_running_command_twice_same_day_sends_each_reminder_once(self):
+        user = make_user('borrower4@example.com')
+        make_loan(user, next_payment_date=self.due_date)
+
+        call_command('send_due_reminders')
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_failed_send_does_not_block_other_reminders_in_the_same_run(self):
+        loan_user = make_user('borrower5@example.com')
+        make_loan(loan_user, next_payment_date=self.due_date)
+        saver_user = make_user('saver3@example.com')
+        make_savings_plan(saver_user, maturity_date=self.due_date)
+
+        with patch(
+            'reminders.notifications.LoanRepaymentReminder.send',
+            side_effect=Exception('smtp exploded'),
+        ):
+            call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['saver3@example.com'])
