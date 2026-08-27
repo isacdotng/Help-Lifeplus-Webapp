@@ -6,8 +6,9 @@ from django.test import TestCase
 from django.utils import timezone
 
 from loans.models import Loan, LoanApplication, LoanPlan, LoanTenure
+from savings.models import PaymentAccount, SavingsPlan
 
-from .notifications import LoanRepaymentReminder
+from .notifications import LoanRepaymentReminder, SavingsMaturityReminder
 
 User = get_user_model()
 
@@ -43,6 +44,19 @@ def make_loan(user, **overrides):
     return Loan.objects.create(**defaults)
 
 
+def make_savings_plan(user, **overrides):
+    account = PaymentAccount.objects.create(
+        plan_type='Ordinary', account_name='Prudent',
+        account_number='0123456789', bank_name='Test Bank',
+    )
+    defaults = dict(
+        user=user, plan_type='Ordinary', payment_account=account,
+        amount=Decimal('5000'), status='active',
+    )
+    defaults.update(overrides)
+    return SavingsPlan.objects.create(**defaults)
+
+
 class LoanRepaymentReminderTests(TestCase):
     def test_send_emails_the_borrower_with_due_date_details(self):
         user = make_user('borrower@example.com')
@@ -57,3 +71,18 @@ class LoanRepaymentReminderTests(TestCase):
         self.assertEqual(sent.to, ['borrower@example.com'])
         self.assertIn(str(loan.monthly_payment), sent.body)
         self.assertIn(str(due_date), sent.subject)
+
+
+class SavingsMaturityReminderTests(TestCase):
+    def test_send_emails_the_member_with_maturity_date_details(self):
+        user = make_user('saver@example.com')
+        maturity_date = timezone.now().date() + timezone.timedelta(days=7)
+        plan = make_savings_plan(user, maturity_date=maturity_date)
+
+        result = SavingsMaturityReminder(plan).send()
+
+        self.assertTrue(result)
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertEqual(sent.to, ['saver@example.com'])
+        self.assertIn(str(maturity_date), sent.subject)

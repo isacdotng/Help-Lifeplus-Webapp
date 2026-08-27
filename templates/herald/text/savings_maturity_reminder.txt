@@ -1,0 +1,9 @@
+{% autoescape off %}Hi {{ user.first_name }},
+
+Your {{ plan.get_plan_type_display }} savings plan is approaching its maturity date.
+
+Maturity date: {{ plan.maturity_date }}
+Current balance: NGN {{ plan.amount }}
+
+Help-LifePLUS
+{% endautoescape %}
