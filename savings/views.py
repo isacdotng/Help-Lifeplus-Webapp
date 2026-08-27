@@ -18,6 +18,7 @@ import logging
 from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.utils import timezone
+from prudent_proj.csv_export import CSVExportMixin
 from django.http import FileResponse
 from .utils import generate_savings_receipt_pdf
 from django.contrib.auth.mixins import UserPassesTestMixin
@@ -515,6 +516,25 @@ class AdminTransactionListView(LoginRequiredMixin, UserPassesTestMixin, ListView
             transaction_type='withdrawal', status='approved'
         ).aggregate(total=Sum('amount'))['total'] or 0
         return context
+
+
+class AdminTransactionExportView(CSVExportMixin, AdminTransactionListView):
+    csv_filename_prefix = 'savings_transactions'
+
+    def get_csv_headers(self):
+        return ['Reference Number', 'Member', 'Type', 'Amount', 'Status', 'Date', 'Approved By']
+
+    def get_csv_row(self, obj):
+        member = obj.savings_plan.user
+        return [
+            obj.reference_number,
+            f'{member.first_name} {member.last_name}',
+            obj.get_transaction_type_display(),
+            obj.amount,
+            obj.get_status_display(),
+            obj.transaction_date,
+            obj.approved_by.get_full_name() if obj.approved_by else '',
+        ]
 
 
 class AdminTransactionDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):

@@ -305,3 +305,82 @@ class ReviewApplicationAuditLogTests(TestCase):
         self.assertEqual(
             AuditLog.objects.filter(action='membership_application_approved').count(), 1
         )
+
+
+class AdminMemberExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('export_admin@example.com', role=User.ADMIN, is_staff=True)
+
+        self.member_user = make_user('export_member@example.com')
+        self.member = Member.objects.create(
+            user=self.member_user,
+            application=make_application(self.member_user, email='export_member@example.com'),
+        )
+
+        self.blacklisted_user = make_user('export_blacklisted@example.com')
+        self.blacklisted_member = Member.objects.create(
+            user=self.blacklisted_user,
+            application=make_application(self.blacklisted_user, email='export_blacklisted@example.com'),
+            blacklisted=True,
+            blacklist_reason='Fraud',
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.member_user)
+        response = self.client.get(reverse('members:admin_member_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_members(self):
+        response = self.client.get(reverse('members:admin_member_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(rows[0], 'Membership Number,Name,Email,Status,Join Date')
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('members:admin_member_export'), {'status': 'blacklisted'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn(self.blacklisted_member.membership_number, rows[1])
+
+
+class AdminMembershipApplicationExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('appexport_admin@example.com', role=User.ADMIN, is_staff=True)
+
+        self.pending_applicant = make_user('appexport_pending@example.com')
+        self.pending_application = make_application(
+            self.pending_applicant, email='appexport_pending@example.com', full_name='Pending Applicant'
+        )
+
+        self.approved_applicant = make_user('appexport_approved@example.com')
+        self.approved_application = make_application(
+            self.approved_applicant, email='appexport_approved@example.com',
+            full_name='Approved Applicant', status='APPROVED',
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.pending_applicant)
+        response = self.client.get(reverse('members:admin_application_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_applications(self):
+        response = self.client.get(reverse('members:admin_application_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(rows[0], 'Application Number,Full Name,Email,Phone,Status,Applied On')
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('members:admin_application_export'), {'status': 'approved'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn(self.approved_application.application_number, rows[1])

@@ -562,3 +562,138 @@ class AdminLoanListPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.user.get_full_name())
         self.assertContains(response, 'bg-success-soft')
+
+
+class AdminLoanExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('loanexport_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('loanexport_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.active_loan = Loan.objects.create(
+            user=self.user, application=self.application, loan_plan=self.loan_plan,
+            loan_amount=Decimal('20000'), monthly_payment=Decimal('1000'),
+            total_payable=Decimal('22000'), final_payment_date='2027-01-01', status='active',
+        )
+
+        self.other_user = make_user('loanexport_borrower2@example.com')
+        self.other_application = make_application(
+            self.other_user, loan_plan=self.loan_plan, tenure=self.tenure
+        )
+        self.completed_loan = Loan.objects.create(
+            user=self.other_user, application=self.other_application, loan_plan=self.loan_plan,
+            loan_amount=Decimal('15000'), monthly_payment=Decimal('1500'),
+            total_payable=Decimal('16500'), final_payment_date='2026-06-01', status='completed',
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('loans:admin_loan_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_loans(self):
+        response = self.client.get(reverse('loans:admin_loan_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(
+            rows[0],
+            'Loan Number,Member,Plan,Amount,Status,Payment Status,Next Payment Date,Balance',
+        )
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('loans:admin_loan_export'), {'status': 'completed'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn(f'Loan #{self.completed_loan.id}', rows[1])
+
+
+class AdminLoanApplicationExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('appexport_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('appexport_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.under_review = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+
+        self.other_user = make_user('appexport_borrower2@example.com')
+        self.approved = make_application(
+            self.other_user, loan_plan=self.loan_plan, tenure=self.tenure, status='approved'
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('loans:admin_loan_application_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_applications(self):
+        response = self.client.get(reverse('loans:admin_loan_application_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(
+            rows[0],
+            'Application Number,Member,Plan,Amount,Status,Applied On,Due Date',
+        )
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('loans:admin_loan_application_export'), {'status': 'approved'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn(f'Application #{self.approved.id}', rows[1])
+
+
+class AdminLoanTransactionExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = make_user('txexport_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.user = make_user('txexport_borrower@example.com')
+        self.tenure = make_tenure()
+        self.loan_plan = make_loan_plan(self.user, tenure=self.tenure)
+        self.application = make_application(self.user, loan_plan=self.loan_plan, tenure=self.tenure)
+        self.loan = Loan.objects.create(
+            user=self.user, application=self.application, loan_plan=self.loan_plan,
+            loan_amount=Decimal('20000'), monthly_payment=Decimal('1000'),
+            total_payable=Decimal('22000'), final_payment_date='2027-01-01', status='active',
+        )
+        self.repayment = LoanTransaction.objects.create(
+            loan=self.loan, transaction_type='repayment', amount=Decimal('1000'),
+            status='approved', reference_number='TXEXP-REP-1',
+        )
+        self.disbursement = LoanTransaction.objects.create(
+            loan=self.loan, transaction_type='disbursement', amount=Decimal('20000'),
+            status='pending', reference_number='TXEXP-DIS-1',
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('loans:admin_loan_transaction_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_transactions(self):
+        response = self.client.get(reverse('loans:admin_loan_transaction_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(
+            rows[0],
+            'Reference Number,Loan Number,Member,Type,Amount,Status,Date,Approved By',
+        )
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('loans:admin_loan_transaction_export'), {'status': 'pending'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn('TXEXP-DIS-1', rows[1])

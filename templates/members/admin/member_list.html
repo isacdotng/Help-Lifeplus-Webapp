@@ -28,6 +28,11 @@
                         <h2 class="h4">Members Management</h2>
                         <p class="mb-0">Manage and monitor member accounts</p>
                     </div>
+                    <div>
+                        <a href="{% url 'members:admin_member_export' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-download me-1"></i> Export CSV
+                        </a>
+                    </div>
                 </div>
 
                 <div class="card card-body shadow-sm table-wrapper table-responsive">

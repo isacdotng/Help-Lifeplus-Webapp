@@ -195,3 +195,56 @@ class AdminTransactionListViewContextTests(TestCase):
 
         transactions = list(response.context['transactions'])
         self.assertEqual(transactions, [self.withdrawal])
+
+
+class AdminTransactionExportViewTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            first_name='Admin', last_name='User', username='export_admin',
+            email='export_admin@example.com', password='pw12345',
+        )
+        self.admin.is_active = True
+        self.admin.is_staff = True
+        self.admin.save()
+
+        self.member = get_user_model().objects.create_user(
+            first_name='Amaka', last_name='Bello', username='export_member',
+            email='export_member@example.com', password='password',
+        )
+        account = PaymentAccount.objects.create(
+            plan_type='Ordinary', account_name='Prudent',
+            account_number='0122222222', bank_name='Test Bank'
+        )
+        self.plan = SavingsPlan.objects.create(
+            user=self.member, plan_type='Ordinary', payment_account=account
+        )
+        self.deposit = SavingsTransaction.objects.create(
+            savings_plan=self.plan, transaction_type='deposit',
+            amount=Decimal('100.00'), reference_number='EXP-DEP-1', status='approved',
+        )
+        self.withdrawal = SavingsTransaction.objects.create(
+            savings_plan=self.plan, transaction_type='withdrawal',
+            amount=Decimal('40.00'), reference_number='EXP-WDR-1', status='pending',
+        )
+
+        self.client.force_login(self.admin)
+
+    def test_non_staff_cannot_export(self):
+        self.client.force_login(self.member)
+        response = self.client.get(reverse('savings:admin_transaction_export'), secure=True)
+        self.assertNotEqual(response.status_code, 200)
+
+    def test_export_returns_csv_with_all_transactions(self):
+        response = self.client.get(reverse('savings:admin_transaction_export'), secure=True)
+        self.assertEqual(response['Content-Type'], 'text/csv')
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(rows[0], 'Reference Number,Member,Type,Amount,Status,Date,Approved By')
+        self.assertEqual(len(rows), 3)
+
+    def test_export_respects_status_filter(self):
+        response = self.client.get(
+            reverse('savings:admin_transaction_export'), {'status': 'pending'}, secure=True
+        )
+        rows = response.content.decode().strip().split('\r\n')
+        self.assertEqual(len(rows), 2)
+        self.assertIn('EXP-WDR-1', rows[1])

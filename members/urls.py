@@ -24,12 +24,14 @@ urlpatterns = [
 
     # Admin Member Routes
     path('admin/members/', views.AdminMemberListView.as_view(), name='admin_member_list'),
+    path('admin/members/export/', views.AdminMemberExportView.as_view(), name='admin_member_export'),
     path('admin/members/<int:pk>/', views.AdminMemberDetailView.as_view(), name='admin_member_detail'),
     path('admin/members/<int:pk>/update/', views.AdminMemberUpdateView.as_view(), name='admin_member_update'),
     path('admin/members/<int:pk>/delete/', views.AdminMemberDeleteView.as_view(), name='admin_member_delete'),
 
     # Admin Application Routes
     path('admin/applications/', views.AdminMembershipApplicationListView.as_view(), name='admin_application_list'),
+    path('admin/applications/export/', views.AdminMembershipApplicationExportView.as_view(), name='admin_application_export'),
     path('admin/applications/<int:pk>/', views.AdminMembershipApplicationDetailView.as_view(), name='admin_application_detail'),
     path('admin/applications/<int:pk>/update/', views.AdminMembershipApplicationUpdateView.as_view(), name='admin_application_update'),
     path('admin/applications/<int:pk>/delete/', views.AdminMembershipApplicationDeleteView.as_view(), name='admin_application_delete'),

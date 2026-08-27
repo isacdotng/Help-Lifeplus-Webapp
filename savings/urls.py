@@ -18,6 +18,7 @@ urlpatterns = [
 
     # Admin Transaction URLs
     path('admin/transactions/', views.AdminTransactionListView.as_view(), name='admin_transaction_list'),
+    path('admin/transactions/export/', views.AdminTransactionExportView.as_view(), name='admin_transaction_export'),
     path('admin/transactions/<int:pk>/', views.AdminTransactionDetailView.as_view(), name='admin_transaction_detail'),
     path('admin/transactions/<int:pk>/update/', views.AdminTransactionUpdateView.as_view(), name='admin_transaction_update'),
 ]

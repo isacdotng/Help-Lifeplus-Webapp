@@ -26,6 +26,7 @@ urlpatterns = [
 
     # Admin URLs
     path('admin/applications/', views.AdminLoanApplicationListView.as_view(), name='admin_loan_application_list'),
+    path('admin/applications/export/', views.AdminLoanApplicationExportView.as_view(), name='admin_loan_application_export'),
     path('admin/applications/<int:pk>/', views.AdminLoanApplicationDetailView.as_view(), name='admin_application_detail'),
     path('admin/guarantors/<int:pk>/verify/', views.VerifyGuarantorView.as_view(), name='admin_verify_guarantor'),
     path('admin/loans/<int:pk>/update/', views.AdminLoanApplicationUpdateView.as_view(), name='admin_loan_update'),
@@ -33,10 +34,12 @@ urlpatterns = [
 
 
     path('admin/loans/', views.AdminLoanListView.as_view(), name='admin_loan_list'),
+    path('admin/loans/export/', views.AdminLoanExportView.as_view(), name='admin_loan_export'),
     path('admin/loans/<int:pk>/', views.AdminLoanDetailView.as_view(), name='admin_loan_detail'),
     path('admin/loans/<int:pk>/edit/', views.AdminLoanUpdateView.as_view(), name='admin_loan_edit'),
 
     path('admin/loans/transaction/', views.AdminLoanTransactionListView.as_view(), name='admin_loan_transaction_list'),
+    path('admin/loans/transaction/export/', views.AdminLoanTransactionExportView.as_view(), name='admin_loan_transaction_export'),
     path('admin/loans/<int:pk>/transaction/<int:transaction_pk>/', views.AdminLoanTransactionUpdateView.as_view(), name='admin_loan_transaction_update'),
     path('admin/loans/transaction/<int:pk>/', views.AdminLoanTransactionDetailView.as_view(), name='admin_loan_transaction_detail'),
 ]

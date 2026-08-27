@@ -12,6 +12,7 @@ from decimal import Decimal
 import json
 import logging
 from prudent_proj.paystack import initialize_transaction, verify_transaction
+from prudent_proj.csv_export import CSVExportMixin
 from members.models import Member
 from .utils import check_loan_eligibility
 from .models import (
@@ -753,6 +754,26 @@ class AdminLoanListView(AdminRequiredMixin, ListView):
             queryset = queryset.filter(status=status)
         return queryset.select_related('user', 'application', 'loan_plan')
 
+
+class AdminLoanExportView(CSVExportMixin, AdminLoanListView):
+    csv_filename_prefix = 'loans'
+
+    def get_csv_headers(self):
+        return ['Loan Number', 'Member', 'Plan', 'Amount', 'Status', 'Payment Status', 'Next Payment Date', 'Balance']
+
+    def get_csv_row(self, obj):
+        return [
+            f'Loan #{obj.id}',
+            obj.user.get_full_name(),
+            obj.loan_plan.get_plan_type_display(),
+            obj.loan_amount,
+            obj.get_status_display(),
+            obj.get_payment_status_display(),
+            obj.next_payment_date or '',
+            obj.loan_balance,
+        ]
+
+
 class AdminLoanDetailView(AdminRequiredMixin, DetailView):
     model = Loan
     template_name = 'loans/admin/admin_loan_detail.html'
@@ -795,6 +816,25 @@ class AdminLoanApplicationListView(AdminRequiredMixin, ListView):
         if status:
             queryset = queryset.filter(status=status)
         return queryset.select_related('user', 'loan_plan', 'tenure')
+
+
+class AdminLoanApplicationExportView(CSVExportMixin, AdminLoanApplicationListView):
+    csv_filename_prefix = 'loan_applications'
+
+    def get_csv_headers(self):
+        return ['Application Number', 'Member', 'Plan', 'Amount', 'Status', 'Applied On', 'Due Date']
+
+    def get_csv_row(self, obj):
+        return [
+            f'Application #{obj.id}',
+            obj.user.get_full_name(),
+            obj.loan_plan.get_plan_type_display(),
+            obj.loan_amount,
+            obj.get_status_display(),
+            obj.application_date,
+            obj.due_date or '',
+        ]
+
 
 class AdminLoanApplicationDetailView(AdminRequiredMixin, DetailView):
     model = LoanApplication
@@ -875,6 +915,26 @@ class AdminLoanTransactionListView(AdminRequiredMixin, ListView):
         if status:
             queryset = queryset.filter(status=status)
         return queryset.select_related('loan', 'loan__user', 'approved_by')
+
+
+class AdminLoanTransactionExportView(CSVExportMixin, AdminLoanTransactionListView):
+    csv_filename_prefix = 'loan_transactions'
+
+    def get_csv_headers(self):
+        return ['Reference Number', 'Loan Number', 'Member', 'Type', 'Amount', 'Status', 'Date', 'Approved By']
+
+    def get_csv_row(self, obj):
+        return [
+            obj.reference_number,
+            f'Loan #{obj.loan_id}',
+            obj.loan.user.get_full_name(),
+            obj.get_transaction_type_display(),
+            obj.amount,
+            obj.get_status_display(),
+            obj.payment_date,
+            obj.approved_by.get_full_name() if obj.approved_by else '',
+        ]
+
 
 class AdminLoanTransactionDetailView(AdminRequiredMixin, DetailView):
     model = LoanTransaction

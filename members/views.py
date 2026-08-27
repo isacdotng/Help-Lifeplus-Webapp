@@ -6,6 +6,7 @@ from django.views.generic import DetailView, CreateView
 from django.urls import reverse_lazy
 from .models import Member, MembershipApplication, PaymentVerification
 from audit.services import log_action
+from prudent_proj.csv_export import CSVExportMixin
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -383,6 +384,29 @@ class AdminMemberListView(AdminRequiredMixin, ListView):
 
         return queryset.select_related('user', 'application')
 
+
+class AdminMemberExportView(CSVExportMixin, AdminMemberListView):
+    csv_filename_prefix = 'members'
+
+    def get_csv_headers(self):
+        return ['Membership Number', 'Name', 'Email', 'Status', 'Join Date']
+
+    def get_csv_row(self, obj):
+        if obj.blacklisted:
+            status = 'Blacklisted'
+        elif obj.is_active:
+            status = 'Active'
+        else:
+            status = 'Inactive'
+        return [
+            obj.membership_number,
+            f'{obj.user.first_name} {obj.user.last_name}',
+            obj.user.email,
+            status,
+            obj.join_date,
+        ]
+
+
 class AdminMemberDetailView(AdminRequiredMixin, DetailView):
     model = Member
     template_name = 'members/admin/member_detail.html'
@@ -450,6 +474,24 @@ class AdminMembershipApplicationListView(AdminRequiredMixin, ListView):
             )
 
         return queryset.select_related('user')
+
+
+class AdminMembershipApplicationExportView(CSVExportMixin, AdminMembershipApplicationListView):
+    csv_filename_prefix = 'membership_applications'
+
+    def get_csv_headers(self):
+        return ['Application Number', 'Full Name', 'Email', 'Phone', 'Status', 'Applied On']
+
+    def get_csv_row(self, obj):
+        return [
+            obj.application_number,
+            obj.full_name,
+            obj.email,
+            obj.phone_number,
+            obj.get_status_display(),
+            obj.application_date,
+        ]
+
 
 class AdminMembershipApplicationDetailView(AdminRequiredMixin, DetailView):
     model = MembershipApplication
