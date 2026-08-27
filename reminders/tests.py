@@ -160,3 +160,26 @@ class SendDueRemindersCommandTests(TestCase):
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ['saver3@example.com'])
+
+    def test_a_failing_loan_does_not_block_other_loans_in_the_same_batch(self):
+        failing_user = make_user('borrower6@example.com')
+        failing_loan = make_loan(failing_user, next_payment_date=self.due_date)
+        ok_user = make_user('borrower7@example.com')
+        ok_loan = make_loan(ok_user, next_payment_date=self.due_date)
+
+        original_send = LoanRepaymentReminder.send
+
+        def flaky_send(self):
+            if self.loan.pk == failing_loan.pk:
+                raise Exception('smtp exploded')
+            return original_send(self)
+
+        with patch(
+            'reminders.notifications.LoanRepaymentReminder.send',
+            flaky_send,
+            create=True,
+        ):
+            call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['borrower7@example.com'])
