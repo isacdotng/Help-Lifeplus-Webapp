@@ -31,7 +31,10 @@ services:
     name: send-due-reminders
     env: python
     schedule: "0 7 * * *"
-    buildCommand: chmod +x build.sh && ./build.sh
+    # Only install deps -- the web service owns collectstatic, makemigrations
+    # and migrate. Running build.sh here too would have two services applying
+    # migrations to the same database on every deploy.
+    buildCommand: pip install -r requirements.txt
     startCommand: python manage.py send_due_reminders
     envVars:
       - key: PYTHON_VERSION
