@@ -113,3 +113,50 @@ class FindMatchesTests(TestCase):
         self.assertEqual(
             find_matches([], direction="credit", amount=Decimal("1"),
                         narration_terms=[], **self.window), [])
+
+
+from unittest.mock import patch, MagicMock  # noqa: E402
+from mono.client import MonoClient, MonoAPIError  # noqa: E402
+
+
+def _resp(status, json_body):
+    r = MagicMock()
+    r.status_code = status
+    r.json.return_value = json_body
+    return r
+
+
+class MonoClientTests(TestCase):
+    @patch("mono.client.requests.request")
+    def test_get_statement_ok(self, mock_req):
+        mock_req.return_value = _resp(200, {"data": [{"amount": 1}]})
+        out = MonoClient(secret_key="s").get_statement("acc", "1month")
+        self.assertEqual(out, {"data": [{"amount": 1}]})
+        self.assertEqual(mock_req.call_args.args[0], "GET")
+        self.assertIn("acc/statement", mock_req.call_args.args[1])
+        self.assertEqual(mock_req.call_args.kwargs["headers"]["mono-sec-key"], "s")
+
+    @patch("mono.client.time.sleep", lambda *a, **k: None)
+    @patch("mono.client.requests.request")
+    def test_retries_once_on_500_then_raises(self, mock_req):
+        mock_req.side_effect = [_resp(500, {}), _resp(503, {"message": "down"})]
+        with self.assertRaises(MonoAPIError) as ctx:
+            MonoClient(secret_key="s").get_statement("acc", "1month")
+        self.assertEqual(mock_req.call_count, 2)
+        self.assertEqual(ctx.exception.status, 503)
+
+    @patch("mono.client.requests.request")
+    def test_400_raises_without_leaking_secret(self, mock_req):
+        mock_req.return_value = _resp(400, {"message": "bad", "code": "INVALID"})
+        with self.assertRaises(MonoAPIError) as ctx:
+            MonoClient(secret_key="supersecret").get_statement("acc", "1month")
+        self.assertNotIn("supersecret", str(ctx.exception))
+        self.assertEqual(ctx.exception.code, "INVALID")
+
+    @patch("mono.client.requests.request")
+    def test_exchange_code(self, mock_req):
+        mock_req.return_value = _resp(200, {"id": "acc-9"})
+        self.assertEqual(
+            MonoClient(secret_key="s").exchange_code("code123"), "acc-9"
+        )
+        self.assertEqual(mock_req.call_args.args[0], "POST")
