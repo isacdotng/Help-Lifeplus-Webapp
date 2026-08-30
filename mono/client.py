@@ -45,6 +45,8 @@ class MonoClient:
                 body = resp.json()
             except ValueError:
                 body = {}
+            if not isinstance(body, dict):
+                body = {}
             if 200 <= resp.status_code < 300:
                 return body
             raise MonoAPIError(

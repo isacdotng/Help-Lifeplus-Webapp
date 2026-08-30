@@ -116,6 +116,9 @@ class FindMatchesTests(TestCase):
 
 
 from unittest.mock import patch, MagicMock  # noqa: E402
+
+import requests  # noqa: E402
+
 from mono.client import MonoClient, MonoAPIError  # noqa: E402
 
 
@@ -160,3 +163,25 @@ class MonoClientTests(TestCase):
             MonoClient(secret_key="s").exchange_code("code123"), "acc-9"
         )
         self.assertEqual(mock_req.call_args.args[0], "POST")
+
+    @patch("mono.client.requests.request")
+    def test_get_account(self, mock_req):
+        mock_req.return_value = _resp(200, {"id": "acc"})
+        MonoClient(secret_key="s").get_account("acc")
+        self.assertEqual(mock_req.call_args.args[0], "GET")
+        self.assertTrue(mock_req.call_args.args[1].endswith("/accounts/acc"))
+
+    @patch("mono.client.requests.request")
+    def test_transport_error_raises_without_leaking_secret_or_host(self, mock_req):
+        mock_req.side_effect = requests.ConnectionError(
+            "HTTPSConnectionPool(host='api.withmono.com'): "
+            "url: /accounts/acc?mono-sec-key=supersecret"
+        )
+        with self.assertRaises(MonoAPIError) as ctx:
+            MonoClient(secret_key="supersecret").get_account("acc")
+        exc = ctx.exception
+        self.assertNotIn("supersecret", str(exc))
+        self.assertNotIn("api.withmono.com", str(exc))
+        self.assertEqual(exc.status, 0)
+        self.assertEqual(exc.code, "transport")
+        self.assertIsNone(exc.__cause__)
