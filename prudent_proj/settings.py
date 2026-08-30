@@ -296,60 +296,20 @@ MEMBERSHIP_FEE = 100
 MONO_SECRET_KEY = config('MONO_SECRET_KEY')
 MONO_PUBLIC_KEY = config('MONO_PUBLIC_KEY')
 
+# Mono reconciliation
+MONO_RECONCILIATION_ENABLED = config('MONO_RECONCILIATION_ENABLED', default=False, cast=bool)
+MONO_API_BASE = config('MONO_API_BASE', default='https://api.withmono.com')
+MONO_STATEMENT_PERIOD = config('MONO_STATEMENT_PERIOD', default='1month')
+MONO_SNAPSHOT_MAX_AGE_MINUTES = config('MONO_SNAPSHOT_MAX_AGE_MINUTES', default=90, cast=int)
+MONO_MATCH_AMOUNT_TOLERANCE = config('MONO_MATCH_AMOUNT_TOLERANCE', default='0.00')
+MONO_MATCH_LOOKBACK_DAYS = config('MONO_MATCH_LOOKBACK_DAYS', default=3, cast=int)
+MONO_MATCH_LOOKAHEAD_DAYS = config('MONO_MATCH_LOOKAHEAD_DAYS', default=2, cast=int)
+MONO_RAW_RETENTION_DAYS = config('MONO_RAW_RETENTION_DAYS', default=90, cast=int)
+
 CSRF_TRUSTED_ORIGINS = ['https://app.prudentwomen.org', 'https://www.app.prudentwomen.org']
 
 
-# Content Security Policy Settings
-CSP_DEFAULT_SRC = (
-    "'self'",
-    "https://*.paystack.co",
-    "https://*.paystack.com",
-    "https://*.mono.co",
-    "https://*.withmono.com",
-)
-
-CSP_SCRIPT_SRC = (
-    "'self'",
-    "'unsafe-inline'",
-    "'unsafe-eval'",
-    "https://*.paystack.co",
-    "https://*.paystack.com",
-    "https://js.paystack.co",
-    "https://checkout.paystack.com",
-    "https://mono.co",
-    "https://*.mono.co",
-    "https://*.withmono.com",
-    "https://connect.withmono.com",
-)
-
-CSP_STYLE_SRC = (
-    "'self'",
-    "'unsafe-inline'",
-    "https://*.mono.co",
-    "https://*.withmono.com",
-)
-
-CSP_FRAME_SRC = (
-    "'self'",
-    "https://*.paystack.co",
-    "https://*.paystack.com",
-)
-
-CSP_CONNECT_SRC = (
-    "'self'",
-    "https://*.paystack.co",
-    "https://*.paystack.com",
-)
-
-CSP_IMG_SRC = (
-    "'self'",
-    "data:",
-    "https://*.paystack.co",
-    "https://*.paystack.com",
-    "https://connect.withmono.com",
-    "https://*.mono.co",
-    "https://*.withmono.com",
-)
+# CSP: intentionally not configured; enabling it is a separate hardening task.
 
 
 # JAZZMIN_SETTINGS = {
