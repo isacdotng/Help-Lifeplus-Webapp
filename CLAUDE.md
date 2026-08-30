@@ -65,8 +65,6 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 ## Known unwired / dead code
 
 Several modules exist in the codebase but are not actually connected to anything — don't assume they're active without checking:
-- `accounts/analytics/` (`UserAnalyticsService`, `UserActivity`/`LoginAttempt`/`UserMetrics` models) has no `__init__.py`, isn't a registered app, and is never imported outside itself — its models won't be picked up by migrations as-is.
-- `accounts/cache.py` (`ProfileCache`) is never imported/used anywhere.
 - `celery`/`@shared_task` is used in `accounts/tasks.py`, but there is no Celery app instance (no `prudent_proj/celery.py`), no Celery broker settings, and `celery` isn't in `INSTALLED_APPS` — tasks decorated with `@shared_task` will run synchronously/inline at best, not as background jobs, unless this is wired up.
 
 `accounts/middleware/` (`RoleMiddleware` and `SessionTrackingMiddleware`) and `accounts/models/session.py` (`UserSession`, only ever used by that middleware) have been removed — neither middleware was ever listed in `MIDDLEWARE` in `settings.py` or imported elsewhere, and `RoleMiddleware` also had a broken import (`detect_user_role`/`get_allowed_urls_for_role` didn't exist in `accounts.utils`), which used to make `python manage.py test` fail immediately on discovery. Role-based redirect after login remains handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), as noted above.
