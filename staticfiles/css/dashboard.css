@@ -491,8 +491,19 @@ hr { border-color: var(--d-border); opacity: 1; }
   backdrop-filter: blur(14px);
 }
 .header-global .navbar .navbar-brand h4 { color: var(--d-text) !important; font-weight: 600; font-family: var(--d-font-display); }
+.header-global .navbar { min-height: 76px; }
 .header-global .navbar .nav-link { color: var(--d-text-muted) !important; font-weight: 500; }
 .header-global .navbar .nav-link:hover { color: var(--d-text) !important; }
+.public-nav-actions .btn {
+  min-width: 104px;
+  min-height: 44px;
+  padding: 0.65rem 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
 .header-global .navbar .navbar-toggler { border-color: var(--d-border); }
 /* The themed logo images point at assets that 404; the text wordmark stands in. */
 .header-global .navbar .navbar-brand img,
@@ -544,6 +555,23 @@ footer a:hover, .footer a:hover { color: var(--d-text) !important; }
 footer ul { margin: 0; padding: 0; list-style: none; }
 footer ul li { display: block; }
 footer h4 { font-size: 1.05rem; }
+
+/* Dark public footer; its tone follows the deployment's brand palette. */
+.public-footer {
+  background:
+    radial-gradient(circle at 82% 12%, color-mix(in srgb, var(--brand-primary) 28%, transparent), transparent 25rem),
+    linear-gradient(145deg, color-mix(in srgb, var(--brand-primary-dark) 72%, #101712), #101712) !important;
+  border-top-color: color-mix(in srgb, var(--brand-accent) 30%, transparent);
+  color: rgba(255, 255, 255, 0.72);
+}
+.public-footer h4,
+.public-footer strong { color: #fff; }
+.public-footer h6[style] { color: rgba(255, 255, 255, 0.54) !important; }
+.public-footer p[style] { color: rgba(255, 255, 255, 0.66) !important; }
+.public-footer a { color: rgba(255, 255, 255, 0.7) !important; }
+.public-footer a:hover,
+.public-footer a:focus { color: var(--brand-accent) !important; }
+.public-footer hr { border-color: rgba(255, 255, 255, 0.14); }
 
 /* -- Marketing-page helpers (cooperative public site) ------------------- */
 .mkt { background: transparent; }
@@ -820,6 +848,16 @@ section[style*="background-color:#f8f9fa"] { background-color: var(--d-canvas) !
 /* =========================================================================
    7. RESPONSIVE + A11Y
    ========================================================================= */
+@media (max-width: 991.98px) {
+  .header-global .navbar-collapse {
+    padding: 0.75rem 0 1rem;
+    border-top: 1px solid var(--d-border);
+    margin-top: 0.65rem;
+  }
+  .header-global .navbar-nav { padding-top: 0.4rem; }
+  .header-global .navbar .nav-link { padding: 0.6rem 0.25rem; }
+}
+
 @media (max-width: 767.98px) {
   .content { padding: 1.25rem 1rem 2.5rem; }
   .sidebar { width: 100%; }
@@ -839,6 +877,39 @@ section[style*="background-color:#f8f9fa"] { background-color: var(--d-canvas) !
   .mkt-icon-ribbon__item:nth-child(n+3) { border-top: 1px solid var(--d-border); }
   .mkt-callout { grid-template-columns: auto 1fr; }
   .mkt-callout .btn { grid-column: 1 / -1; width: 100%; }
+  .header-global .navbar { min-height: 70px; }
+  .public-nav-actions { align-items: stretch !important; }
+  .public-nav-actions .btn { flex: 1 1 0; min-width: 0; }
+  .public-footer { text-align: left; }
+}
+
+@media (max-width: 575.98px) {
+  .header-global .navbar-brand {
+    max-width: calc(100% - 64px);
+    margin-right: 0.5rem;
+  }
+  .header-global .navbar-brand h4 {
+    font-size: clamp(1rem, 5vw, 1.2rem);
+    overflow-wrap: anywhere;
+  }
+  .public-nav-actions { width: 100%; }
+  .public-nav-actions .btn { min-height: 46px; padding-inline: 0.75rem; }
+  .mkt h1, .mkt h2, .auth-page h1 { overflow-wrap: anywhere; }
+  .mkt-hero .d-flex > .btn { flex: 1 1 100%; width: 100%; }
+  .mkt-card { padding: 1.25rem; }
+  .mkt-contact-panel { padding: 1.5rem; }
+  .mkt-contact-item { align-items: flex-start; }
+  .mkt-contact-item > div { min-width: 0; overflow-wrap: anywhere; }
+  .mkt-contact-panel + * { min-width: 0; }
+  .mkt-visual__badge { border-radius: var(--d-radius-sm); }
+  .mkt-faq .accordion-button { padding: 0.9rem 1rem; line-height: 1.45; }
+  .mkt-faq .accordion-body { padding-inline: 1rem; }
+  .mkt-faq .text-center .btn { width: 100%; white-space: normal; }
+  .mkt-contact-panel ~ * .btn,
+  .mkt-section form button[type="submit"] { width: 100%; }
+  .auth-card { padding: 1.25rem !important; }
+  .input-group > .form-control { min-width: 0; }
+  .public-footer .col-md-4.text-md-end { text-align: left !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
