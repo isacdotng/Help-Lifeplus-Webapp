@@ -90,6 +90,16 @@ class RemoveAccountView(AdminOnly, View):
 
 
 class CheckTransactionView(AdminOnly, View):
-    """Implemented in Task 10."""
     def post(self, request, pk, model):
-        return JsonResponse({"error": "not implemented"}, status=501)
+        if model == "savings":
+            from savings.models import SavingsTransaction as M
+        else:
+            from loans.models import LoanTransaction as M
+        txn = get_object_or_404(M, pk=pk)
+        chk = services.run_bank_check(txn, actor=request.user)
+        return JsonResponse({
+            "result": chk.result,
+            "lines": chk.matched_lines,
+            "run_at": chk.run_at.isoformat(),
+            "run_by": request.user.get_full_name() or request.user.email,
+        })

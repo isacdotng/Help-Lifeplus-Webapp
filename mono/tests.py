@@ -362,3 +362,36 @@ class ConnectViewsTests(TestCase):
         acc.refresh_from_db()
         self.assertFalse(acc.is_active)
         self.assertEqual(acc.snapshots.count(), 0)
+
+
+@override_settings(MONO_RECONCILIATION_ENABLED=True)
+class CheckEndpointTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(username="ad2", email="ad2@e.com",
+                                              password="p", first_name="A", last_name="B")
+        self.admin.role = 2; self.admin.is_staff = True; self.admin.is_active = True
+        self.admin.save()
+
+    def _txn(self):
+        from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
+        pa = PaymentAccount.objects.create(plan_type="Ordinary", account_name="c",
+              account_number="1", bank_name="b")
+        u = User.objects.create_user(username="mm", email="mm@e.com", password="p",
+              first_name="A", last_name="B")
+        u.is_active = True
+        u.save()
+        plan = SavingsPlan.objects.create(user=u, plan_type="Ordinary",
+              payment_account=pa, amount=0, status="active")
+        return SavingsTransaction.objects.create(savings_plan=plan,
+              transaction_type="deposit", amount=100, reference_number="SVX")
+
+    def test_staff_only_and_returns_result(self):
+        txn = self._txn()
+        r = self.client.post(f"/mono/check/savings/{txn.pk}/")
+        self.assertIn(r.status_code, (302, 403))       # not logged in / not staff
+        self.client.force_login(self.admin)
+        r = self.client.post(f"/mono/check/savings/{txn.pk}/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["result"], "unavailable")  # no linked account
+        from mono.models import TransactionBankCheck
+        self.assertEqual(TransactionBankCheck.objects.count(), 1)
