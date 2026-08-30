@@ -204,30 +204,7 @@
                             </div>
                         </div>
 
-                        <!-- Bank Account Information -->
-                        {% if application.user.monoaccount %}
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Bank Account Information</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Mono Account ID</h6>
-                                    <p class="mb-0">{{ application.user.monoaccount.account_id }}</p>
-                                </div>
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Account Status</h6>
-                                    <span class="badge bg-{{ application.user.monoaccount.is_active|yesno:'success,danger' }}">
-                                        {{ application.user.monoaccount.is_active|yesno:'Active,Inactive' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
+                        {# Bank checks live on the individual loan-transaction pages, not the application. #}
                     </div>
                 </div>
             </main>

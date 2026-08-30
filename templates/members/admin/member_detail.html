@@ -138,34 +138,7 @@
                     </div>
 
                     <div class="col-12 col-xl-4">
-                        <!-- Bank Account Information -->
-                        {% if member.user.mono_account %}
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Bank Account Information</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Bank Name</h6>
-                                    <p class="mb-0">{{ member.user.mono_account.bank_name }}</p>
-                                </div>
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Account Type</h6>
-                                    <p class="mb-0">{{ member.user.mono_account.account_type }}</p>
-                                </div>
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Account Status</h6>
-                                    <span class="badge bg-{{ member.user.mono_account.is_active|yesno:'success,danger' }}">
-                                        {{ member.user.mono_account.is_active|yesno:'Active,Inactive' }}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
+                        {# Bank checks live on the individual loan/savings transaction pages, not the member profile. #}
 
                         <!-- Next of Kin Information -->
                         {% if member.application %}

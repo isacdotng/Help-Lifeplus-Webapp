@@ -120,18 +120,6 @@
                                             <i class="fas fa-check-circle"></i>
                                         </button>
                                         {% endif %}
-
-                                        {% if transaction.loan.user.mono_account and transaction.status == 'pending' %}
-                                        <button type="button"
-                                                class="btn btn-sm btn-gray-100 verify-mono"
-                                                data-bs-toggle="tooltip"
-                                                title="Verify with Mono"
-                                                data-account-id="{{ transaction.loan.user.mono_account.account_id }}"
-                                                data-amount="{{ transaction.amount }}"
-                                                data-reference="{{ transaction.reference_number }}">
-                                            <i class="fas fa-sync-alt"></i>
-                                        </button>
-                                        {% endif %}
                                     </div>
                                 </td>
                             </tr>
@@ -244,40 +232,6 @@ $(document).ready(function() {
                 $('#editFormErrors')
                     .html('An error occurred. Please try again.')
                     .removeClass('d-none');
-            }
-        });
-    });
-
-    // Mono verification
-    $('.verify-mono').on('click', function() {
-        var button = $(this);
-        var accountId = button.data('account-id');
-        var amount = button.data('amount');
-        var reference = button.data('reference');
-
-        button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i>');
-
-        $.ajax({
-            url: '/api/mono/verify-transaction/',
-            type: 'POST',
-            data: {
-                account_id: accountId,
-                amount: amount,
-                reference: reference,
-                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
-            },
-            success: function(response) {
-                if (response.success) {
-                    location.reload();
-                } else {
-                    alert(response.message || 'Verification failed. Please try again.');
-                }
-            },
-            error: function() {
-                alert('An error occurred. Please try again.');
-            },
-            complete: function() {
-                button.prop('disabled', false).html('<i class="fas fa-sync-alt"></i>');
             }
         });
     });

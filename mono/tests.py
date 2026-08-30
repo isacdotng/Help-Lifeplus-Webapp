@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
@@ -395,3 +396,43 @@ class CheckEndpointTests(TestCase):
         self.assertEqual(r.json()["result"], "unavailable")  # no linked account
         from mono.models import TransactionBankCheck
         self.assertEqual(TransactionBankCheck.objects.count(), 1)
+
+
+class TemplateTests(TestCase):
+    """The admin transaction pages must carry the shared 'Check against bank'
+    panel and must not reference the removed verify-with-mono endpoint/attrs."""
+
+    TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
+
+    def _read(self, relpath):
+        return (self.TEMPLATES_DIR / relpath).read_text()
+
+    def test_shared_panel_exists_and_uses_live_endpoints(self):
+        panel = self._read("mono/_check_panel.html")
+        self.assertIn("Check against bank", panel)
+        self.assertIn("mono:check_savings", panel)
+        self.assertIn("mono:check_loan", panel)
+        self.assertNotIn("/api/mono/verify-transaction/", panel)
+
+    def test_loan_txn_detail_has_panel_not_dead_refs(self):
+        src = self._read("loans/admin/loan_transaction_detail.html")
+        self.assertIn("mono/_check_panel.html", src)
+        self.assertNotIn("/api/mono/verify-transaction/", src)
+        self.assertNotIn("verify-mono", src)
+        self.assertNotIn("mono_account", src)
+
+    def test_loan_txn_form_has_panel_not_dead_refs(self):
+        src = self._read("loans/admin/loan_transaction_form.html")
+        self.assertIn("mono/_check_panel.html", src)
+        self.assertNotIn("/api/mono/verify-transaction/", src)
+        self.assertNotIn("verify-mono", src)
+        self.assertNotIn("mono_account", src)
+
+    def test_savings_txn_detail_has_panel(self):
+        src = self._read("savings/admin/transaction_detail.html")
+        self.assertIn("mono/_check_panel.html", src)
+
+    def test_loan_application_detail_drops_monoaccount(self):
+        src = self._read("loans/admin/loan_application_detail.html")
+        self.assertNotIn("monoaccount", src)
+        self.assertNotIn("mono_account", src)

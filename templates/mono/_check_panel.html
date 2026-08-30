@@ -1,0 +1,52 @@
+{% load static %}
+<div class="card" id="bank-check-panel"
+     data-check-url="{% if model == 'savings' %}{% url 'mono:check_savings' transaction.pk %}{% else %}{% url 'mono:check_loan' transaction.pk %}{% endif %}"
+     data-csrf="{{ csrf_token }}">
+  <div class="card-header"><h5 class="mb-0">Check against bank</h5></div>
+  <div class="card-body">
+    {% with chk=transaction.mono_verification %}
+      {% if chk %}
+        <p class="mb-2">
+          Last check:
+          <span class="chip chip--{% if chk.result == 'matched' %}pos{% elif chk.result == 'no_match' %}warn{% else %}info{% endif %}">
+            {{ chk.get_result_display }}
+          </span>
+          <span class="text-muted">by {{ chk.run_by.get_full_name|default:chk.run_by.email }},
+            {{ chk.run_at|date:"M d, Y H:i" }}</span>
+        </p>
+        {% for line in chk.matched_lines %}
+          <div class="border rounded p-2 mb-1small">
+            <strong>₦{{ line.amount }}</strong> · {{ line.date }} ·
+            <span class="text-muted">{{ line.narration }}</span>
+            <span class="chip chip--{% if line.strength == 'strong' %}pos{% else %}info{% endif %}">{{ line.strength }}</span>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted mb-2">Not checked yet.</p>
+      {% endif %}
+    {% endwith %}
+    <button class="btn btn-sm btn-outline-primary" id="run-bank-check">Run check</button>
+    <div id="bank-check-result" class="mt-2"></div>
+  </div>
+</div>
+<script>
+document.getElementById('run-bank-check').addEventListener('click', function () {
+  var panel = document.getElementById('bank-check-panel');
+  var out = document.getElementById('bank-check-result');
+  this.disabled = true; out.textContent = 'Checking…';
+  fetch(panel.dataset.checkUrl, {method: 'POST',
+      headers: {'X-CSRFToken': panel.dataset.csrf}})
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      out.innerHTML = '<strong>' + d.result + '</strong>' +
+        (d.lines && d.lines.length
+          ? '<ul>' + d.lines.map(function (l) {
+              return '<li>₦' + l.amount + ' · ' + l.date + ' · ' + l.narration +
+                     ' (' + l.strength + ')</li>'; }).join('') + '</ul>'
+          : '');
+      setTimeout(function () { location.reload(); }, 800);
+    })
+    .catch(function () { out.textContent = 'Check failed.'; })
+    .finally(function () { document.getElementById('run-bank-check').disabled = false; });
+});
+</script>

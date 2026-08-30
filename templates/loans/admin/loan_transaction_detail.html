@@ -194,51 +194,7 @@
                         </div>
                         {% endif %}
 
-                        <!-- Mono Bank Verification -->
-                        {% if transaction.loan.user.mono_account %}
-                        <div class="card border-0 shadow">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Bank Account Verification</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                {% if transaction.mono_verification %}
-                                <div class="mb-3">
-                                    <h6 class="text-muted mb-2">Verification Status</h6>
-                                    <span class="badge bg-{{ transaction.mono_verification.is_verified|yesno:'success,danger' }}">
-                                        {{ transaction.mono_verification.is_verified|yesno:'Verified,Not Verified' }}
-                                    </span>
-                                </div>
-                                <div class="mb-3">
-                                    <h6 class="text-muted mb-2">Verification Date</h6>
-                                    <p class="mb-0">{{ transaction.mono_verification.verified_at|date:"M d, Y H:i" }}</p>
-                                </div>
-                                {% if transaction.mono_verification.description %}
-                                <div class="mb-3">
-                                    <h6 class="text-muted mb-2">Verification Notes</h6>
-                                    <p class="mb-0">{{ transaction.mono_verification.description }}</p>
-                                </div>
-                                {% endif %}
-                                {% else %}
-                                {% if transaction.status == 'pending' %}
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-primary verify-mono"
-                                        data-account-id="{{ transaction.loan.user.mono_account.account_id }}"
-                                        data-amount="{{ transaction.amount }}"
-                                        data-reference="{{ transaction.reference_number }}">
-                                    <i class="fas fa-sync-alt me-2"></i>Verify with Mono
-                                </button>
-                                <div id="monoVerificationResult" class="mt-3" style="display: none;"></div>
-                                {% else %}
-                                <p class="text-muted mb-0">No bank verification performed</p>
-                                {% endif %}
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endif %}
+                        {% include 'mono/_check_panel.html' with transaction=transaction model='loan' %}
                     </div>
                 </div>
             </main>
@@ -310,58 +266,6 @@ $(document).ready(function() {
                 $('#editFormErrors')
                     .html('An error occurred. Please try again.')
                     .removeClass('d-none');
-            }
-        });
-    });
-
-    // Mono verification
-    $('.verify-mono').on('click', function() {
-        var button = $(this);
-        var resultDiv = $('#monoVerificationResult');
-        var accountId = button.data('account-id');
-        var amount = button.data('amount');
-        var reference = button.data('reference');
-
-        button.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i>Verifying...');
-        resultDiv.hide();
-
-        $.ajax({
-            url: '/api/mono/verify-transaction/',
-            type: 'POST',
-            data: {
-                account_id: accountId,
-                amount: amount,
-                reference: reference,
-                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
-            },
-            success: function(response) {
-                if (response.success) {
-                    resultDiv
-                        .removeClass('alert-danger')
-                        .addClass('alert alert-success')
-                        .html('<i class="fas fa-check-circle me-2"></i>' + response.message)
-                        .show();
-                    setTimeout(function() {
-                        location.reload();
-                    }, 2000);
-                } else {
-                    resultDiv
-                        .removeClass('alert-success')
-                        .addClass('alert alert-danger')
-                        .html('<i class="fas fa-exclamation-circle me-2"></i>' +
-                              (response.message || 'Verification failed. Please verify manually.'))
-                        .show();
-                }
-            },
-            error: function() {
-                resultDiv
-                    .removeClass('alert-success')
-                    .addClass('alert alert-danger')
-                    .html('<i class="fas fa-exclamation-circle me-2"></i>An error occurred. Please try again.')
-                    .show();
-            },
-            complete: function() {
-                button.prop('disabled', false).html('<i class="fas fa-sync-alt me-2"></i>Verify with Mono');
             }
         });
     });

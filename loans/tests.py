@@ -369,14 +369,11 @@ class VerifyGuarantorViewTests(TestCase):
 class AdminLoanApplicationDetailPageTests(TestCase):
     """Bugs: this page referenced several fields/relations that don't
     exist on the actual models (application.created_at, loan_plan.name,
-    tenure.duration, application.documents, user.mono_account with
-    bank_name/account_type fields that MonoAccount doesn't have,
+    tenure.duration, application.documents,
     application.status == 'pending') -- all silently rendered blank
     rather than crashing, but the page never showed real data."""
 
     def setUp(self):
-        from mono.models import MonoAccount
-
         self.admin = make_user('detailpage_admin@example.com', role=User.ADMIN, is_staff=True)
         self.borrower = make_user('detailpage_borrower@example.com', first_name='Ada', last_name='Lovelace')
         self.tenure = make_tenure(months=12)
@@ -389,7 +386,6 @@ class AdminLoanApplicationDetailPageTests(TestCase):
             relationship='Brother', occupation='Engineer', address='addr',
             loan_application=self.application,
         )
-        MonoAccount.objects.create(user=self.borrower, account_id='mono-acct-123')
         self.client.force_login(self.admin)
 
     def test_page_renders_with_correct_field_values(self):
@@ -402,7 +398,6 @@ class AdminLoanApplicationDetailPageTests(TestCase):
         self.assertIn('Personal Loan', content)  # loan_plan.get_plan_type_display
         self.assertIn('12 months', content)  # tenure.months
         self.assertIn('Review Application', content)  # status == under_review shows the button
-        self.assertIn('mono-acct-123', content)  # monoaccount (correct related name)
 
 
 class VerifyGuarantorAuditLogTests(TestCase):
