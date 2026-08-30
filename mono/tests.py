@@ -313,3 +313,52 @@ class RunBankCheckTests(TestCase):
         txn = self._savings_txn(Decimal("15000"), "SV-3")
         chk = run_bank_check(txn, actor=txn.savings_plan.user)
         self.assertEqual(chk.result, "no_match")
+
+
+class ConnectViewsTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            first_name="Ad", last_name="Min", username="ad", email="ad@e.com", password="p")
+        self.admin.role = 2
+        self.admin.is_staff = True
+        self.admin.is_active = True
+        self.admin.save()
+        self.member = User.objects.create_user(
+            first_name="Mem", last_name="Ber", username="mb", email="mb@e.com", password="p")
+        self.member.role = 1
+        self.member.is_active = True
+        self.member.save()
+
+    def test_list_is_staff_only(self):
+        self.client.force_login(self.member)
+        self.assertNotEqual(self.client.get("/mono/accounts/").status_code, 200)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/mono/accounts/").status_code, 200)
+
+    @patch("mono.views.MonoClient")
+    def test_connect_stores_linked_account(self, MockClient):
+        inst = MockClient.return_value
+        inst.exchange_code.return_value = "acc-1"
+        inst.get_account.return_value = {"account": {
+            "institution": {"name": "GTBank"}, "name": "COOP OPS",
+            "accountNumber": "0123456789"}}
+        self.client.force_login(self.admin)
+        resp = self.client.post("/mono/accounts/connect/", {
+            "code": "c", "label": "Ordinary savings", "purpose": "savings_deposit"})
+        self.assertIn(resp.status_code, (200, 302))
+        acc = LinkedBankAccount.objects.get()
+        self.assertEqual(acc.mono_account_id, "acc-1")
+        self.assertEqual(acc.institution_name, "GTBank")
+        self.assertEqual(acc.account_number_masked, "******6789")
+        self.assertEqual(acc.connected_by, self.admin)
+
+    def test_remove_deactivates_and_drops_snapshots(self):
+        acc = LinkedBankAccount.objects.create(
+            label="L", purpose="savings_deposit", mono_account_id="m",
+            institution_name="x", account_name="y", account_number_masked="z")
+        BankStatementSnapshot.objects.create(linked_account=acc, transactions=[], raw={})
+        self.client.force_login(self.admin)
+        self.client.post(f"/mono/accounts/{acc.pk}/remove/")
+        acc.refresh_from_db()
+        self.assertFalse(acc.is_active)
+        self.assertEqual(acc.snapshots.count(), 0)

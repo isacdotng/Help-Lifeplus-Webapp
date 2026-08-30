@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Bank Data - {{ site_name }}{% endblock title %}
+
+{% block content %}
+<div class="container-fluid bg-soft">
+    <div class="row">
+        <div class="col-12">
+            {% include 'includes/alerts.html' %}
+            {% include 'includes/admin_nav.html' %}
+
+            <main class="content">
+                <div class="page-head">
+                    <h1 class="page-head__title">Bank Data</h1>
+                    <p class="page-head__sub">Linked bank accounts used to reconcile member transactions</p>
+                </div>
+
+                <div class="card border-0 shadow-sm mb-4">
+                    <div class="card-header"><h5 class="mb-0">Linked accounts</h5></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0 nowrap-table">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th class="border-0 text-muted px-4">Label</th>
+                                        <th class="border-0 text-muted">Purpose</th>
+                                        <th class="border-0 text-muted">Institution</th>
+                                        <th class="border-0 text-muted">Account number</th>
+                                        <th class="border-0 text-muted">Last refreshed</th>
+                                        <th class="border-0 text-muted">Token status</th>
+                                        <th class="border-0 text-muted">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for acc in accounts %}
+                                    <tr class="{% if not acc.is_active %}text-muted opacity-50{% endif %}">
+                                        <td class="px-4">{{ acc.label }}{% if not acc.is_active %} <span class="badge bg-secondary">inactive</span>{% endif %}</td>
+                                        <td>{{ acc.get_purpose_display }}</td>
+                                        <td>{{ acc.institution_name|default:"—" }}</td>
+                                        <td>{{ acc.account_number_masked|default:"—" }}</td>
+                                        <td>{{ acc.last_refreshed_at|date:"M d, Y H:i"|default:"Never" }}</td>
+                                        <td>
+                                            {% if acc.token_status == "reauth_required" %}
+                                            <span class="badge bg-warning text-dark">{{ acc.get_token_status_display }}</span>
+                                            {% else %}
+                                            <span class="badge bg-success-soft text-success">{{ acc.get_token_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                <form method="post" action="{% url 'mono:refresh' acc.pk %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary">Refresh</button>
+                                                </form>
+                                                <form method="post" action="{% url 'mono:remove' acc.pk %}"
+                                                      onsubmit="return confirm('Remove {{ acc.label|escapejs }}? Stored statement snapshots will be deleted.');">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                                </form>
+                                                {% if acc.token_status == "reauth_required" %}
+                                                <a href="{% url 'mono:reauth' acc.pk %}" class="btn btn-sm btn-outline-warning">Re-link</a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="7" class="text-center py-5">
+                                            <div class="text-muted">
+                                                <i class="fas fa-inbox fa-3x mb-3"></i>
+                                                <p class="mb-0">No bank accounts linked yet</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-12 col-lg-7 col-xl-6">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header"><h5 class="mb-0">Connect an account</h5></div>
+                            <div class="card-body">
+                                <p class="text-muted mb-4">
+                                    Connect a bank account through Mono. Credentials are handled by Mono and never
+                                    seen or stored by {{ site_name }}.
+                                </p>
+                                <form id="connect-form" method="post" action="{% url 'mono:connect' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="code" id="mono-code">
+                                    <div class="mb-3">
+                                        <label for="id_label" class="form-label">Label</label>
+                                        <input type="text" name="label" id="id_label" class="form-control"
+                                               placeholder="e.g. Ordinary savings collections" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="id_purpose" class="form-label">Purpose</label>
+                                        <select name="purpose" id="id_purpose" class="form-select" required>
+                                            <option value="" disabled selected>Choose a purpose…</option>
+                                            {% for value, label in purpose_choices %}
+                                            <option value="{{ value }}">{{ label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <button type="button" id="launch-mono" class="btn btn-primary">
+                                        <i class="fas fa-link me-2"></i>Link bank account
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+    .nowrap-table th,
+    .nowrap-table td { white-space: nowrap; }
+</style>
+{% endblock content %}
+
+{% block script %}
+<script src="https://connect.withmono.com/connect.js"></script>
+<script>
+    document.getElementById('launch-mono').addEventListener('click', function () {
+        var form = document.getElementById('connect-form');
+        if (!form.reportValidity()) { return; }
+        var connect = new Connect({
+            key: "{{ mono_public_key }}",
+            scope: "auth",
+            onSuccess: function (response) {
+                document.getElementById('mono-code').value = response.code;
+                form.submit();
+            },
+            onClose: function () {}
+        });
+        connect.setup();
+        connect.open();
+    });
+</script>
+{% endblock %}

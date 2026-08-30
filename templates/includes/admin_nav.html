@@ -81,7 +81,7 @@
                 </a>
             </li>
             <li class="nav-item {% if section == 'payments' %} active {% endif %}">
-                <a href="#" class="nav-link">{# TODO restore in a later task: mono:accounts #}
+                <a href="{% url 'mono:accounts' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-credit-card"></span></span> <span>Bank Data</span>
                 </a>
             </li>
