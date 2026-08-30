@@ -20,6 +20,10 @@ class AuditLog(models.Model):
         ('guarantor_verified', 'Guarantor Verified'),
         ('membership_application_approved', 'Membership Application Approved'),
         ('membership_application_rejected', 'Membership Application Rejected'),
+        ('bank_account_linked', 'Bank Account Linked'),
+        ('bank_account_removed', 'Bank Account Removed'),
+        ('bank_statement_refreshed', 'Bank Statement Refreshed'),
+        ('transaction_bank_checked', 'Transaction Checked Against Bank'),
     ]
 
     actor = models.ForeignKey(

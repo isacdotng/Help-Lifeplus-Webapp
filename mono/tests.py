@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from decimal import Decimal
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from mono.models import LinkedBankAccount, BankStatementSnapshot, TransactionBankCheck
@@ -266,3 +266,50 @@ class DeserializeLinesTests(TestCase):
         out = deserialize_lines(snap)
         self.assertEqual(len(out), 1)
         self.assertEqual(out[0], line)
+
+
+@override_settings(MONO_RECONCILIATION_ENABLED=True)
+class RunBankCheckTests(TestCase):
+    def _savings_txn(self, amount, ref, first="Ada", last="Lovelace"):
+        from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
+        pa = PaymentAccount.objects.create(plan_type="Ordinary", account_name="c",
+                                           account_number="1", bank_name="b")
+        u = User.objects.create_user(username=ref, email=f"{ref}@e.com", password="p",
+                                     first_name=first, last_name=last)
+        plan = SavingsPlan.objects.create(user=u, plan_type="Ordinary",
+                                          payment_account=pa, amount=0, status="active")
+        return SavingsTransaction.objects.create(savings_plan=plan,
+                transaction_type="deposit", amount=amount, reference_number=ref)
+
+    def test_unavailable_when_no_linked_account(self):
+        from mono.services import run_bank_check
+        txn = self._savings_txn(Decimal("15000"), "SV-1")
+        chk = run_bank_check(txn, actor=txn.savings_plan.user)
+        self.assertEqual(chk.result, "unavailable")
+
+    @patch("mono.services.MonoClient")
+    def test_matched_when_credit_line_present(self, MockClient):
+        from mono.services import run_bank_check
+        MockClient.return_value.get_statement.return_value = {"data": [{
+            "date": timezone.now().date().isoformat(), "type": "credit", "amount": 15000,
+            "balance": 1, "narration": "TRF FROM ADA LOVELACE SV-2", "_id": "x"}]}
+        LinkedBankAccount.objects.create(label="Ord", purpose="savings_deposit",
+            mono_account_id="acc", institution_name="i", account_name="n",
+            account_number_masked="m")
+        txn = self._savings_txn(Decimal("15000"), "SV-2")
+        chk = run_bank_check(txn, actor=txn.savings_plan.user)
+        self.assertEqual(chk.result, "matched")
+        self.assertEqual(len(chk.matched_lines), 1)
+
+    @patch("mono.services.MonoClient")
+    def test_no_match_when_amount_wrong(self, MockClient):
+        from mono.services import run_bank_check
+        MockClient.return_value.get_statement.return_value = {"data": [{
+            "date": timezone.now().date().isoformat(), "type": "credit", "amount": 999,
+            "balance": 1, "narration": "x", "_id": "y"}]}
+        LinkedBankAccount.objects.create(label="Ord", purpose="savings_deposit",
+            mono_account_id="acc", institution_name="i", account_name="n",
+            account_number_masked="m")
+        txn = self._savings_txn(Decimal("15000"), "SV-3")
+        chk = run_bank_check(txn, actor=txn.savings_plan.user)
+        self.assertEqual(chk.result, "no_match")
