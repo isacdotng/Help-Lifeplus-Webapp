@@ -1,9 +1,11 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from mono.models import LinkedBankAccount, BankStatementSnapshot, TransactionBankCheck
-from mono.matching import normalise_statement, find_matches
+from mono.matching import normalise_statement, find_matches, deserialize_lines
+from mono import services
 
 User = get_user_model()
 
@@ -211,3 +213,56 @@ class VerificationPropertyTests(TestCase):
         txn.refresh_from_db()
         self.assertEqual(txn.mono_verification.pk, latest.pk)
         self.assertEqual(txn.mono_verification.result, "matched")
+
+
+class RefreshSnapshotTests(TestCase):
+    def setUp(self):
+        self.acc = LinkedBankAccount.objects.create(
+            label="L", purpose="savings_deposit", mono_account_id="acc-1",
+            institution_name="x", account_name="y", account_number_masked="z")
+
+    @patch("mono.services.MonoClient")
+    def test_fetches_normalises_and_stores(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {
+            "data": [{"date": "2026-08-03", "type": "credit", "amount": 15000,
+                      "balance": 20000, "narration": "TRF", "_id": "x1"}]}
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "ready")
+        self.assertEqual(len(snap.transactions), 1)
+        self.acc.refresh_from_db()
+        self.assertIsNotNone(self.acc.last_refreshed_at)
+
+    @patch("mono.services.MonoClient")
+    def test_uses_cache_within_max_age(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {"data": []}
+        first = services.refresh_snapshot(self.acc, force=True)
+        again = services.refresh_snapshot(self.acc, force=False)
+        self.assertEqual(first.pk, again.pk)
+        self.assertEqual(MockClient.return_value.get_statement.call_count, 1)
+
+    @patch("mono.services.MonoClient")
+    def test_auth_error_marks_reauth(self, MockClient):
+        MockClient.return_value.get_statement.side_effect = MonoAPIError(401, "unauth", "expired")
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "failed")
+        self.acc.refresh_from_db()
+        self.assertEqual(self.acc.token_status, "reauth_required")
+
+
+class DeserializeLinesTests(TestCase):
+    def test_round_trips_one_line(self):
+        acc = LinkedBankAccount.objects.create(
+            label="L", purpose="savings_deposit", mono_account_id="acc-1",
+            institution_name="x", account_name="y", account_number_masked="z")
+        line = {"date": date(2026, 8, 3), "type": "credit",
+                "amount": Decimal("15000.00"), "narration": "TRF",
+                "balance": Decimal("20000.00"), "mono_ref": "x1"}
+        snap = BankStatementSnapshot.objects.create(
+            linked_account=acc,
+            transactions=[{**line, "date": line["date"].isoformat(),
+                           "amount": str(line["amount"]),
+                           "balance": str(line["balance"])}],
+            raw={}, status="ready")
+        out = deserialize_lines(snap)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0], line)

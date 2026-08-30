@@ -55,6 +55,25 @@ def normalise_statement(raw: dict) -> list[StatementLine]:
     return lines
 
 
+def deserialize_lines(snapshot) -> list[StatementLine]:
+    """Parse a snapshot's JSON-serialised ``transactions`` back into StatementLine dicts.
+
+    ``refresh_snapshot`` stores each line with ``date``/``amount``/``balance`` as
+    strings so the row is JSON-serialisable; this reverses that.
+    """
+    lines: list[StatementLine] = []
+    for row in (getattr(snapshot, "transactions", None) or []):
+        lines.append({
+            "date": _to_date(row.get("date")),
+            "type": row.get("type"),
+            "amount": _to_decimal(row.get("amount")),
+            "narration": row.get("narration", ""),
+            "balance": _to_decimal(row.get("balance")),
+            "mono_ref": row.get("mono_ref", ""),
+        })
+    return lines
+
+
 def find_matches(lines, *, direction, amount, on_or_after, on_or_before,
                  narration_terms, amount_tolerance=Decimal("0")):
     amount = Decimal(str(amount))
