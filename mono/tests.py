@@ -1,7 +1,9 @@
 from datetime import date
+from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from mono.models import LinkedBankAccount, BankStatementSnapshot, TransactionBankCheck
+from mono.matching import normalise_statement
 
 User = get_user_model()
 
@@ -31,3 +33,28 @@ class ModelTests(TestCase):
             target=acc, snapshot=snap, result="no_match", matched_lines=[], run_by=user,
         )  # target can be any model; using acc here just to exercise the GFK
         self.assertEqual(chk.result, "no_match")
+
+
+class NormaliseTests(TestCase):
+    RAW = {"data": [
+        {"date": "2026-08-03T00:00:00.000Z", "type": "credit", "amount": 15000,
+         "balance": 42000, "narration": "TRF FROM ADA LOVELACE REF SV-9001", "_id": "a1"},
+        {"date": "2026-08-04", "type": "debit", "amount": "2500.50",
+         "narration": "POS PURCHASE"},
+        {"type": "credit", "amount": None, "narration": "junk"},  # dropped
+    ]}
+
+    def test_maps_and_filters(self):
+        lines = normalise_statement(self.RAW)
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0]["date"], date(2026, 8, 3))
+        self.assertEqual(lines[0]["type"], "credit")
+        self.assertEqual(lines[0]["amount"], Decimal("15000"))
+        self.assertEqual(lines[0]["balance"], Decimal("42000"))
+        self.assertEqual(lines[0]["mono_ref"], "a1")
+        self.assertEqual(lines[1]["amount"], Decimal("2500.50"))
+        self.assertEqual(lines[1]["balance"], Decimal("0"))
+
+    def test_empty_or_missing_data(self):
+        self.assertEqual(normalise_statement({}), [])
+        self.assertEqual(normalise_statement({"data": None}), [])
