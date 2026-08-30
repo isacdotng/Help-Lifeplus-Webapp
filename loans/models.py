@@ -355,3 +355,14 @@ class LoanTransaction(models.Model):
             prefix = 'DIS' if self.transaction_type == 'disbursement' else 'REP'
             self.reference_number = f"{prefix}-{self.loan.id}-{timezone.now().strftime('%Y%m%d%H%M%S')}"
         super().save(*args, **kwargs)
+
+    @property
+    def mono_verification(self):
+        # Latest bank-reconciliation check for this transaction, or None.
+        from django.contrib.contenttypes.models import ContentType
+        from mono.models import TransactionBankCheck
+        ct = ContentType.objects.get_for_model(self.__class__)
+        return (TransactionBankCheck.objects
+                .filter(content_type=ct, object_id=self.pk)
+                .order_by("-run_at")
+                .first())

@@ -128,3 +128,14 @@ class SavingsTransaction(models.Model):
 
     def __str__(self):
         return f"{self.transaction_type.capitalize()} {self.reference_number} - {self.amount} for {self.savings_plan}"
+
+    @property
+    def mono_verification(self):
+        # Latest bank-reconciliation check for this transaction, or None.
+        from django.contrib.contenttypes.models import ContentType
+        from mono.models import TransactionBankCheck
+        ct = ContentType.objects.get_for_model(self.__class__)
+        return (TransactionBankCheck.objects
+                .filter(content_type=ct, object_id=self.pk)
+                .order_by("-run_at")
+                .first())

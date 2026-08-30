@@ -185,3 +185,29 @@ class MonoClientTests(TestCase):
         self.assertEqual(exc.status, 0)
         self.assertEqual(exc.code, "transport")
         self.assertIsNone(exc.__cause__)
+
+
+class VerificationPropertyTests(TestCase):
+    def test_latest_check_is_exposed(self):
+        from django.contrib.contenttypes.models import ContentType
+        # Build a minimal SavingsTransaction; reuse loans/tests or savings helpers if present.
+        from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
+        acct = PaymentAccount.objects.create(plan_type="Ordinary", account_name="c",
+                                             account_number="1", bank_name="b")
+        u = User.objects.create_user(first_name="A", last_name="B", username="m", email="m@e.com", password="p")
+        plan = SavingsPlan.objects.create(user=u, plan_type="Ordinary",
+                                          payment_account=acct, amount=0, status="active")
+        txn = SavingsTransaction.objects.create(savings_plan=plan, transaction_type="deposit",
+                                                amount=100, reference_number="SV-1")
+        self.assertIsNone(txn.mono_verification)
+        acc = LinkedBankAccount.objects.create(label="L", purpose="savings_deposit",
+              mono_account_id="m", institution_name="x", account_name="y",
+              account_number_masked="z")
+        snap = BankStatementSnapshot.objects.create(linked_account=acc, transactions=[], raw={})
+        TransactionBankCheck.objects.create(target=txn, snapshot=snap, result="no_match",
+                                            matched_lines=[], run_by=u)
+        latest = TransactionBankCheck.objects.create(target=txn, snapshot=snap,
+                                            result="matched", matched_lines=[{"x": 1}], run_by=u)
+        txn.refresh_from_db()
+        self.assertEqual(txn.mono_verification.pk, latest.pk)
+        self.assertEqual(txn.mono_verification.result, "matched")
