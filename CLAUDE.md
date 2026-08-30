@@ -39,7 +39,7 @@ Static files: `staticfiles/` is the committed `collectstatic` output served by W
 python manage.py collectstatic --no-input
 ```
 
-Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate) and `render.yaml` (`gunicorn prudent_proj.wsgi:application`).
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn prudent_proj.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). `reminders` has no models, so it is not in the `makemigrations` list. The sites row (pk=`SITE_ID`, default domain `app.prudentwomen.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 
 ## Architecture
 
@@ -50,6 +50,7 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 - `loans` — `LoanPlan`/`LoanTenure` → `LoanApplication` (with `Guarantor`s) → `Loan` → `LoanTransaction` (disbursement/repayment) lifecycle.
 - `mono` — Mono Open Banking integration (`MonoAccount`, `BankStatement`) used to pull and analyze a member's bank statement for loan-eligibility assessment (see `loans/utils.py:check_loan_eligibility` and `mono/utils.py`).
 - `herald` — third-party app used for notifications, wired at `/herald/`.
+- `reminders` — no models; holds `LoanRepaymentReminder`/`SavingsMaturityReminder` (herald `EmailNotification` subclasses) and the `send_due_reminders` management command that emails members `REMINDER_LEAD_DAYS` (default 7) before a loan repayment or savings-plan maturity date. Requires `django.contrib.sites` (`SITE_ID` / `SITE_DOMAIN`), which the reminders work added to `INSTALLED_APPS`.
 
 **Auth model**: `AUTH_USER_MODEL = 'accounts.User'`, a custom `AbstractBaseUser` with `USERNAME_FIELD = 'email'` and an integer `role` field (`User.MEMBER = 1`, `User.ADMIN = 2`). Role-based redirect after login is handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), not by the `RoleMiddleware` described below.
 

@@ -72,6 +72,12 @@ INSTALLED_APPS = [
 
 SITE_ID = 1
 
+# The django.contrib.sites row (pk=SITE_ID) is synced to this domain on every
+# deploy by build.sh. herald uses Site.objects.get_current() to build absolute
+# links in reminder emails, so it must match the live host. Override per
+# deployment via the SITE_DOMAIN env var.
+SITE_DOMAIN = config('SITE_DOMAIN', default='app.prudentwomen.org')
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
