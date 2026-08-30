@@ -134,7 +134,9 @@
                             </div>
                         </div>
 
+                        {% if MONO_RECONCILIATION_ENABLED %}
                         {% include 'mono/_check_panel.html' with transaction=transaction model='savings' %}
+                        {% endif %}
                     </div>
                 </div>
             </main>

@@ -1,3 +1,4 @@
+import logging
 import re
 from datetime import timedelta
 from django.conf import settings
@@ -8,6 +9,8 @@ from audit.services import log_action
 from .client import MonoClient, MonoAPIError
 from .matching import deserialize_lines, find_matches, normalise_statement
 from .models import BankStatementSnapshot, LinkedBankAccount, TransactionBankCheck
+
+logger = logging.getLogger(__name__)
 
 
 def latest_ready_snapshot(account):
@@ -39,20 +42,31 @@ def refresh_snapshot(account, *, force=False, actor=None):
             account.save(update_fields=["token_status"])
         return snap
 
-    lines = normalise_statement(raw)
-    dates = [l["date"] for l in lines]
-    snap = BankStatementSnapshot.objects.create(
-        linked_account=account,
-        transactions=[
-            {**l, "date": l["date"].isoformat(),
-             "amount": str(l["amount"]), "balance": str(l["balance"])}
-            for l in lines
-        ],
-        raw=raw,
-        status="ready",
-        from_date=min(dates) if dates else None,
-        to_date=max(dates) if dates else None,
-    )
+    try:
+        lines = normalise_statement(raw)
+        dates = [l["date"] for l in lines]
+        snap = BankStatementSnapshot.objects.create(
+            linked_account=account,
+            transactions=[
+                {**l, "date": l["date"].isoformat(),
+                 "amount": str(l["amount"]), "balance": str(l["balance"])}
+                for l in lines
+            ],
+            raw=raw,
+            status="ready",
+            from_date=min(dates) if dates else None,
+            to_date=max(dates) if dates else None,
+        )
+    except Exception as exc:
+        # The Mono statement contract is unverified (ledger R1): a payload that
+        # deviates from it can make normalise_statement raise. Fail the snapshot
+        # cleanly instead of 500ing. Do NOT persist the malformed raw, and keep
+        # the error to the exception class name only (no body, no amounts).
+        logger.warning("mono statement parse failed: %s", exc.__class__.__name__)
+        return BankStatementSnapshot.objects.create(
+            linked_account=account, transactions=[], raw={}, status="failed",
+            error=f"could not parse statement: {exc.__class__.__name__}"[:500],
+        )
     account.last_refreshed_at = timezone.now()
     account.token_status = "ok"
     account.save(update_fields=["last_refreshed_at", "token_status"])

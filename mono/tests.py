@@ -250,6 +250,51 @@ class RefreshSnapshotTests(TestCase):
         self.assertEqual(self.acc.token_status, "reauth_required")
 
 
+class RefreshSnapshotParseFailureTests(TestCase):
+    """BLOCKING 2: a Mono payload that violates the (unverified) statement
+    contract must NOT escape refresh_snapshot as a 500. It writes a `failed`
+    snapshot (or safely drops the bad rows) -- never raises."""
+
+    def setUp(self):
+        self.acc = LinkedBankAccount.objects.create(
+            label="L", purpose="savings_deposit", mono_account_id="acc-1",
+            institution_name="x", account_name="y", account_number_masked="z")
+
+    @patch("mono.services.MonoClient")
+    def test_rows_list_of_non_dicts_fails_cleanly(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {"data": ["garbage"]}
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "failed")
+        self.assertEqual(snap.transactions, [])
+        self.assertEqual(snap.raw, {})
+
+    @patch("mono.services.MonoClient")
+    def test_data_not_a_list_is_treated_as_no_rows(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {"data": "garbage"}
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "ready")
+        self.assertEqual(len(snap.transactions), 0)
+
+    @patch("mono.services.MonoClient")
+    def test_nan_amount_row_is_dropped_not_500(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {"data": [{
+            "date": "2026-08-03", "type": "credit", "amount": "NaN",
+            "balance": 1, "narration": "x", "_id": "z"}]}
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "ready")
+        self.assertEqual(len(snap.transactions), 0)
+
+    @patch("mono.services.MonoClient")
+    def test_failed_error_is_class_name_only_no_digits(self, MockClient):
+        MockClient.return_value.get_statement.return_value = {"data": [12345]}
+        snap = services.refresh_snapshot(self.acc, force=True)
+        self.assertEqual(snap.status, "failed")
+        self.assertFalse(any(c.isdigit() for c in snap.error))
+        self.assertEqual(snap.error, "could not parse statement: AttributeError")
+        self.acc.refresh_from_db()
+        self.assertNotEqual(self.acc.token_status, "reauth_required")
+
+
 class DeserializeLinesTests(TestCase):
     def test_round_trips_one_line(self):
         acc = LinkedBankAccount.objects.create(
@@ -315,7 +360,26 @@ class RunBankCheckTests(TestCase):
         chk = run_bank_check(txn, actor=txn.savings_plan.user)
         self.assertEqual(chk.result, "no_match")
 
+    @patch("mono.services.MonoClient")
+    def test_matched_line_carries_narration_verbatim(self, MockClient):
+        """BLOCKING 1: the server must not mangle/strip bank narration -- the
+        matched line reaches the client (and its innerHTML-free renderer)
+        with any markup intact. Escaping is the client's job."""
+        from mono.services import run_bank_check
+        payload = "TRF FROM ADA LOVELACE SV-9 <img src=x onerror=alert(1)>"
+        MockClient.return_value.get_statement.return_value = {"data": [{
+            "date": timezone.now().date().isoformat(), "type": "credit",
+            "amount": 15000, "balance": 1, "narration": payload, "_id": "x"}]}
+        LinkedBankAccount.objects.create(label="Ord", purpose="savings_deposit",
+            mono_account_id="acc", institution_name="i", account_name="n",
+            account_number_masked="m")
+        txn = self._savings_txn(Decimal("15000"), "SV-9")
+        chk = run_bank_check(txn, actor=txn.savings_plan.user)
+        self.assertEqual(chk.result, "matched")
+        self.assertEqual(chk.matched_lines[0]["narration"], payload)
 
+
+@override_settings(MONO_RECONCILIATION_ENABLED=True)
 class ConnectViewsTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(
@@ -398,6 +462,57 @@ class CheckEndpointTests(TestCase):
         self.assertEqual(TransactionBankCheck.objects.count(), 1)
 
 
+class FlagOffTests(TestCase):
+    """BLOCKING 3: with MONO_RECONCILIATION_ENABLED off (the default for every
+    current deployment) the whole feature is inert -- every route 404s (not
+    403: it must not advertise its existence) and no bank check is recorded."""
+
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="adoff", email="adoff@e.com", password="p",
+            first_name="A", last_name="B")
+        self.admin.role = 2
+        self.admin.is_staff = True
+        self.admin.is_active = True
+        self.admin.save()
+
+    def test_flag_default_is_false(self):
+        from django.conf import settings
+        self.assertFalse(settings.MONO_RECONCILIATION_ENABLED)
+
+    def test_list_route_404s_for_admin(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get("/mono/accounts/").status_code, 404)
+
+    def test_connect_route_404s_for_admin(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(
+            self.client.post("/mono/accounts/connect/", {
+                "code": "c", "label": "L", "purpose": "savings_deposit"}).status_code,
+            404)
+
+    def test_check_route_404s_and_records_nothing(self):
+        from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
+        pa = PaymentAccount.objects.create(plan_type="Ordinary", account_name="c",
+              account_number="1", bank_name="b")
+        u = User.objects.create_user(username="mmoff", email="mmoff@e.com",
+              password="p", first_name="A", last_name="B")
+        plan = SavingsPlan.objects.create(user=u, plan_type="Ordinary",
+              payment_account=pa, amount=0, status="active")
+        txn = SavingsTransaction.objects.create(savings_plan=plan,
+              transaction_type="deposit", amount=100, reference_number="SVOFF")
+        self.client.force_login(self.admin)
+        r = self.client.post(f"/mono/check/savings/{txn.pk}/")
+        self.assertEqual(r.status_code, 404)
+        self.assertEqual(TransactionBankCheck.objects.count(), 0)
+
+
+class MonoSettingsTests(TestCase):
+    def test_amount_tolerance_is_decimal(self):
+        from django.conf import settings
+        self.assertIsInstance(settings.MONO_MATCH_AMOUNT_TOLERANCE, Decimal)
+
+
 class TemplateTests(TestCase):
     """The admin transaction pages must carry the shared 'Check against bank'
     panel and must not reference the removed verify-with-mono endpoint/attrs."""
@@ -445,6 +560,37 @@ class TemplateTests(TestCase):
         self.assertNotIn("monoaccount", src)
         self.assertNotIn("mono_account", src)
 
+    def test_check_panel_script_has_no_innerhtml(self):
+        """BLOCKING 1: bank narration is attacker-controlled. The result
+        renderer must build DOM with createElement/textContent -- no
+        `innerHTML` assignment anywhere in the panel."""
+        panel = self._read("mono/_check_panel.html")
+        self.assertNotIn("innerHTML", panel)
+        self.assertIn("createElement", panel)
+        self.assertIn("textContent", panel)
+
+    def test_nav_bank_data_link_is_flag_guarded(self):
+        """BLOCKING 3: the 'Bank Data' nav item only renders when the flag is on."""
+        src = self._read("includes/admin_nav.html")
+        i = src.index("mono:accounts")
+        guard = src.rindex("{% if MONO_RECONCILIATION_ENABLED %}", 0, i)
+        endif = src.index("{% endif %}", i)
+        self.assertLess(guard, i)
+        self.assertLess(i, endif)
+
+    def test_three_panel_includes_are_flag_guarded(self):
+        """BLOCKING 3: each _check_panel.html include sits inside an
+        {% if MONO_RECONCILIATION_ENABLED %} guard."""
+        for relpath in ("loans/admin/loan_transaction_detail.html",
+                        "loans/admin/loan_transaction_form.html",
+                        "savings/admin/transaction_detail.html"):
+            src = self._read(relpath)
+            i = src.index("mono/_check_panel.html")
+            guard = src.rindex("{% if MONO_RECONCILIATION_ENABLED %}", 0, i)
+            endif = src.index("{% endif %}", i)
+            self.assertLess(guard, i, relpath)
+            self.assertLess(i, endif, relpath)
+
 
 class PurgeCommandTests(TestCase):
     def test_purges_old_raw_and_extra_snapshots(self):
@@ -462,3 +608,23 @@ class PurgeCommandTests(TestCase):
         self.assertFalse(BankStatementSnapshot.objects.filter(pk=old.pk).exists())
         newer.refresh_from_db()
         self.assertEqual(newer.raw, {"x": 1})   # latest, recent -> kept intact
+
+    def test_keeps_latest_ready_when_newest_row_is_failed(self):
+        """FOLD-IN A: a recent `failed` row (Mono outage) must not cause the
+        last good `ready` statement to be purged, even if that ready one is
+        past the retention cutoff."""
+        from django.core.management import call_command
+        acc = LinkedBankAccount.objects.create(label="L", purpose="savings_deposit",
+              mono_account_id="m", institution_name="x", account_name="y",
+              account_number_masked="z")
+        ready_old = BankStatementSnapshot.objects.create(linked_account=acc,
+              transactions=[], raw={"good": "blob"}, status="ready")
+        BankStatementSnapshot.objects.filter(pk=ready_old.pk).update(
+            fetched_at=timezone.now() - timedelta(days=120))
+        failed_new = BankStatementSnapshot.objects.create(linked_account=acc,
+              transactions=[], raw={}, status="failed", error="x")
+        call_command("mono_purge_snapshots")
+        self.assertTrue(BankStatementSnapshot.objects.filter(pk=ready_old.pk).exists())
+        self.assertTrue(BankStatementSnapshot.objects.filter(pk=failed_new.pk).exists())
+        ready_old.refresh_from_db()
+        self.assertEqual(ready_old.raw, {})   # kept, but stale raw blob cleared

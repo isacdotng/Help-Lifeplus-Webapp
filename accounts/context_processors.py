@@ -13,6 +13,7 @@ def branding(request):
         'brand_primary_color': settings.BRAND_PRIMARY_COLOR,
         'brand_primary_dark_color': settings.BRAND_PRIMARY_DARK_COLOR,
         'brand_accent_color': settings.BRAND_ACCENT_COLOR,
+        'MONO_RECONCILIATION_ENABLED': settings.MONO_RECONCILIATION_ENABLED,
     }
 
 

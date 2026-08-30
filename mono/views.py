@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import ListView
@@ -12,13 +12,26 @@ from .models import LinkedBankAccount
 from . import services
 
 
+class FlagRequired:
+    """Makes the whole mono reconciliation feature inert when the flag is off.
+
+    Raises 404 (not 403) before auth runs so a disabled deployment doesn't
+    advertise that these routes exist.
+    """
+
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.MONO_RECONCILIATION_ENABLED:
+            raise Http404
+        return super().dispatch(request, *args, **kwargs)
+
+
 class AdminOnly(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         u = self.request.user
         return u.is_authenticated and getattr(u, "role", None) == 2
 
 
-class LinkedAccountListView(AdminOnly, ListView):
+class LinkedAccountListView(FlagRequired, AdminOnly, ListView):
     model = LinkedBankAccount
     template_name = "mono/accounts_list.html"
     context_object_name = "accounts"
@@ -31,7 +44,7 @@ class LinkedAccountListView(AdminOnly, ListView):
         return ctx
 
 
-class ConnectAccountView(AdminOnly, View):
+class ConnectAccountView(FlagRequired, AdminOnly, View):
     def post(self, request):
         code = request.POST.get("code")
         label = request.POST.get("label", "").strip()
@@ -59,7 +72,7 @@ class ConnectAccountView(AdminOnly, View):
         return redirect("mono:accounts")
 
 
-class RefreshSnapshotView(AdminOnly, View):
+class RefreshSnapshotView(FlagRequired, AdminOnly, View):
     def post(self, request, pk):
         acc = get_object_or_404(LinkedBankAccount, pk=pk)
         force = request.POST.get("force") or request.GET.get("force")
@@ -71,14 +84,14 @@ class RefreshSnapshotView(AdminOnly, View):
         return redirect("mono:accounts")
 
 
-class ReauthView(AdminOnly, View):
+class ReauthView(FlagRequired, AdminOnly, View):
     def get(self, request, pk):
         get_object_or_404(LinkedBankAccount, pk=pk)
         # Re-run the Connect widget for this account (same template as connect).
         return redirect("mono:accounts")  # widget handled client-side; see accounts_list.html
 
 
-class RemoveAccountView(AdminOnly, View):
+class RemoveAccountView(FlagRequired, AdminOnly, View):
     def post(self, request, pk):
         acc = get_object_or_404(LinkedBankAccount, pk=pk)
         acc.snapshots.all().delete()
@@ -89,7 +102,7 @@ class RemoveAccountView(AdminOnly, View):
         return redirect("mono:accounts")
 
 
-class CheckTransactionView(AdminOnly, View):
+class CheckTransactionView(FlagRequired, AdminOnly, View):
     def post(self, request, pk, model):
         if model == "savings":
             from savings.models import SavingsTransaction as M

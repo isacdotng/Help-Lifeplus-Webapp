@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
+from decimal import Decimal
 from decouple import config
 from dotenv import load_dotenv
 from urllib.parse import urlparse
@@ -301,7 +302,7 @@ MONO_RECONCILIATION_ENABLED = config('MONO_RECONCILIATION_ENABLED', default=Fals
 MONO_API_BASE = config('MONO_API_BASE', default='https://api.withmono.com')
 MONO_STATEMENT_PERIOD = config('MONO_STATEMENT_PERIOD', default='1month')
 MONO_SNAPSHOT_MAX_AGE_MINUTES = config('MONO_SNAPSHOT_MAX_AGE_MINUTES', default=90, cast=int)
-MONO_MATCH_AMOUNT_TOLERANCE = config('MONO_MATCH_AMOUNT_TOLERANCE', default='0.00')
+MONO_MATCH_AMOUNT_TOLERANCE = config('MONO_MATCH_AMOUNT_TOLERANCE', default='0.00', cast=Decimal)
 MONO_MATCH_LOOKBACK_DAYS = config('MONO_MATCH_LOOKBACK_DAYS', default=3, cast=int)
 MONO_MATCH_LOOKAHEAD_DAYS = config('MONO_MATCH_LOOKAHEAD_DAYS', default=2, cast=int)
 MONO_RAW_RETENTION_DAYS = config('MONO_RAW_RETENTION_DAYS', default=90, cast=int)

@@ -38,12 +38,23 @@ document.getElementById('run-bank-check').addEventListener('click', function () 
       headers: {'X-CSRFToken': panel.dataset.csrf}})
     .then(function (r) { return r.json(); })
     .then(function (d) {
-      out.innerHTML = '<strong>' + d.result + '</strong>' +
-        (d.lines && d.lines.length
-          ? '<ul>' + d.lines.map(function (l) {
-              return '<li>₦' + l.amount + ' · ' + l.date + ' · ' + l.narration +
-                     ' (' + l.strength + ')</li>'; }).join('') + '</ul>'
-          : '');
+      // Build the result DOM with createElement + textContent only. Bank
+      // narration is effectively attacker-controlled (a payer's transfer
+      // remark), so it must never be interpolated into raw markup.
+      out.textContent = '';
+      var head = document.createElement('strong');
+      head.textContent = d.result;
+      out.appendChild(head);
+      if (d.lines && d.lines.length) {
+        var ul = document.createElement('ul');
+        d.lines.forEach(function (l) {
+          var li = document.createElement('li');
+          li.textContent = '₦' + l.amount + ' · ' + l.date + ' · ' +
+                           l.narration + ' (' + l.strength + ')';
+          ul.appendChild(li);
+        });
+        out.appendChild(ul);
+      }
       setTimeout(function () { location.reload(); }, 800);
     })
     .catch(function () { out.textContent = 'Check failed.'; })

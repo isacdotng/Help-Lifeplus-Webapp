@@ -27,13 +27,17 @@ def _to_decimal(value, default=Decimal("0")):
     if value in (None, ""):
         return default
     try:
-        return Decimal(str(value))
+        result = Decimal(str(value))
     except (InvalidOperation, TypeError):
         return default
+    if not result.is_finite():
+        return default
+    return result
 
 
 def normalise_statement(raw: dict) -> list[StatementLine]:
-    rows = (raw or {}).get("data") or []
+    _rows = (raw or {}).get("data")
+    rows = _rows if isinstance(_rows, list) else []
     lines: list[StatementLine] = []
     for row in rows:
         d = _to_date(row.get("date"))

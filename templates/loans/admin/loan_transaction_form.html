@@ -69,9 +69,11 @@
     {% endif %}
 
     <!-- Bank reconciliation -->
+    {% if MONO_RECONCILIATION_ENABLED %}
     <div class="col-12">
         {% include 'mono/_check_panel.html' with transaction=transaction model='loan' %}
     </div>
+    {% endif %}
 
     <!-- Description/Notes -->
     <div class="col-12">
