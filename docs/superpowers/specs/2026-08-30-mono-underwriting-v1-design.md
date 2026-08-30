@@ -59,25 +59,40 @@ surfaced to admins during loan review and used as one input to eligibility.
 - Multiple linked accounts per member (V1 = one).
 - Income verification for anything other than loans.
 - Rendering Mono's own statement PDF (we render our own transaction table).
+- A pull on member application-submit (D2 — the pull happens at admin review time).
+- Enabling a real Content-Security-Policy (D12 — separate hardening task).
+- API-budget alerting (D15 — V1 shows a month-to-date count only).
 
 ---
 
-## 2. Key decisions **[CONFIRM]**
+## 2. Key decisions
 
-| #  | Decision | Default |
-|----|----------|---------|
-| D1 | Mono result is **advisory** — shown to admins and logged; does not auto-reject. Savings rules stay authoritative. | Advisory |
-| D2 | Statement is pulled **automatically on loan-application submission** when the member has a linked account, and on-demand via an admin "Refresh" button. | Auto + manual |
+Reviewed and confirmed 2026-08-30. Rows are grouped by who owns the call.
+
+### 2a. Confirmed — engineering defaults
+
+| #  | Decision | Value |
+|----|----------|-------|
+| D1 | Mono result is **advisory** — shown to admins and logged; does not auto-reject. The three savings rules stay authoritative. | Advisory |
+| D2 | **Pull the statement when an admin opens the loan-application review page** (not on member submission), cached per D4. Mono is not in the member's submit path. A manual "Refresh" button forces a re-pull. Rationale: defers the paid API call to applications actually being reviewed; removes a 30s external dependency from submit. | Pull on review-open + manual refresh |
 | D3 | Statement period. | `6 months` |
 | D4 | Cache window — do not re-pull within N days unless forced. | `7 days` |
-| D5 | Raw statement JSON retention — purged by a management command; the analysis summary is kept for the loan's lifetime. | `12 months` |
-| D6 | Affordability thresholds (all in `settings`, overridable). | monthly income ≥ **1.5×** loan monthly repayment; time-weighted average balance ≥ **₦ floor** (config, default 10,000) OR ≥ 25% of monthly repayment, whichever is higher; ≤ **2** risk flags |
 | D7 | Feature flag. | `MONO_UNDERWRITING_ENABLED` (default `False`) |
 | D8 | `BankStatement.user` OneToOne → **ForeignKey** (statement history). | FK |
-| D9 | Verification (`MonoVerification`) attaches to `LoanTransaction` and confirms a disbursement/repayment appears in the statement. | per transaction |
-| D10 | A `failed` bank-affordability check counts toward `failed_count` and is shown prominently, but does **not** block like the savings rules in V1. | non-blocking |
-| D11 | Mono API version pinned. | `v2` (`/v2/accounts/auth`, `/v2/accounts/{id}/statement`) |
-| D12 | `django-csp`: add it properly with the already-drafted Mono/Paystack sources (vs. deleting the dead block). | add it |
+| D9 | `MonoVerification` attaches to `LoanTransaction` as **FK history** (re-runs allowed); templates read `.mono_verification.latest()`. Confirms a disbursement/repayment appears in the statement. | FK per transaction |
+| D10 | `check_loan_eligibility` returns **two separate lists**: `blocking_criteria` (the three savings rules — these decide `decision`) and `advisory_criteria` (bank affordability). The advisory result never enters `failed_criteria` / `failed_count`. The review UI shows them in separate sections. | Separate buckets |
+| D12 | **Remove the dead `CSP_*` block** from `settings.py`. Do **not** add `django-csp` in this spec — enabling CSP requires auditing every external resource and inline script across ~50 templates and is its own hardening task. | CSP is out of scope; noted as a separate task |
+| D14 | The bank check applies to **new submissions only**. Applications already `under_review` when the flag is enabled get it only when an admin clicks Refresh. | New submissions only |
+| D15 | If Mono is unavailable, nothing blocks: `advisory_criteria` shows `unavailable` and the review queue is unaffected (follows D1). Add a monthly API-call count on the health panel; alerting is V2. | Fail-open |
+
+### 2b. Needs client / credit-team / legal sign-off before implementation
+
+| #  | Decision | Proposed default | Owner |
+|----|----------|------------------|-------|
+| D5 | Raw statement JSON retention. NDPR leans toward minimisation; a defensible alternative is to purge raw JSON 30–90 days after the loan decision and keep only the `StatementAnalysis` summary for the loan lifetime. | 12 months (placeholder) | Client + data-protection |
+| D6 | Affordability thresholds. `1.5×` monthly-repayment income coverage is lenient (many lenders use 2–3× or a debt-service-to-income ceiling < 40%); the `₦10,000` average-balance floor is a placeholder. Also: replace "≤ 2 risk flags" with a **severity-weighted score** so `SHORT_HISTORY` ≠ `HIGH_DEBT_SERVICE`. Ship as `settings` defaults labelled "placeholder — set by credit team"; calibrate during the pilot (§15 step 2). | income ≥ 1.5× repayment; avg balance ≥ max(₦10,000, 25% of repayment); weighted risk score ≤ threshold | Credit team |
+| D11 | Mono API version + endpoints + response shapes. The existing code's 3-shape guessing means nobody has pinned the live contract. Confirm against the Mono dashboard/docs before building. | `v2` (`/v2/accounts/auth`, `/v2/accounts/{id}/statement`) — assumed | Whoever holds Mono access |
+| D13 | **Member consent.** Capture explicit consent at connect time ("I authorise {site} to retrieve my bank statement for loan assessment") and store a consent record (text version + timestamp). Likely an NDPR requirement, not optional. | Consent checkbox on the connect screen; `MonoConsent` record | Client + legal |
 
 ---
 
@@ -140,7 +155,7 @@ New / changed modules, all inside `mono/`:
   `income_source` (`narration` / `recurring_credit` / `mixed`)
 - `recurring_expenses` (JSON list: label, amount, count)
 - `existing_loan_repayment_estimate`
-- `risk_flags` (JSON list of `{code, severity, detail}`)
+- `risk_flags` (JSON list of `{code, severity, weight, detail}`), `risk_score` (int — D6)
 - `analysed_at`, `engine_version`
 
 ### `MonoVerification` (new — FK to `LoanTransaction`, `related_name="mono_verification"`)
@@ -156,6 +171,14 @@ Matches the existing template reference.
   `criteria` (JSON: per-check pass/fail + numbers), `assessed_at`
 - `admin_decision` (`follow` / `override_approve` / `override_reject` / null),
   `admin_reason`, `decided_by`, `decided_at`
+
+### `MonoConsent` (new — FK to User) — see D13
+
+- `user` (FK), `granted_at`, `consent_text_version` (the exact wording shown),
+  `ip_address`, `revoked_at` (nullable).
+- Written when the member ticks the consent box on the connect screen; a `MonoAccount`
+  cannot be created without a current (non-revoked) `MonoConsent`. Revoking consent
+  unlinks the account and purges raw statement data (§12).
 
 Migrations: generated per repo convention (`makemigrations mono loans`) — `build.sh`
 already lists both apps.
@@ -203,46 +226,71 @@ current bugs:
   `IRREGULAR_INCOME`, `LOW_MIN_BALANCE`, `FREQUENT_REVERSALS`,
   `HIGH_DEBT_SERVICE` (existing repayments > 40% of income),
   `DORMANT` (no activity 30+ days), `OVERDRAWN_DAYS`.
+- **Risk score** (D6): each flag has a weight (`settings` map, credit team owns the
+  values); the analysis emits `risk_score = sum(weights of raised flags)`. The
+  affordability check compares it to `MONO_RISK_SCORE_MAX` rather than counting flags,
+  so `SHORT_HISTORY` and `HIGH_DEBT_SERVICE` don't weigh the same.
 - Deterministic; no network, no DB — 100% unit-testable with fixture statements.
 
 ---
 
 ## 7. Eligibility integration (`loans/utils.py`)
 
-`check_loan_eligibility(member, loan_amount, *, loan_monthly_repayment=None)` gets **one
-new criterion**, only when `settings.MONO_UNDERWRITING_ENABLED` and the member has a
-`ready` `StatementAnalysis` no older than the cache window:
+`check_loan_eligibility(member, loan_amount, *, loan_monthly_repayment=None)` keeps the
+three savings rules exactly as they are and adds a **separate advisory section** (D10),
+populated only when `settings.MONO_UNDERWRITING_ENABLED` and the member has a `ready`
+`StatementAnalysis` no older than the cache window.
+
+The return value gains two keys and the existing shape is otherwise unchanged:
 
 ```
-"bank_affordability": {
-    status: passed | failed | unavailable,
-    message: "...",
-    detail: { monthly_income, required_income, average_balance,
-              required_balance, risk_flag_count }
+{
+    "decision": "approved" | "rejected",          # decided ONLY by blocking_criteria
+    "blocking_criteria": {                          # the three savings rules (unchanged)
+        "membership_duration": {...},
+        "recent_savings": {...},
+        "savings_balance": {...},
+    },
+    "failed_criteria": [...],                       # from blocking_criteria only
+    "failed_count": N,                              # from blocking_criteria only
+    "passed_criteria": [...],
+    "total_criteria": 3,
+
+    "advisory_criteria": {                          # NEW — never affects `decision`
+        "bank_affordability": {
+            "status": "passed" | "failed" | "unavailable",
+            "message": "...",
+            "detail": { monthly_income, required_income, average_balance,
+                        required_balance, risk_score, risk_score_threshold }
+        }
+    }
 }
 ```
 
-- `unavailable` (no linked account / stale / API failed) is **neutral** — it does not
-  fail the overall decision in V1 (D1). It is surfaced so the admin knows to chase a
-  connection.
-- `failed` adds to `failed_criteria` and `failed_count`, is shown prominently in the
-  review UI, but does not block like the savings rules (D10).
-- An `AffordabilityAssessment` row is written each time eligibility runs for an
+- `advisory_criteria` is omitted entirely when the flag is off, so existing callers and
+  templates that don't know about it are unaffected.
+- `unavailable` (no linked account / stale / API failed) is neutral (D1, D15) — the
+  admin sees it and knows to chase a connection.
+- `failed` in the advisory section is shown prominently in a distinct "Bank affordability
+  (advisory)" block in the review UI but never enters `failed_criteria` / `failed_count`.
+- An `AffordabilityAssessment` row is written each time the advisory section runs for an
   application, capturing the numbers and which `StatementAnalysis` was used.
 
 ---
 
 ## 8. Member-facing flow
 
-- `/mono/` (`MonoConnectView`) — no account: the Connect button (as now). Linked: a
-  **connected card** — bank, masked number, last refreshed, "Refresh" and "Unlink"
-  buttons. (Fixes today's "success just shows the button again".)
-- `MonoAuthView` — `update_or_create` (atomic); validate `connect_reference` against
-  the session; store institution/account metadata from `get_account`; return a clean
-  JSON error (`code` + friendly `message`); never `str(exc)`.
-- On loan-application submit: if linked and the flag is on, run `refresh_statement`
-  synchronously (no task queue in this project — acceptable: one API call, 30s timeout,
-  wrapped so a failure does not block submission and just leaves `status=failed`).
+- `/mono/` (`MonoConnectView`) — no account: a **consent checkbox** (D13) + the Connect
+  button. The Connect button is disabled until consent is ticked; ticking it writes a
+  `MonoConsent` row. Linked: a **connected card** — bank, masked number, last refreshed,
+  "Refresh" and "Unlink" buttons. (Fixes today's "success just shows the button again".)
+- `MonoAuthView` — refuses if there is no current `MonoConsent`; `update_or_create`
+  (atomic); validate `connect_reference` against the session; store institution/account
+  metadata from `get_account`; return a clean JSON error (`code` + friendly `message`);
+  never `str(exc)`.
+- **No statement pull on loan-application submit** (D2). Mono is not on the member's
+  submit path. The statement is pulled when an admin opens the review page (§9.1),
+  subject to the D4 cache.
 - Member dashboard: a small "Bank account: connected / not connected" line linking to
   `/mono/`.
 
@@ -252,9 +300,12 @@ new criterion**, only when `settings.MONO_UNDERWRITING_ENABLED` and the member h
 
 ### 9.1 Loan application review (`templates/loans/admin/loan_application_detail.html`)
 
-New **"Bank statement analysis"** panel:
+New **"Bank statement analysis"** panel. On page load, if the member has a linked
+account and no `ready` `StatementAnalysis` within the D4 cache window, the view triggers
+`refresh_statement` (D2) before rendering; a stale/failed state shows an inline error
+with the "Refresh" button.
 
-- Connection status; "Pull / Refresh statement" button (period selector).
+- Connection status; "Refresh statement" button (forces a re-pull, period selector).
 - Income (est. monthly + confidence + source), time-weighted average balance,
   min balance & date, total credits/debits over period.
 - Recurring expenses list; existing loan-repayment estimate.
@@ -319,24 +370,30 @@ a `loans` / `audit`-owned migration.
 
 `settings.py` additions (all `config(...)` with defaults):
 
-- `MONO_UNDERWRITING_ENABLED` (bool, default `False`)
-- `MONO_API_VERSION` (`v2`)
-- `MONO_STATEMENT_PERIOD` (`6months`)
-- `MONO_STATEMENT_CACHE_DAYS` (7)
-- `MONO_RAW_RETENTION_DAYS` (365)
-- `MONO_INCOME_MULTIPLE` (1.5), `MONO_MIN_AVG_BALANCE` (10000), `MONO_MAX_RISK_FLAGS` (2)
+- `MONO_UNDERWRITING_ENABLED` (bool, default `False`) — D7
+- `MONO_API_VERSION` (`v2`) — D11, verify before build
+- `MONO_STATEMENT_PERIOD` (`6months`) — D3
+- `MONO_STATEMENT_CACHE_DAYS` (7) — D4
+- `MONO_RAW_RETENTION_DAYS` (365) — D5, **placeholder**, client to set
+- Affordability (D6, **placeholders**, credit team to set):
+  `MONO_INCOME_MULTIPLE` (1.5), `MONO_MIN_AVG_BALANCE` (10000),
+  `MONO_RISK_SCORE_MAX` (weighted score ceiling), and a `risk weights` map
 - `MONO_INCOME_KEYWORDS` (comma list, appended to built-ins)
+- `MONO_CONSENT_TEXT_VERSION` (string) — D13, bumped when the consent wording changes
 
-**CSP:** `django-csp` is currently inert. V1 adds it to `MIDDLEWARE` and
-`requirements.txt` with the Mono/Paystack sources already drafted in settings (D12).
+**CSP:** out of scope (D12). This spec **removes** the inert `CSP_*` block from
+`settings.py`. Enabling a real Content-Security-Policy is a separate hardening task —
+it requires cataloguing every external script/style/font/image the app loads (jsDelivr,
+unpkg, code.jquery.com, Paystack, Monnify, Mono, Google Fonts) plus every inline block
+across ~50 templates, then testing every page. Not a Mono concern.
 
 **Health panel** (in the Bank Data section): keys present?, last successful call,
-24h error rate, "Test connection" button.
+24h error rate, **month-to-date API call count** (D15), "Test connection" button.
 
 **Management commands:**
 
-- `mono_purge_statements` — nulls `statement_data` past retention, sets `purged_at`.
-  Add to a weekly cron in `render.yaml` or document as manual.
+- `mono_purge_statements` — nulls `statement_data` past `MONO_RAW_RETENTION_DAYS`, sets
+  `purged_at`. Add to a weekly cron in `render.yaml` or document as manual.
 - `mono_refresh_stale` — optional; refresh connections older than N days for members
   with open applications.
 
@@ -344,11 +401,16 @@ a `loans` / `audit`-owned migration.
 
 ## 12. Security & privacy
 
+- **Consent (D13):** no `MonoAccount` is created without a current `MonoConsent`. The
+  connect screen shows the consent wording (versioned via `MONO_CONSENT_TEXT_VERSION`)
+  and records grant time + IP. Members can revoke from `/mono/`; revoke → unlink →
+  purge raw statement data.
 - Bank statements are sensitive PII. Access limited to staff; never exposed in
   member-facing pages beyond the member's own connection status.
-- Raw JSON redacted in logs; purged on schedule (D5).
+- Raw JSON redacted in logs; purged on schedule (D5 — retention TBC by client).
 - `MonoVerification.raw_match` stores only the matched line(s), not the whole statement.
-- Unlink deletes the member's `MonoAccount` and `BankStatement` raw data on request.
+- Unlink / consent-revoke deletes the member's `MonoAccount` and `BankStatement` raw
+  data.
 - The Connect callback validates `connect_reference` against the server-side session to
   prevent code replay from another user.
 
@@ -387,10 +449,13 @@ currently call. Delete the `# path('statement/', ...)` comment and the commented
   malformed body; assert `MonoAPIError` and no leak.
 - **Services**: `refresh_statement` cache hit / miss / forced; `verify_transaction`
   match / no-match / tolerance; `assess_affordability` pass / fail / unavailable.
-- **Views**: connect callback (valid/invalid reference, duplicate link), refresh,
-  unlink, admin pull/verify permission checks, admin list pages render + export.
-- **Eligibility**: `check_loan_eligibility` with flag off (unchanged), flag on +
-  passing, + failing, + unavailable.
+- **Views**: connect callback (no consent → refused, valid/invalid reference, duplicate
+  link), refresh, unlink, consent-revoke → purge, admin pull/verify permission checks,
+  admin list pages render + export.
+- **Eligibility**: `check_loan_eligibility` with flag off (return shape byte-identical
+  to today, no `advisory_criteria` key); flag on + advisory passing / failing /
+  unavailable; assert `decision`, `failed_count` and `failed_criteria` are unaffected
+  by the advisory result.
 - Target: the analysis engine at ~full branch coverage; everything else happy-path +
   key error paths. Consistent with the repo's current suite.
 
@@ -398,21 +463,25 @@ currently call. Delete the `# path('statement/', ...)` comment and the commented
 
 ## 15. Rollout
 
-1. Ship behind `MONO_UNDERWRITING_ENABLED=False`. Models, admin section, and member
-   connect flow are live; eligibility criterion and auto-pull are dark.
-2. Link a few pilot members, pull statements manually via the admin, eyeball the
-   analysis vs. reality, tune thresholds/keywords in settings.
+0. Client/legal sign-off on D5, D6, D11, D13 (§2b) before implementation starts.
+1. Ship behind `MONO_UNDERWRITING_ENABLED=False`. Models, admin section, and the member
+   connect+consent flow are live; the advisory eligibility section and review-time pull
+   are dark.
+2. Link a few pilot members, pull statements via the admin review page, eyeball the
+   analysis vs. reality, tune thresholds/keywords/risk-weights in settings.
 3. Enable the flag in staging; run a batch of past applications through
    `assess_affordability` (read-only) and compare to actual outcomes.
-4. Enable in production as **advisory** (D1). Revisit hard-gating in V2 once there is a
-   track record.
+4. Enable in production as **advisory** (D1). New submissions only (D14); existing
+   applications get the check when an admin clicks Refresh. Revisit hard-gating in V2
+   once there is a track record.
 
 ---
 
 ## 16. Effort shape (size, not estimate)
 
-Models + migrations (S) · `MonoClient` + error handling (S) · analysis engine + tests
-(M — the real work) · services + eligibility hook (S) · member connect/refresh/unlink
-UI (S) · application-review panel (M) · verification rebuild (S) · Bank Data admin
-section: 3 lists + 2 detail + report + health (M) · dashboard widgets (S) · audit + CSP
-+ retention command (S) · test suite (M).
+Models + migrations incl. `MonoConsent` (S) · `MonoClient` + error handling (S) ·
+analysis engine + tests (M — the real work) · services + eligibility advisory section
+(S) · member connect/consent/refresh/unlink UI (S) · application-review panel with
+review-time pull (M) · verification rebuild (S) · Bank Data admin section: 3 lists + 2
+detail + report + health (M) · dashboard widgets (S) · audit labels + retention command
+(S) · remove dead `CSP_*` block (XS) · test suite (M).
