@@ -1,47 +1,70 @@
-{%load static %}
-
-
-<footer class="footer section pt-6 pt-md-8 pt-lg-10 pb-3 bg-primary text-white overflow-hidden">
-    <div class="pattern top pattern-soft"></div>
+{% load static %}
+<footer class="footer pt-5 pb-4">
     <div class="container">
-        <div class="row">
-            <div class="col-lg-4 mb-4 mb-lg-0">
-                <a class="footer-brand mr-lg-5 d-flex" href="#">
-                    <img src="{% static './assets/images/logo.jpeg' %}" class="mr-3" alt="Footer logo" />
-                    <h4>{{ site_name }}</h4>
-                </a>
-                <p class="my-4">{{ site_name }}</p>
+        <div class="row g-4">
+            <div class="col-lg-4 mb-2 mb-lg-0">
+                <h4 class="mb-2">{{ site_name }}</h4>
+                <p class="mb-0" style="font-size: 0.9rem;">
+                    A cooperative community built to help members build, contribute and grow.
+                </p>
+            </div>
 
-            </div>
-            <div class="col-6 col-sm-3 col-lg-2 mb-4 mb-lg-0">
-                <h5>{{ site_name }}</h5>
-                <ul class="links-vertical">
-                    <li><a  href="{% url 'about' %}">About</a></li>
-                    <li><a  href="{% url 'faq' %}">FAQ</a></li>
-                    <li><a  href="{% url 'contact' %}">Contact Us</a></li>
+            <div class="col-6 col-md-3 col-lg-2">
+                <h6 class="text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.1em; color: var(--d-text-faint);">Company</h6>
+                <ul class="list-unstyled" style="font-size: 0.9rem;">
+                    <li class="mb-2"><a href="{% url 'about' %}">About Us</a></li>
+                    <li class="mb-2"><a href="{% url 'about' %}#mission">Our Mission</a></li>
+                    <li class="mb-2"><a href="{% url 'about' %}#vision">Our Vision</a></li>
+                    <li class="mb-2"><a href="{% url 'contact' %}">Contact Us</a></li>
                 </ul>
             </div>
-            <div class="col-6 col-sm-3 col-lg-2 mb-4 mb-lg-0">
-                <h5>Platform</h5>
-                <ul class="links-vertical">
-                    <li><a href="{% url 'terms' %}">Terms & Conditions</a></li>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <h6 class="text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.1em; color: var(--d-text-faint);">Programmes</h6>
+                <ul class="list-unstyled" style="font-size: 0.9rem;">
+                    <li class="mb-2"><a href="{% url 'home' %}#programme">Contribution Pool</a></li>
+                    <li class="mb-2"><a href="{% url 'home' %}#stages">Programme Stages</a></li>
+                    <li class="mb-2"><a href="{% url 'home' %}#benefits">Member Benefits</a></li>
+                    <li class="mb-2"><a href="{% url 'home' %}#products">Product Marketplace</a></li>
                 </ul>
             </div>
-            <div class="col-12 col-sm-6 col-lg-4">
-                <h5>Join Us</h5>
-                <p class="font-small">Join our cooperative and start saving and accessing affordable loans today.</p>
-                <a href="{% url 'registerMember' %}"  class="btn btn-secondary btn-pricing-plan animate-up-2 mr-3">Register as a Member</a>
-                <small class="mt-2 form-text">We’ll never share your details. See our <a href="{% url 'terms' %}" class="font-weight-bold text-underline">Privacy Policy</a></small>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <h6 class="text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.1em; color: var(--d-text-faint);">Member</h6>
+                <ul class="list-unstyled" style="font-size: 0.9rem;">
+                    <li class="mb-2"><a href="{% url 'registerMember' %}">Create Account</a></li>
+                    <li class="mb-2"><a href="{% url 'login' %}">Login</a></li>
+                    <li class="mb-2"><a href="{% url 'myAccount' %}">Member Dashboard</a></li>
+                    <li class="mb-2"><a href="{% url 'contact' %}">Support</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-md-3 col-lg-2">
+                <h6 class="text-uppercase mb-3" style="font-size: 0.7rem; letter-spacing: 0.1em; color: var(--d-text-faint);">Resources</h6>
+                <ul class="list-unstyled" style="font-size: 0.9rem;">
+                    <li class="mb-2"><a href="{% url 'home' %}#how-it-works">How It Works</a></li>
+                    <li class="mb-2"><a href="{% url 'faq' %}">FAQs</a></li>
+                    <li class="mb-2"><a href="{% url 'terms' %}">Terms &amp; Conditions</a></li>
+                </ul>
             </div>
         </div>
-        <hr class="my-4 my-lg-5" />
-        <div class="row">
-            <div class="col pb-4 mb-md-0">
 
-                <div class="d-flex text-center justify-content-center align-items-center">
-                    <p class="font-weight-normal font-small mb-0">Copyright © <a href="{% url 'home' %}">{{ site_name }}</a> <span class="current-year"></span>. All rights reserved.</p>
-                </div>
+        <hr class="my-4" />
+
+        <div class="row align-items-center g-2">
+            <div class="col-md-8">
+                <p class="mb-0" style="font-size: 0.8rem; color: var(--d-text-faint);">
+                    <strong>HELP-LIFEPLUS MULTI-PURPOSE COOPERATIVE SOCIETY</strong><br />
+                    Participation does not constitute a guaranteed investment return or financial outcome.
+                    Review the applicable programme rules before participating.
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <p class="mb-0" style="font-size: 0.8rem; color: var(--d-text-faint);">
+                    &copy; <span class="current-year"></span> {{ site_name }}. All rights reserved.
+                </p>
             </div>
         </div>
     </div>
 </footer>
+<script>document.querySelectorAll('.current-year').forEach(function (e) { e.textContent = new Date().getFullYear(); });</script>

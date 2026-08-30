@@ -1,7 +1,7 @@
 {% load static %}
-<nav class="navbar navbar-light col-12 d-md-none" style="background-color: var(--brand-accent);">
-    <a class="navbar-brand mr-lg-5" href="#">
-        <h6 style="font-weight: bold; color: #000;" class="mt-1 ml-2">{{ site_name }}</h6>
+<nav class="navbar navbar-light col-12 d-md-none">
+    <a class="navbar-brand mr-lg-5" href="{% url 'members:adminDashboard' %}">
+        <h6 class="mt-1 ml-2">{{ site_name }}</h6>
     </a>
     <div class="d-flex align-items-center">
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
@@ -10,72 +10,49 @@
     </div>
 </nav>
 
-<nav id="sidebarMenu" class="sidebar d-md-block bg-primary text-white collapse px-4">
+<nav id="sidebarMenu" class="sidebar d-md-block collapse">
     <div class="sidebar-sticky pt-4 mx-auto">
-        <div class="user-card d-flex align-items-center justify-content-between justify-content-md-center pb-4">
+        <a href="{% url 'members:adminDashboard' %}" class="brand-mark">{{ site_name }}</a>
+
+        <div class="user-card d-flex align-items-center justify-content-between justify-content-md-start pb-4">
             <div class="d-flex align-items-center">
                 {% if user_profile.profile_picture %}
-                <div class="user-avatar lg-avatar mr-4"><img src="{{user_profile.profile_picture_thumbnail.url}}" class="card-img-top rounded-circle border-white" alt="Profile Pic" /></div>
-                {%else%}
-                <div class="user-avatar lg-avatar mr-4"><img src="{% static './assets/img/default_profile_pic.png' %}" class="card-img-top rounded-circle border-white" alt="Bonnie Green" /></div>
-                {%endif%}
-                <div class="d-block">
-                    {%if user.is_authenticated%}
-                    <h2 class="h6">Hi, {{ user.first_name }}</h2>
+                <div class="user-avatar lg-avatar mr-3"><img src="{{user_profile.profile_picture_thumbnail.url}}" class="rounded-circle" alt="Profile picture" /></div>
+                {% else %}
+                <div class="user-avatar lg-avatar mr-3"><img src="{% static './assets/img/default_profile_pic.png' %}" class="rounded-circle" alt="Profile picture" /></div>
+                {% endif %}
+                <div class="d-block ms-2">
+                    {% if user.is_authenticated %}
+                    <h2 class="h6 mb-1">Hi, {{ user.first_name }}</h2>
                     <a href="{% url 'logout' %}" class="btn btn-secondary btn-xs">
-                        <span class="mr-2"><span class="fas fa-sign-out-alt"></span></span>Sign Out
+                        <span class="fas fa-sign-out-alt me-1"></span>Sign out
                     </a>
-                    {%endif%}
+                    {% endif %}
                 </div>
             </div>
             <div class="collapse-close d-md-none">
-                <button type="button" class="btn-close btn-close-white" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-label="Close" style="background-color: transparent;"></button>
+                <button type="button" class="btn-close" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-label="Close"></button>
             </div>
         </div>
-        <style>
-            .nav-link, .sidebar-icon {
-                color: white !important;
-            }
-            .nav-link:hover, .nav-item.active .nav-link {
-                color: black !important;
-                background-color: white !important;
-            }
-            .nav-link:hover .sidebar-icon, .nav-item.active .nav-link .sidebar-icon {
-                color: black !important;
-            }
-            .user-card h2, .user-card a {
-                color: white !important;
-            }
-            .btn-close-white {
-                  filter: invert(1) grayscale(100%) brightness(200%);
-                 }
-        </style>
-        <ul class="nav flex-column mt-4">
-            <li class="nav-item active">
+
+        <ul class="nav flex-column">
+            <li class="nav-item {% if section == 'dashboard' or not section %} active {% endif %}">
                 <a href="{% url 'members:adminDashboard' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-tachometer-alt"></span></span> <span>Dashboard</span>
                 </a>
             </li>
+        </ul>
 
-            <li class="nav-item {% if section == 'profile' %} active {%endif%}">
-                <a href="{% url 'admin_profile' %}" class="nav-link">
-                    <span class="sidebar-icon"><span class="fas fa-user-shield"></span></span> <span>Admin Profile</span>
-                </a>
-            </li>
-
-            <li class="nav-item">
+        <div class="nav-heading">Manage</div>
+        <ul class="nav flex-column">
+            <li class="nav-item {% if section == 'savings' %} active {% endif %}">
                 <a href="{% url 'savings:admin_transaction_list' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-piggy-bank"></span></span> <span>Savings</span>
                 </a>
             </li>
 
-            <!-- <li class="nav-item {% if section == 'animals' %} active {%endif%}">
-                <a href="#" class="nav-link">
-                    <span class="sidebar-icon"><span class="fas fa-money-bill-wave"></span></span> <span>Loans</span>
-                </a>
-            </li> -->
-            <li class="nav-item dropdown {% if section == 'loans' %} active {%endif%}">
-                <a class="nav-link dropdown-toggle" href="#" id="loansDropdown" role="" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
+            <li class="nav-item dropdown {% if section == 'loans' %} active {% endif %}">
+                <a class="nav-link dropdown-toggle" href="#" id="loansDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="sidebar-icon"><span class="fas fa-money-bill-wave"></span></span> <span>Loans</span>
                 </a>
                 <div class="dropdown-menu" aria-labelledby="loansDropdown">
@@ -85,63 +62,34 @@
                 </div>
             </li>
 
-            <li class="nav-item dropdown {% if section == 'members' %} active {%endif%}">
-                <a class="nav-link dropdown-toggle" href="#" id="membershipDropdown" role="" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="outline: none;">
+            <li class="nav-item dropdown {% if section == 'members' %} active {% endif %}">
+                <a class="nav-link dropdown-toggle" href="#" id="membershipDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="sidebar-icon"><span class="fas fa-users"></span></span> <span>Membership</span>
                 </a>
                 <div class="dropdown-menu" aria-labelledby="membershipDropdown">
                     <a class="dropdown-item" href="{% url 'members:admin_member_list' %}">Members</a>
-                    <a class="dropdown-item" href="{% url 'members:admin_application_list' %}">Members Application</a>
+                    <a class="dropdown-item" href="{% url 'members:admin_application_list' %}">Applications</a>
                 </div>
             </li>
+        </ul>
 
-            <li class="nav-item {% if section == 'audit' %} active {%endif%}">
+        <div class="nav-heading">Oversight</div>
+        <ul class="nav flex-column">
+            <li class="nav-item {% if section == 'audit' %} active {% endif %}">
                 <a href="{% url 'audit:admin_audit_log_list' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-clipboard-list"></span></span> <span>Audit Log</span>
                 </a>
             </li>
-
-            <li class="nav-item {% if section == 'payments' %} active {%endif%}">
+            <li class="nav-item {% if section == 'payments' %} active {% endif %}">
                 <a href="{% url 'mono:mono_connect' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-credit-card"></span></span> <span>Mono Connect</span>
+                </a>
+            </li>
+            <li class="nav-item {% if section == 'profile' %} active {% endif %}">
+                <a href="{% url 'admin_profile' %}" class="nav-link">
+                    <span class="sidebar-icon"><span class="fas fa-user-shield"></span></span> <span>Admin Profile</span>
                 </a>
             </li>
         </ul>
     </div>
 </nav>
-
-
-<style>
-     .nav-link, .sidebar-icon {
-        color: white !important;
-        background-color: transparent !important;
-    }
-    .nav-link:hover, .nav-item.active .nav-link {
-        color: black !important;
-        background-color: white !important;
-        cursor: pointer;
-    }
-     .nav-link:hover .sidebar-icon, .nav-item.active .nav-link .sidebar-icon {
-                color: black !important;
-            }
-            .user-card h2, .user-card a {
-                color: white !important;
-            }
-            .nav-item.pending-approval {
-                display: none;
-            }
-            .dropdown-item:hover {
-                background-color: transparent !important;
-            }
-            .nav-link:focus,
-            .dropdown-toggle:focus {
-                outline: none !important;
-                box-shadow: none !important;
-                background-color: transparent !important;
-            }
-            /* Ensure clean state after interaction */
-            .nav-link:not(:hover):not(.active),
-            .dropdown-toggle:not(:hover):not(.active) {
-                background-color: transparent !important;
-            }
-</style>

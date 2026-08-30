@@ -247,6 +247,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = 'accounts.User'
 
+# `@login_required` / LoginRequiredMixin redirect here (was defaulting to the
+# non-existent /accounts/login/). The public site now lives at '/', login at
+# '/login/'.
+LOGIN_URL = 'login'
+
 
 # Flash messages
 from django.contrib.messages import constants as messages

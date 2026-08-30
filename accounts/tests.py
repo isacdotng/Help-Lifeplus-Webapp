@@ -88,7 +88,7 @@ class AdminDashboardRecentActivityTests(TestCase):
         response = self.client.get(reverse('members:adminDashboard'))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.context['recent_activity']), 1)
-        self.assertContains(response, 'Recent Activity')
+        self.assertContains(response, 'Recent activity')
 
     def test_dashboard_renders_with_no_activity_yet(self):
         from audit.models import AuditLog

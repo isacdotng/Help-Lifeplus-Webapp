@@ -1,105 +1,153 @@
 {% extends '../base.html' %}
 {% load static %}
 
-{% block title %}About{% endblock title %}
+{% block title %}About {{ site_name }}{% endblock title %}
 
- <!-- LOAD HEADER HERE -->
- {% block header %}
-
- {% include '../includes/header.html' %}
-
- {% endblock header %}
+{% block header %}{% include '../includes/header.html' %}{% endblock header %}
 
 {% block content %}
+<main class="mkt">
 
-
-<main>
-   
-    <section class="section-header pb-10 pb-lg-11 mb-4 mb-lg-6 bg-primary text-white">
+    <section class="mkt-hero">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col-12 text-center mb-4 mb-lg-5">
-                    <h1 class="display-2 font-weight-extreme mb-4">About {{ site_name }}</h1> 
+                <div class="col-12 col-lg-9">
+                    {% include '../includes/alerts.html' %}
+                    <p class="mkt-eyebrow">About us</p>
+                    <h1>Who We Are</h1>
+                    <p class="mkt-lead">A cooperative community focused on empowerment and shared progress.</p>
                 </div>
             </div>
         </div>
-        <div class="pattern bottom"></div>
     </section>
-    <section class="section section-lg pt-0">
-        <div class="container mt-n8 mt-lg-n11 z-2">
+
+    <section class="mkt-section mkt-section--surface">
+        <div class="container">
             <div class="row justify-content-center">
-                <div class="col">
-                    <div class="card shadow-soft border-light p-4 p-md-5">
-                        <p class="lead mb-5">
-                            <strong class="font-weight-extreme">{{ site_name }}</strong> is a leading provider of veterinary telemedicine services for pets and livestock in Nigeria. Our mission is to make animal healthcare affordable and accessible to more people, especially in remote areas, and improve the health and well-being of pets and livestock.
-                            
+                <div class="col-12 col-lg-9">
+                    <div class="mkt-card">
+                        <p>
+                            {{ site_name }} is a humanitarian and empowerment-focused cooperative community built
+                            around the principles of participation, contribution and mutual support.
                         </p>
-                        <p class="lead mb-5">
-                            We understand the importance of having access to quality veterinary care for your furry companions, and that's why we offer a wide range services including 24/7 chat and video call consultations, home consultations, a diagnostic lab directory, and a vaccination tracker.  
+                        <p>
+                            Our programmes are designed to provide members with structured ways to participate in
+                            community contribution initiatives while creating access to opportunities, products and
+                            resources.
                         </p>
-
-                        <p class="lead mb-5">
-                            Our team of experienced veterinarians is dedicated to providing expert advice and guidance for all your pet and livestock health concerns. We are committed to staying up-to-date with the latest advancements in veterinary medicine and using the latest technology to provide the best care possible. 
+                        <p class="mb-0">
+                            We believe that when people organize around a common purpose, small individual
+                            contributions can become meaningful collective resources.
                         </p>
-
-                        <p class="lead mb-5">
-                            We also have a blog where we provide educational articles to help you take better care of your pets and livestock. Our goal is to empower animal owners with the knowledge they need to make informed decisions about their animal's health.  
-                        </p>
-
-                        <p class="lead mb-5">
-                            At {{ site_name }}, we believe that every pet and livestock deserve the best care possible, and we are committed to making that a reality for you. Contact us today to learn more about how we can help you take better care of your furry companions.
-                        </p>
-
-                        <h2>Our Services:</h2>
-                        <ul class="list-unstyled mb-5">
-                            <li class="py-3 lead">
-                                <div class="media">
-                                    <span class="icon icon-sm mr-3 mt-2"><i class="fas fa-arrow-alt-circle-right"></i></span>
-                                    <div>24/7 Chat and Video Consultation: Get immediate access to a veterinarian via chat or video call, any time of day or night. Our certified veterinarians are available to answer any questions you may have about your animal's health and provide customized treatment plan</div>
-                                </div>
-                            </li>
-                            <li class="py-3 lead">
-                                <div class="media">
-                                    <span class="icon icon-sm mr-3 mt-2"><i class="fas fa-arrow-alt-circle-right"></i></span>
-                                    <div>Home Consultation: Schedule a visit from one of our veterinarians at the comfort of your own home. Our veterinarians will come to you and perform a thorough examination of your pet or livestock, provide treatment, and give you recommendations for follow-up care.</div>
-                                </div>
-                            </li>
-                            <li class="py-3 lead">
-                                <div class="media">
-                                    <span class="icon icon-sm mr-3 mt-2"><i class="fas fa-arrow-alt-circle-right"></i></span>
-                                    <div>Diagnostic Lab Directory: Find the nearest diagnostic lab for your pet's needs. Our directory is updated regularly and includes a variety of options for different types of tests.</div>
-                                </div>
-                            </li>
-
-                            <li class="py-3 lead">
-                                <div class="media">
-                                    <span class="icon icon-sm mr-3 mt-2"><i class="fas fa-arrow-alt-circle-right"></i></span>
-                                    <div>Vaccination Tracker: Keep track of your pet's or livestock vaccinations and ensure they stay up-to-date. Our vaccination tracker allows you to easily see when your pet's next vaccinations are due and sends reminders so you can take proper action.</div>
-                                </div>
-                            </li>
-                            <li class="py-3 lead">
-                                <div class="media">
-                                    <span class="icon icon-sm mr-3 mt-2"><i class="fas fa-arrow-alt-circle-right"></i></span>
-                                    <div>Blog: Read educational articles on pet health and wellness, written by our team of veterinarians. Our blog is updated regularly with new articles on a variety of topics, from common health concerns to tips for keeping your pet and livestock happy and healthy.
-                                    </div>
-                                </div>
-                            </li>
-
-                        </ul>
-                       
                     </div>
                 </div>
             </div>
         </div>
     </section>
-    
+
+    <section class="mkt-section">
+        <div class="container">
+            <div class="row g-4 justify-content-center">
+                <div class="col-12 col-lg-6" id="vision">
+                    <div class="mkt-card">
+                        <div class="mkt-icon"><i class="fas fa-eye"></i></div>
+                        <h3>Our Vision</h3>
+                        <p>
+                            To build one of Nigeria's leading community empowerment platforms, helping individuals
+                            participate in cooperative programmes that support entrepreneurship, financial resilience
+                            and improved livelihoods.
+                        </p>
+                        <p class="mt-3 mb-0" style="color: var(--d-text); font-weight: 500;">
+                            Building stronger communities through cooperation, participation and shared opportunity.
+                        </p>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6" id="mission">
+                    <div class="mkt-card">
+                        <div class="mkt-icon"><i class="fas fa-bullseye"></i></div>
+                        <h3>Our Mission</h3>
+                        <p>
+                            To create accessible and transparent cooperative programmes that enable members to
+                            participate in structured contributions, support community development and access
+                            products and opportunities that contribute to improved livelihoods.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mkt-section mkt-section--surface">
+        <div class="container">
+            <div class="row justify-content-center text-center mb-4">
+                <div class="col-12 col-lg-8">
+                    <h2 class="mkt-h2">Why {{ site_name }} Exists</h2>
+                    <p class="mkt-sub">Too many people have ambition but limited access to resources.</p>
+                </div>
+            </div>
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-9">
+                    <div class="mkt-card">
+                        <p>
+                            Across many communities, individuals have business ideas, personal projects and
+                            livelihood goals but struggle to access the resources needed to move forward.
+                            Traditional financing can also be difficult to access because of eligibility
+                            requirements, collateral requirements and other barriers.
+                        </p>
+                        <p class="mb-0" style="color: var(--d-text); font-weight: 500;">
+                            {{ site_name }} was created around a different idea: people can organize, contribute and
+                            support one another through a structured community system.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mkt-section">
+        <div class="container">
+            <div class="row justify-content-center text-center mb-4">
+                <div class="col-12 col-lg-8">
+                    <h2 class="mkt-h2">A Community-Powered Approach</h2>
+                    <p class="mkt-sub">
+                        Instead of operating as a conventional lending platform, the community is organized around
+                        participation and contribution.
+                    </p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-md-4">
+                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-user-plus"></i></div>
+                        <h4>Participate</h4><p>Become part of a community with a shared purpose.</p></div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-hand-holding-usd"></i></div>
+                        <h4>Contribute</h4><p>Take part in structured contribution programmes according to programme rules.</p></div>
+                </div>
+                <div class="col-12 col-md-4">
+                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-chart-line"></i></div>
+                        <h4>Progress</h4><p>Access eligible benefits, opportunities and products available through the cooperative.</p></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mkt-cta">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-12 col-lg-8">
+                    <h2>When We Work Together, We Can Go Further.</h2>
+                    <p class="mkt-sub mb-4">
+                        One person's contribution may seem small. But when individuals come together around a common
+                        purpose, those contributions can create opportunities for collective progress.
+                    </p>
+                    <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a Member</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
 </main>
-
-
 {% endblock content %}
 
-
-{%block footer%}
-
-{% include '../includes/footer.html' %}
-{% endblock footer%}
+{% block footer %}{% include '../includes/footer.html' %}{% endblock footer %}

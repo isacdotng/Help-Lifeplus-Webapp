@@ -1,86 +1,36 @@
 {% load static %}
-
-
 <header class="header-global">
-    <nav id="navbar-main" class="navbar navbar-main navbar-expand-lg navbar-dark navbar-theme-primary headroom py-lg-2 px-lg-6">
+    <nav id="navbar-main" class="navbar navbar-expand-lg navbar-light py-2">
         <div class="container">
-            <a class="navbar-brand @@logo_classes" href="#">
-                <div class="d-flex align-items-center">
-                    <img class="navbar-brand-dark rotate-logo" src="{% static './assets/images/logo.jpeg' %}" alt="Logo light" /> <img class="navbar-brand-light rotate-logo" src="{% static './assets/img/gv-logo.png' %}" class="mr-3" alt="Logo dark" />
-                     <h4 style="font-weight: bold; color: white;" class="mt-1 ml-3">{{ site_name }}</h4>
-                </div>
+            <a class="navbar-brand" href="{% url 'home' %}">
+                <h4 class="mb-0">{{ site_name }}</h4>
             </a>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar_global"
+                    aria-controls="navbar_global" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
             <div class="navbar-collapse collapse" id="navbar_global">
-                <div class="navbar-collapse-header">
-                    <div class="row">
-                        <div class="col-6 collapse-brand">
-                            <a class="d-flex align-items-center" href="#"><img src="{% static './assets/img/gv-logo.png' %}" alt="Logo dark" />
-                             <h4 style="font-weight: bold; color: white;" class="mt-1">{{ site_name }}</h4>
-                            </a>
-                        </div>
-                        <div class="col-6 collapse-close">
-                            <a href="#navbar_global" class="fas fa-times" data-bs-toggle="collapse" data-bs-target="#navbar_global" aria-controls="navbar_global" aria-expanded="false" aria-label="Toggle navigation"></a>
-                        </div>
-                    </div>
-                </div>
-                <ul class="navbar-nav navbar-nav-hover justify-content-center">
-
-                    <li class="nav-item dropdown"><a href="{% url 'about' %}" class="nav-link">About</a></li>
-                    <li class="nav-item dropdown"><a href="{% url 'faq' %}" class="nav-link">FAQ</a></li>
-                    <li class="nav-item dropdown"><a href="{% url 'contact' %}" class="nav-link">Contact</a></li>
-                    {% if user.is_authenticated %}
-                    <li class="nav-item dropdown"><a href="{% url 'myAccount' %}" class="nav-link">Dashboard</a></li>
-                    {% endif %}
-
-                    {% if user.is_authenticated %}
-                    <li class="nav-item dropdown"><a href=" {% url 'logout' %}" class="nav-link  navbar-link1">Logout</a></li>
-
-                    {%else%}
-                    <li class="nav-item dropdown"><a href="{% url 'registerMember' %}" class="nav-link  navbar-link1">Register</a></li>
-                    <li class="nav-item dropdown"><a href="{% url 'login' %}" class="nav-link  navbar-link1">Login</a></li>
-                    {%endif%}
-
-
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a href="{% url 'home' %}" class="nav-link">Home</a></li>
+                    <li class="nav-item"><a href="{% url 'home' %}#how-it-works" class="nav-link">How It Works</a></li>
+                    <li class="nav-item"><a href="{% url 'home' %}#programme" class="nav-link">Contribution Pool</a></li>
+                    <li class="nav-item"><a href="{% url 'home' %}#products" class="nav-link">Products</a></li>
+                    <li class="nav-item"><a href="{% url 'about' %}" class="nav-link">About Us</a></li>
+                    <li class="nav-item"><a href="{% url 'faq' %}" class="nav-link">FAQs</a></li>
+                    <li class="nav-item"><a href="{% url 'contact' %}" class="nav-link">Contact</a></li>
                 </ul>
 
-                 <!-- Notification Bell Icon -->
-                        <div class="dropdown ml-3">
-                        <a class="dropdown-toggle " href="#" role="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="fas fa-bell" style="font-size: 25px;"></span>
-                            <span class="badge badge-danger" style="border-radius: 100px; position: relative; bottom:15px; left: -5px;" id="notification-badge">{{count2}}</span>
-                        </a>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationDropdown" id="notifications-dropdown">
-                        {% for i in notifications %}
-                        <li><a class="dropdown-item" href="#">{{i.message}}</a></li>
-                        <hr class="dropdown-divider">
-                        {% endfor %}
-                        </ul>
-                        </div>
-                        <!-- End of Notification Bell Icon -->
-            </div>
-            <div class=" d-none d-lg-block">
-                {% comment %}
-                 <div class="form-group hide-on-mobile hide-on-tablet ">
-                        <div class="input-group mt-1">
-                            <input class="form-control " placeholder="Enter your location" type="text">
-                            <div class="input-group-append">
-                                <span class="input-group-text"><i class="fas fa-search"></i></span>
-                            </div>
-                        </div>
-                    </div>
-                 {% endcomment %}
-                {% if user.is_authenticated %}
-                <a href="{% url 'logout' %}"  class="btn btn-outline-white btn-docs animate-up-2"><i class="bi bi-box-arrow-in-left mr-2"></i>Logout</a>
-
-                {% else %}
-                <a href="{% url 'registerMember' %}"  class="btn btn-secondary btn-pricing-plan animate-up-2 mr-3"><i class="far fa-user mr-2"></i>Register</a>
-                <a href="{% url 'login' %}"  class="btn btn-outline-white btn-docs animate-up-2"><i class="bi bi-box-arrow-in-right mr-2"></i>Login</a>
-                {% endif %}
-            </div>
-            <div class="d-flex d-lg-none align-items-center ml-auto">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar_global" aria-controls="navbar_global" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'myAccount' %}" class="btn btn-outline-primary btn-sm">Dashboard</a>
+                    <a href="{% url 'logout' %}" class="btn btn-light btn-sm">Logout</a>
+                    {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-outline-primary btn-sm">Login</a>
+                    <a href="{% url 'registerMember' %}" class="btn btn-primary btn-sm">Become a Member</a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </nav>

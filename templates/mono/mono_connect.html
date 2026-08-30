@@ -3,35 +3,36 @@
 
 {% block title %}Link Bank Account - {{ site_name }}{% endblock title %}
 
-{% block header %}
-{% endblock %}
-
 {% block content %}
-<div class="container-fluid">
+<div class="container-fluid bg-soft">
     <div class="row">
         <div class="col-12">
             {% include 'includes/alerts.html' %}
             {% include 'includes/admin_nav.html' %}
 
-            <div class="container py-5">
-                <div class="row justify-content-center">
-                    <div class="col-md-8">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white">
-                                <h5 class="mb-0">Link Your Bank Account</h5>
-                            </div>
+            <main class="content">
+                <div class="page-head">
+                    <h1 class="page-head__title">Bank connection</h1>
+                    <p class="page-head__sub">Securely link a bank account through Mono for statement analysis</p>
+                </div>
+
+                <div class="row">
+                    <div class="col-12 col-lg-7 col-xl-6">
+                        <div class="card">
+                            <div class="card-header"><h5>Link your bank account</h5></div>
                             <div class="card-body">
                                 <p class="text-muted mb-4">
-                                    Securely connect your bank account to proceed. Your data is encrypted and secure.
+                                    Connect a bank account to continue. The connection is handled by Mono; your
+                                    credentials are never seen or stored by {{ site_name }}.
                                 </p>
                                 <button id="launch-mono" class="btn btn-primary">
-                                    <i class="fas fa-link me-2"></i>Link Bank Account
+                                    <i class="fas fa-link me-2"></i>Link bank account
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </main>
         </div>
     </div>
 </div>
@@ -40,42 +41,36 @@
 {% block script %}
 <script src="https://connect.withmono.com/connect.js"></script>
 <script>
-    document.getElementById('launch-mono').addEventListener('click', function() {
+    document.getElementById('launch-mono').addEventListener('click', function () {
         const config = {
             key: "{{ mono_public_key }}",
             scope: "auth",
-            data: {
-                reference: "{{ reference }}"
-            },
-            onSuccess: function(response) {
+            data: { reference: "{{ reference }}" },
+            onSuccess: function (response) {
                 fetch('{% url "mono:connect_callback" %}', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': '{{ csrf_token }}'
                     },
-                    body: JSON.stringify({
-                        code: response.code
-                    })
+                    body: JSON.stringify({ code: response.code })
                 })
-                .then(response => response.json())
+                .then(r => r.json())
                 .then(data => {
                     if (data.success) {
                         window.location.href = data.redirect_url;
                     } else {
-                        alert('Failed to link account: ' + data.error);
+                        console.error('Link failed:', data.error);
+                        window.alert('Could not link the account: ' + data.error);
                     }
                 })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('An error occurred while linking your account');
+                .catch(err => {
+                    console.error('Error:', err);
+                    window.alert('Something went wrong while linking the account.');
                 });
             },
-            onClose: function() {
-                console.log('Widget closed');
-            }
+            onClose: function () { console.log('Mono widget closed'); }
         };
-
         const connect = new Connect(config);
         connect.setup();
         connect.open();

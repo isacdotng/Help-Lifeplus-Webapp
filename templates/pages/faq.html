@@ -1,168 +1,81 @@
 {% extends '../base.html' %}
 {% load static %}
 
-{% block title %}FAQ{% endblock title %}
+{% block title %}FAQs — {{ site_name }}{% endblock title %}
 
- <!-- LOAD HEADER HERE -->
+{% block header %}{% include '../includes/header.html' %}{% endblock header %}
 
- {% block header %}
-
- {% include '../includes/header.html' %}
-
- {% endblock header %}
- 
 {% block content %}
+<main class="mkt">
 
-
- <main>
-    
-    <section class="section-header bg-primary pb-7 pb-lg-10 text-white">
+    <section class="mkt-hero">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col-12 col-md-10 text-center">
-                    <h1 class="mb-3">Advice and answers from our team</h1>
-                    <p class="lead px-lg-5 mb-5">Get account assistance, technical support, or help with any other issues.</p>
-                </div>
-            </div>
-        </div>
-        <div class="pattern bottom"></div>
-    </section>
-    <section class="section section-md bg-white">
-        <div class="container">
-            <div class="row">
-                <div class="col text-center"><h2 class="h4 mb-4">Frequently Asked Questions</h2></div>
-            </div>
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">What is veterinary telemedicine?</h5>
-                            <p class="text-gray mb-4">
-                                Veterinary telemedicine is the use of technology to provide veterinary care remotely. It allows pet and livestock owners to access expert care for their furry companions from the
-                                comfort of their own home.</p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">What services does {{ site_name }} offer?</h5>
-                            <p class="text-gray mb-4">
-                                {{ site_name }} offers a range of services, including 24/7 chat and video call consultations, home consultations, a diagnostic lab directory, and a vaccination tracker. We also have a blog
-                                where we provide educational articles.</p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">Who are the veterinarians that provide the consultations?</h5>
-                            <p class="text-gray mb-4">
-                                Our team of veterinarians are experienced and qualified to provide expert advice and
-                                guidance for your pet's or livestock's health concerns. They are available for you 24/7.
-                            </p>
-                            
-                        </div>
-                    </a>
-                </div>
-            </div>
-            
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">Can I get a prescription for medication through {{ site_name }}?</h5>
-                            <p class="text-gray mb-4">
-                                Yes, our veterinarians can provide prescriptions for medication through a telemedicine consultation. However, it's important to note that some medications may require an inperson examination before a prescription can be written.</p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">What if I need to see a veterinarian in person?</h5>
-                            <p class="text-gray mb-4">
-                                If our veterinarians determine that an in-person examination is necessary, they will refer you to opt for our home consultation services to provide you with the best possible care for your furry companions or visit a local veterinarian or veterinary clinic service.
-                                </p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">How much does it cost to use {{ site_name }}’s services?and how can i pay</h5>
-                            <p class="text-gray mb-4">The cost of our services varies depending on the service you choose. You can find more information about pricing on our website. We accept various payments methods, including credit card, Paystack, and bank transfer.
-                            </p>
-                            
-                        </div>
-                    </a>
-                </div>
-
-            </div>
-            <div class="row">
-                <div class="col"><h2 class="h4 mt-5 mb-4">Additional Questions</h2></div>
-            </div>
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">How do I schedule a consultation?</h5>
-                            <p class="text-gray mb-4">
-                                You can schedule a consultation by visiting our website and booking a chat or video call appointment online.</p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">Can I use {{ site_name }} for both my pets and livestock?
-                                </h5>
-                            <p class="text-gray mb-4">Yes, {{ site_name }}’s services are available for both pets and livestock.We also offer free vaccination tracking</p>
-                            
-                        </div>
-                    </a>
-                </div>
-                <div class="col-12 col-lg-4 mb-3">
-                    <a href="./support-topic.html" class="card border-light animate-up-3 shadow-soft p-0 p-lg-4">
-                        <div class="card-body">
-                            <h5 class="mb-4">Is {{ site_name }} available in my area?
-                                </h5>
-                            <p class="text-gray mb-4">{{ site_name }}’s services are available worldwide, as long as you have a stable internet connection.</p>
-                            
-                        </div>
-                    </a>
+                <div class="col-12 col-lg-9">
+                    {% include '../includes/alerts.html' %}
+                    <p class="mkt-eyebrow">Help centre</p>
+                    <h1>Frequently Asked Questions</h1>
+                    <p class="mkt-lead">Answers about membership, contributions, ledgers and member products.</p>
                 </div>
             </div>
         </div>
     </section>
-    <section class="section section-lg bg-soft pb-5">
+
+    <section class="mkt-section mkt-section--surface">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col">
-                    <div class="text-center">
-                        <h3 class="mb-4">
-                            Can't find what you are looking for?<br class="d-sm-none"/>
-                            Let us know!
-                        </h3>
-                        <a class="text-primary font-weight-normal h4" href="{% url 'contact' %}">
-                            Drop us a line <span class="icon icon-sm icon-primary ml-1"><i class="fas fa-arrow-right"></i></span>
-                        </a>
+                <div class="col-12 col-lg-9 mkt-faq">
+                    <div class="accordion" id="faqList">
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f1">What is {{ site_name }}?</button></h2>
+                            <div id="f1" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">{{ site_name }} is a cooperative and community empowerment platform built around structured contribution programmes, member participation and access to selected products and opportunities.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f2">How do I become a member?</button></h2>
+                            <div id="f2" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">You can create an account through the platform and complete the required membership onboarding process.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f3">What is a ledger?</button></h2>
+                            <div id="f3" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">A ledger is a digital representation of a member's participation in an applicable cooperative contribution programme.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f4">How does the contribution programme work?</button></h2>
+                            <div id="f4" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Members participate according to predefined programme rules, contribution requirements and stages. The platform records and manages the participation digitally.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f5">Are programme benefits guaranteed?</button></h2>
+                            <div id="f5" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">No. Participation and any applicable benefits are subject to the specific programme's rules, availability, eligibility requirements and actual contribution activity.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f6">Can I participate in more than one programme?</button></h2>
+                            <div id="f6" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">This depends on the programme rules and membership eligibility.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f7">Can I buy products through {{ site_name }}?</button></h2>
+                            <div id="f7" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Yes, where products are available through the member product programme.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f8">Are all products discounted?</button></h2>
+                            <div id="f8" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Discounts apply only to eligible products and participating offers.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f9">How do I track my contributions?</button></h2>
+                            <div id="f9" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Your contribution and participation history can be accessed through your member dashboard.</div></div>
+                        </div>
+                        <div class="accordion-item">
+                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f10">How do I get support?</button></h2>
+                            <div id="f10" class="accordion-collapse collapse" data-bs-parent="#faqList"><div class="accordion-body">Members can contact {{ site_name }} through the support channels provided on the platform.</div></div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-4">
+                        <a href="{% url 'contact' %}" class="btn btn-outline-primary btn-sm">Still have a question? Contact us</a>
                     </div>
                 </div>
             </div>
         </div>
     </section>
-   
-</main>
 
+</main>
 {% endblock content %}
 
-{%block footer%}
-
-{% include '../includes/footer.html' %}
-{% endblock footer%}
+{% block footer %}{% include '../includes/footer.html' %}{% endblock footer %}

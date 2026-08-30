@@ -11,190 +11,118 @@
             {% include '../includes/alerts.html' %}
             {% include '../includes/admin_nav.html' %}
 
-            <main class="content px-3 py-4">
-                <!-- Header Section -->
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center mb-4">
-                    <div>
-                        <nav aria-label="breadcrumb">
-                            <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent mb-2">
-                                <li class="breadcrumb-item">
-                                    <a href="#"><span class="fas fa-home"></span></a>
-                                </li>
-                                <li class="breadcrumb-item"><a href="#">{{ site_name }}</a></li>
-                                <li class="breadcrumb-item active" aria-current="page">Admin Dashboard</li>
-                            </ol>
-                        </nav>
-                        <h2 class="h4 mb-0">Admin Dashboard</h2>
-                    </div>
+            <main class="content">
+                <div class="page-head">
+                    <h1 class="page-head__title">Admin Dashboard</h1>
+                    <p class="page-head__sub">What needs your attention today</p>
                 </div>
-                 <!-- Financial Statistics Section -->
-                 <div class="financial-stats-section py-4 px-3 mb-4">
-                    <div class="d-flex align-items-center mb-4">
-                        <div class="icon-shape icon-sm bg-white text-primary rounded-circle me-3">
-                            <i class="fas fa-chart-line"></i>
-                        </div>
-                        <h4 class="mb-0 text-white">Financial Overview</h4>
+
+                <!-- Financial overview -->
+                <div class="overview">
+                    <div class="overview__head">
+                        <span class="dot"><i class="fas fa-chart-line"></i></span>
+                        <h4>Financial overview</h4>
                     </div>
-
-                    <div class="row g-4">
-                        <div class="col-12 col-sm-6 col-xl-4">
-                            <div class="card bg-white bg-opacity-10 border-0 h-100">
-                                <div class="card-body d-flex align-items-center p-4">
-                                    <div class="icon-shape icon-lg bg-success text-white rounded-circle me-4">
-                                        <i class="fas fa-piggy-bank"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block h6 mb-2 text-white text-opacity-75">Total Savings</span>
-                                        <h3 class="mb-0 fw-extrabold text-white">₦{{ total_savings|floatformat:0|intcomma }}</h3>
-                                    </div>
-                                </div>
-                            </div>
+                    <div class="grid-stats">
+                        <div class="stat stat--pos stat--feature">
+                            <p class="stat__label">Total Savings</p>
+                            <p class="stat__value"><span class="naira">₦</span>{{ total_savings|floatformat:0|intcomma }}</p>
+                            <div class="stat__icon"><i class="fas fa-piggy-bank"></i></div>
                         </div>
-
-                        <div class="col-12 col-sm-6 col-xl-4">
-                            <div class="card bg-white bg-opacity-10 border-0 h-100">
-                                <div class="card-body d-flex align-items-center p-4">
-                                    <div class="icon-shape icon-lg bg-primary text-white rounded-circle me-4">
-                                        <i class="fas fa-money-bill-wave"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block h6 mb-2 text-white text-opacity-75">Total Loans</span>
-                                        <h3 class="mb-0 fw-extrabold text-white">₦{{ total_loans|floatformat:0|intcomma }}</h3>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="stat stat--info">
+                            <p class="stat__label">Total Loans</p>
+                            <p class="stat__value"><span class="naira">₦</span>{{ total_loans|floatformat:0|intcomma }}</p>
+                            <div class="stat__icon"><i class="fas fa-money-bill-wave"></i></div>
                         </div>
-
-                        <div class="col-12 col-sm-6 col-xl-4">
-                            <div class="card bg-white bg-opacity-10 border-0 h-100">
-                                <div class="card-body d-flex align-items-center p-4">
-                                    <div class="icon-shape icon-lg bg-warning text-white rounded-circle me-4">
-                                        <i class="fas fa-balance-scale"></i>
-                                    </div>
-                                    <div>
-                                        <span class="d-block h6 mb-2 text-white text-opacity-75">Outstanding Loans</span>
-                                        <h3 class="mb-0 fw-extrabold text-white">₦{{ loan_balance|floatformat:0|intcomma }}</h3>
-                                    </div>
-                                </div>
-                            </div>
+                        <div class="stat stat--warn">
+                            <p class="stat__label">Outstanding Loans</p>
+                            <p class="stat__value"><span class="naira">₦</span>{{ loan_balance|floatformat:0|intcomma }}</p>
+                            <div class="stat__icon"><i class="fas fa-balance-scale"></i></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Member Statistics Cards -->
-                <div class="row g-4 mb-4">
-                    <div class="col-12 col-sm-6 col-xl-4">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body d-flex align-items-center p-4">
-                                <div class="icon-shape icon-lg bg-primary-soft text-primary rounded-circle me-4">
-                                    <i class="fas fa-users"></i>
-                                </div>
-                                <div>
-                                    <span class="d-block h6 mb-2 text-muted">Total Members</span>
-                                    <h3 class="mb-0 fw-extrabold">{{ total_members }}</h3>
-                                </div>
-                            </div>
+                <!-- Membership -->
+                <div class="grid-stats mb-section">
+                    <div class="card">
+                        <div class="stat stat--info">
+                            <p class="stat__label">Total Members</p>
+                            <p class="stat__value">{{ total_members|intcomma }}</p>
+                            <div class="stat__icon"><i class="fas fa-users"></i></div>
                         </div>
                     </div>
-
-                    <div class="col-12 col-sm-6 col-xl-4">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body d-flex align-items-center p-4">
-                                <div class="icon-shape icon-lg bg-success-soft text-success rounded-circle me-4">
-                                    <i class="fas fa-user-check"></i>
-                                </div>
-                                <div>
-                                    <span class="d-block h6 mb-2 text-muted">Active Members</span>
-                                    <h3 class="mb-0 fw-extrabold">{{ active_members }}</h3>
-                                </div>
-                            </div>
+                    <div class="card">
+                        <div class="stat stat--pos">
+                            <p class="stat__label">Active Members</p>
+                            <p class="stat__value">{{ active_members|intcomma }}</p>
+                            <div class="stat__icon"><i class="fas fa-user-check"></i></div>
                         </div>
                     </div>
-
-                    <div class="col-12 col-sm-6 col-xl-4">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body d-flex align-items-center p-4">
-                                <div class="icon-shape icon-lg bg-warning-soft text-warning rounded-circle me-4">
-                                    <i class="fas fa-user-clock"></i>
-                                </div>
-                                <div>
-                                    <span class="d-block h6 mb-2 text-muted">Pending Applications</span>
-                                    <h3 class="mb-0 fw-extrabold">{{ pending_applications }}</h3>
-                                </div>
+                    <div class="card">
+                        <div class="stat stat--warn">
+                            <p class="stat__label">Pending Applications</p>
+                            <p class="stat__value">{{ pending_applications|intcomma }}</p>
+                            <div class="stat__meta">
+                                {% if pending_applications %}<a href="{% url 'members:admin_application_list' %}" class="chip chip--warn">Review<i class="fas fa-arrow-right"></i></a>{% else %}<span class="chip">All clear</span>{% endif %}
                             </div>
+                            <div class="stat__icon"><i class="fas fa-user-clock"></i></div>
                         </div>
                     </div>
                 </div>
 
-
-                <!-- Pending Actions Cards -->
-                <div class="row g-4 mb-4">
+                <!-- Queues -->
+                <div class="row g-4 mb-section">
                     <div class="col-12 col-sm-6">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body d-flex align-items-center p-4">
-                                <div class="icon-shape icon-lg bg-info-soft text-info rounded-circle me-4">
-                                    <i class="fas fa-hand-holding-usd"></i>
+                        <div class="card">
+                            <div class="stat stat--info">
+                                <p class="stat__label">Pending Withdrawals</p>
+                                <p class="stat__value">{{ pending_withdrawals|intcomma }}</p>
+                                <div class="stat__meta">
+                                    {% if pending_withdrawals %}<a href="{% url 'savings:admin_transaction_list' %}" class="chip chip--info">Open queue<i class="fas fa-arrow-right"></i></a>{% else %}<span class="chip">Nothing waiting</span>{% endif %}
                                 </div>
-                                <div>
-                                    <span class="d-block h6 mb-2 text-muted">Pending Withdrawals</span>
-                                    <h3 class="mb-0 fw-extrabold">{{ pending_withdrawals }}</h3>
-                                </div>
+                                <div class="stat__icon"><i class="fas fa-hand-holding-usd"></i></div>
                             </div>
                         </div>
                     </div>
-
                     <div class="col-12 col-sm-6">
-                        <div class="card border-0 shadow-sm h-100">
-                            <div class="card-body d-flex align-items-center p-4">
-                                <div class="icon-shape icon-lg bg-danger-soft text-danger rounded-circle me-4">
-                                    <i class="fas fa-file-invoice-dollar"></i>
+                        <div class="card">
+                            <div class="stat stat--neg">
+                                <p class="stat__label">Pending Loans</p>
+                                <p class="stat__value">{{ pending_loans|intcomma }}</p>
+                                <div class="stat__meta">
+                                    {% if pending_loans %}<a href="{% url 'loans:admin_loan_application_list' %}" class="chip chip--neg">Open queue<i class="fas fa-arrow-right"></i></a>{% else %}<span class="chip">Nothing waiting</span>{% endif %}
                                 </div>
-                                <div>
-                                    <span class="d-block h6 mb-2 text-muted">Pending Loans</span>
-                                    <h3 class="mb-0 fw-extrabold">{{ pending_loans }}</h3>
-                                </div>
+                                <div class="stat__icon"><i class="fas fa-file-invoice-dollar"></i></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Charts Row -->
-                <div class="row g-4">
-                    <!-- Bar Chart -->
+                <!-- Charts -->
+                <div class="row g-4 mb-section align-items-start">
                     <div class="col-12 col-lg-8">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white py-3">
-                                <h5 class="mb-0">Monthly Financial Overview</h5>
-                            </div>
-                            <div class="card-body p-4">
-                                <canvas id="monthlyOverviewChart"></canvas>
+                        <div class="card chart-card">
+                            <div class="card-header"><h5>Monthly financial overview</h5></div>
+                            <div class="card-body">
+                                <div class="chart-wrap"><canvas id="monthlyOverviewChart"></canvas></div>
                             </div>
                         </div>
                     </div>
-
-                    <!-- Charts Column -->
                     <div class="col-12 col-lg-4">
                         <div class="row g-4">
-                            <!-- Pie Chart -->
                             <div class="col-12">
-                                <div class="card border-0 shadow-sm">
-                                    <div class="card-header bg-white py-3">
-                                        <h5 class="mb-0">Savings Distribution</h5>
-                                    </div>
-                                    <div class="card-body p-4">
-                                        <canvas id="savingsDistributionChart"></canvas>
+                                <div class="card chart-card">
+                                    <div class="card-header"><h5>Savings distribution</h5></div>
+                                    <div class="card-body">
+                                        <div class="chart-wrap chart-wrap--sm"><canvas id="savingsDistributionChart"></canvas></div>
                                     </div>
                                 </div>
                             </div>
-
-                            <!-- Donut Chart -->
                             <div class="col-12">
-                                <div class="card border-0 shadow-sm">
-                                    <div class="card-header bg-white py-3">
-                                        <h5 class="mb-0">Loan Repayment Progress</h5>
-                                    </div>
-                                    <div class="card-body p-4">
-                                        <canvas id="loanProgressChart"></canvas>
+                                <div class="card chart-card">
+                                    <div class="card-header"><h5>Loan repayment progress</h5></div>
+                                    <div class="card-body">
+                                        <div class="chart-wrap chart-wrap--sm"><canvas id="loanProgressChart"></canvas></div>
                                     </div>
                                 </div>
                             </div>
@@ -202,159 +130,47 @@
                     </div>
                 </div>
 
-                <!-- Recent Activity -->
-                <div class="row g-4 mt-1">
-                    <div class="col-12">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                                <h5 class="mb-0">Recent Activity</h5>
-                                <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-sm btn-light">View All</a>
-                            </div>
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover mb-0 nowrap-table">
-                                        <thead class="bg-light">
-                                            <tr>
-                                                <th class="border-0 text-muted px-4">When</th>
-                                                <th class="border-0 text-muted">Admin</th>
-                                                <th class="border-0 text-muted">Action</th>
-                                                <th class="border-0 text-muted">Details</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for entry in recent_activity %}
-                                            <tr>
-                                                <td class="px-4">{{ entry.timestamp|date:"M d, Y H:i" }}</td>
-                                                <td>{{ entry.actor.get_full_name|default:"Unknown" }}</td>
-                                                <td>{{ entry.get_action_display }}</td>
-                                                <td class="text-muted">{{ entry.target_repr }}</td>
-                                            </tr>
-                                            {% empty %}
-                                            <tr>
-                                                <td colspan="4" class="text-center py-4 text-muted">No activity recorded yet</td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
+                <!-- Recent activity -->
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Recent activity</h5>
+                        <a href="{% url 'audit:admin_audit_log_list' %}" class="btn btn-sm btn-light">View all</a>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover nowrap-table">
+                                <thead>
+                                    <tr>
+                                        <th class="px-4">When</th>
+                                        <th>Admin</th>
+                                        <th>Action</th>
+                                        <th>Details</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for entry in recent_activity %}
+                                    <tr>
+                                        <td class="px-4">{{ entry.timestamp|date:"M d, Y H:i" }}</td>
+                                        <td>{{ entry.actor.get_full_name|default:"Unknown" }}</td>
+                                        <td>{{ entry.get_action_display }}</td>
+                                        <td class="text-muted">{{ entry.target_repr }}</td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted">No activity recorded yet</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
 
                 <style>
-                    .content {
-                        min-height: 100vh;
-                        background-color: #f8f9fa;
-                    }
-                    /* Without this, .table-responsive's horizontal scroll
-                       never engages -- cells wrap instead of overflowing,
-                       so on narrow screens the table just crams itself
-                       illegibly rather than scrolling. */
+                    /* Page-specific: keep table cells from wrapping so the
+                       responsive wrapper actually scrolls on narrow screens. */
                     .nowrap-table th,
-                    .nowrap-table td {
-                        white-space: nowrap;
-                    }
-                    .financial-stats-section {
-                        background: linear-gradient(45deg, var(--brand-primary), var(--brand-primary-dark));
-                        border-radius: 1rem;
-                        margin-left: -1rem;
-                        margin-right: -1rem;
-                    }
-                    .financial-stats-section .card {
-                        position: relative;
-                        overflow: hidden;
-                        transition: all 0.3s ease;
-                    }
-                    .financial-stats-section .card::before {
-                        content: '';
-                        position: absolute;
-                        top: 0;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        border-radius: 0.75rem;
-                        background: rgba(255, 255, 255, 0.1);
-                        transition: all 0.3s ease;
-                        opacity: 0;
-                    }
-                    .financial-stats-section .card:hover {
-                        transform: translateY(-5px) scale(1.02);
-                        box-shadow: 0 0 30px rgba(255, 255, 255, 0.2);
-                    }
-                    .financial-stats-section .card:hover::before {
-                        opacity: 1;
-                    }
-                    .financial-stats-section .card-body {
-                        position: relative;
-                        z-index: 1;
-                    }
-                    .icon-shape {
-                        width: 64px;
-                        height: 64px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                    }
-                    .icon-lg {
-                        width: 48px;
-                        height: 48px;
-                    }
-                    .icon-sm {
-                        width: 32px;
-                        height: 32px;
-                    }
-                    .bg-opacity-10 {
-                        --bs-bg-opacity: 0.1;
-                    }
-                    .bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
-                    .bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
-                    .bg-warning-soft { background-color: rgba(255, 193, 7, 0.1); }
-                    .bg-info-soft { background-color: rgba(13, 202, 240, 0.1); }
-                    .bg-danger-soft { background-color: rgba(220, 53, 69, 0.1); }
-                    .text-info { color: #0dcaf0 !important; }
-                    .text-danger { color: #dc3545 !important; }
-                    .fw-extrabold { font-weight: 800; }
-                    .card {
-                        transition: all 0.3s ease;
-                        border-radius: 0.75rem;
-                    }
-                    .card:hover {
-                        transform: translateY(-5px);
-                        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-                    }
-                    .financial-stats-section .card:hover {
-                        background-color: rgba(255, 255, 255, 0.15) !important;
-                    }
-                    .card-header {
-                        border-top-left-radius: 0.75rem !important;
-                        border-top-right-radius: 0.75rem !important;
-                    }
-                    @media (max-width: 768px) {
-                        .content {
-                            padding: 1rem !important;
-                        }
-                        .financial-stats-section {
-                            margin-left: -0.5rem;
-                            margin-right: -0.5rem;
-                            padding: 1.5rem !important;
-                        }
-                        .icon-shape {
-                            width: 48px;
-                            height: 48px;
-                        }
-                        .icon-lg {
-                            width: 36px;
-                            height: 36px;
-                        }
-                        .icon-sm {
-                            width: 28px;
-                            height: 28px;
-                        }
-                        h3 {
-                            font-size: 1.5rem;
-                        }
-                    }
+                    .nowrap-table td { white-space: nowrap; }
                 </style>
             </main>
         </div>
@@ -363,124 +179,78 @@
 {% endblock content %}
 
 {% block script %}
-{{ block.super }}
 <script>
-// Get the data from Django context
+const dv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cPos = dv('--d-pos') || '#2f7a55';
+const cInfo = dv('--d-info') || '#3a5c8a';
+const cWarn = dv('--d-warn') || '#93671d';
+const cNeg = dv('--d-neg') || '#a23b3b';
+const cGrid = 'rgba(28,28,25,0.06)';
+
+function tint(hex, a) {
+    const h = hex.replace('#',''); const n = parseInt(h.length === 3 ? h.split('').map(c=>c+c).join('') : h, 16);
+    return `rgba(${(n>>16)&255}, ${(n>>8)&255}, ${n&255}, ${a})`;
+}
+
+Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+Chart.defaults.color = '#6d6d64';
+
+function mountChart(canvasId, values, config, emptyMsg) {
+    const el = document.getElementById(canvasId);
+    if (!el) return;
+    const total = (values || []).reduce((sum, v) => sum + (Number(v) || 0), 0);
+    if (!total) {
+        const wrap = el.closest('.chart-wrap') || el.parentElement;
+        wrap.style.height = 'auto';
+        wrap.innerHTML = '<div class="chart-empty">' + (emptyMsg || 'No data yet') + '</div>';
+        return;
+    }
+    new Chart(el.getContext('2d'), config);
+}
+
 const monthlyLabels = {{ monthly_labels|safe }};
 const monthlySavings = {{ monthly_savings|safe }};
 const monthlyLoans = {{ monthly_loans|safe }};
+const savingsAmounts = {{ savings_amounts|safe }};
+const loanSplit = [{{ loan_paid }}, {{ loan_remaining }}];
 
-// Monthly Overview Bar Chart
-const monthlyOverviewCtx = document.getElementById('monthlyOverviewChart').getContext('2d');
-const monthlyOverviewChart = new Chart(monthlyOverviewCtx, {
+const doughnutOpts = {
+    responsive: true, maintainAspectRatio: true, aspectRatio: 1, cutout: '64%',
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 } } }
+};
+
+mountChart('monthlyOverviewChart', [].concat(monthlySavings, monthlyLoans), {
     type: 'bar',
     data: {
         labels: monthlyLabels,
-        datasets: [{
-            label: 'Savings',
-            data: monthlySavings,
-            backgroundColor: 'rgba(25, 135, 84, 0.2)',
-            borderColor: 'rgba(25, 135, 84, 1)',
-            borderWidth: 1
-        },
-        {
-            label: 'Loans',
-            data: monthlyLoans,
-            backgroundColor: 'rgba(13, 110, 253, 0.2)',
-            borderColor: 'rgba(13, 110, 253, 1)',
-            borderWidth: 1
-        }]
+        datasets: [
+            { label: 'Savings', data: monthlySavings, backgroundColor: tint(cPos, 0.85), borderRadius: 6, borderSkipped: false, maxBarThickness: 26 },
+            { label: 'Loans', data: monthlyLoans, backgroundColor: tint(cInfo, 0.85), borderRadius: 6, borderSkipped: false, maxBarThickness: 26 }
+        ]
     },
     options: {
-        responsive: true,
+        responsive: true, maintainAspectRatio: false,
         scales: {
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    callback: function(value) {
-                        return '₦' + value.toLocaleString();
-                    }
-                }
-            }
+            x: { grid: { display: false }, border: { display: false } },
+            y: { beginAtZero: true, grid: { color: cGrid }, border: { display: false },
+                 ticks: { callback: v => '₦ ' + v.toLocaleString() } }
         },
-        plugins: {
-            legend: {
-                position: 'top',
-            },
-            title: {
-                display: true,
-                text: 'Monthly Savings & Loans Overview'
-            }
-        }
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 16 } } }
     }
-});
+}, 'No savings or loan activity yet');
 
-// Savings Distribution Pie Chart
-const savingsDistributionCtx = document.getElementById('savingsDistributionChart').getContext('2d');
-const savingsDistributionChart = new Chart(savingsDistributionCtx, {
-    type: 'pie',
-    data: {
-        labels: {{ savings_types|safe }},
-        datasets: [{
-            data: {{ savings_amounts|safe }},
-            backgroundColor: [
-                'rgba(25, 135, 84, 0.2)',
-                'rgba(13, 110, 253, 0.2)',
-                'rgba(255, 193, 7, 0.2)',
-            ],
-            borderColor: [
-                'rgba(25, 135, 84, 1)',
-                'rgba(13, 110, 253, 1)',
-                'rgba(255, 193, 7, 1)',
-            ],
-            borderWidth: 1
-        }]
-    },
-    options: {
-        responsive: true,
-        plugins: {
-            legend: {
-                position: 'bottom',
-            },
-            title: {
-                display: true,
-                text: 'Savings by Type'
-            }
-        }
-    }
-});
-
-// Loan Progress Donut Chart
-const loanProgressCtx = document.getElementById('loanProgressChart').getContext('2d');
-const loanProgressChart = new Chart(loanProgressCtx, {
+mountChart('savingsDistributionChart', savingsAmounts, {
     type: 'doughnut',
-    data: {
-        labels: ['Paid', 'Remaining'],
-        datasets: [{
-            data: [{{ loan_paid }}, {{ loan_remaining }}],
-            backgroundColor: [
-                'rgba(25, 135, 84, 0.2)',
-                'rgba(220, 53, 69, 0.2)'
-            ],
-            borderColor: [
-                'rgba(25, 135, 84, 1)',
-                'rgba(220, 53, 69, 1)'
-            ],
-            borderWidth: 1
-        }]
-    },
-    options: {
-        responsive: true,
-        plugins: {
-            legend: {
-                position: 'bottom',
-            },
-            title: {
-                display: true,
-                text: 'Loan Repayment Progress'
-            }
-        }
-    }
-});
+    data: { labels: {{ savings_types|safe }},
+        datasets: [{ data: savingsAmounts, borderWidth: 0, backgroundColor: [tint(cPos,0.9), tint(cInfo,0.9), tint(cWarn,0.9)] }] },
+    options: doughnutOpts
+}, 'No savings plans yet');
+
+mountChart('loanProgressChart', loanSplit, {
+    type: 'doughnut',
+    data: { labels: ['Paid', 'Remaining'],
+        datasets: [{ data: loanSplit, borderWidth: 0, backgroundColor: [tint(cPos, 0.9), tint(cNeg, 0.22)] }] },
+    options: doughnutOpts
+}, 'No loan repayments yet');
 </script>
 {% endblock script %}

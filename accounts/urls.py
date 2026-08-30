@@ -4,7 +4,8 @@ from . import views
 
 
 urlpatterns = [
-    path('', views.UserLoginView, name='login'),
+    path('', views.home, name='home'),
+    path('login/', views.UserLoginView, name='login'),
     path('admin-login/', views.AdminLoginView, name='admin_login'),
     path('registerAdmin/', views.registerAdmin, name='registerAdmin'),
     path('registerMember/', views.registerMember, name='registerMember'),
@@ -18,7 +19,7 @@ urlpatterns = [
     path('reset_password/', views.reset_password, name='reset_password'),
     path('admin-profile/', views.admin_profile, name='admin_profile'),
     path('member-profile/', views.member_profile, name='member_profile'),
-    path('home/', views.home, name='home'),
+    path('home/', views.home),  # legacy alias; canonical is '/'
     path('about/', views.about, name='about'),
     path('faq/', views.faq, name='faq'),
     path('contact/', views.contact, name='contact'),
