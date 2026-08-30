@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Django web app for **Help-LifePLUS** (formerly branded "Prudent Women Cooperative" / "MMS Wof Hof") — a member-based thrift/cooperative society. It manages membership applications, member savings plans, loans (application → disbursement → repayment), Paystack payments, and Mono bank-statement integration used for loan-eligibility checks.
+A Django web app for **Help-LifePLUS** (formerly branded "Prudent Women Cooperative" / "MMS Wof Hof") — a member-based thrift/cooperative society. It manages membership applications, member savings plans, loans (application → disbursement → repayment), Paystack payments, and Mono bank-statement integration used to reconcile pending member transactions against the co-op's own bank accounts.
 
 ## Commands
 
@@ -48,7 +48,7 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 - `members` — `MembershipApplication` → `Member` lifecycle, Paystack registration-fee payment, admin review of applications/members.
 - `savings` — `SavingsPlan` (Ordinary/Special) and `SavingsTransaction` (deposit/withdrawal) against a fixed `PaymentAccount` per plan type.
 - `loans` — `LoanPlan`/`LoanTenure` → `LoanApplication` (with `Guarantor`s) → `Loan` → `LoanTransaction` (disbursement/repayment) lifecycle.
-- `mono` — Mono Open Banking integration (`MonoAccount`, `BankStatement`) used to pull and analyze a member's bank statement for loan-eligibility assessment (see `loans/utils.py:check_loan_eligibility` and `mono/utils.py`).
+- `mono` — Mono Open Banking, **reconciliation only**: an admin links the co-op's receiving accounts (`LinkedBankAccount`) and the app checks pending `SavingsTransaction` / `LoanTransaction` records against a cached statement (`BankStatementSnapshot`) via `mono/matching.py::find_matches`. Advisory; behind `MONO_RECONCILIATION_ENABLED` (default `False`). `mono/services.py` has `refresh_snapshot` (pull + cache) and `run_bank_check` (resolve flow → match → record `TransactionBankCheck`); `mono_purge_snapshots` is the weekly retention sweep. Not used for loan eligibility (`loans/utils.py::check_loan_eligibility` is savings-only).
 - `herald` — third-party app used for notifications, wired at `/herald/`.
 - `reminders` — `LoanRepaymentReminder`/`SavingsMaturityReminder` (herald `EmailNotification` subclasses) and the `send_due_reminders` management command that emails members `REMINDER_LEAD_DAYS` (default 7) before a loan repayment or savings-plan maturity date. Requires `django.contrib.sites` (`SITE_ID` / `SITE_DOMAIN`), which the reminders work added to `INSTALLED_APPS`. Has one model, `ReminderDelivery` — a row per reminder sent, keyed unique on `(notification_class, object_id, target_date)`; the command does `get_or_create` per object so a member with two loans due (or an Ordinary + Special plan maturing) the same day gets a reminder for each, and overlapping cron runs can't double-send. A failed send deletes its marker so the next run retries.
 

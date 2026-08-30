@@ -61,6 +61,39 @@ services:
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
+  - type: cron
+    name: mono-purge-snapshots
+    env: python
+    schedule: "0 3 * * 1"
+    # Weekly retention sweep for cached Mono bank statements: clears the raw
+    # response blob and drops non-latest snapshots older than
+    # MONO_RAW_RETENTION_DAYS. Deps-only build for the same reason as
+    # send-due-reminders -- the web service owns migrations.
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py mono_purge_snapshots
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      # Must point at the SAME database as the web service (see the
+      # send-due-reminders note above).
+      - key: DATABASE_URL
+        sync: false
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: false
+      - key: MONO_PUBLIC_KEY
+        sync: false
+      - key: MONO_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_PUBLIC_KEY
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
 # databases:
 #   - name: prudentcorp_db
 #     databaseName: prudentcorp

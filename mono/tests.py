@@ -444,3 +444,21 @@ class TemplateTests(TestCase):
         src = self._read("loans/admin/loan_application_detail.html")
         self.assertNotIn("monoaccount", src)
         self.assertNotIn("mono_account", src)
+
+
+class PurgeCommandTests(TestCase):
+    def test_purges_old_raw_and_extra_snapshots(self):
+        from django.core.management import call_command
+        acc = LinkedBankAccount.objects.create(label="L", purpose="savings_deposit",
+              mono_account_id="m", institution_name="x", account_name="y",
+              account_number_masked="z")
+        old = BankStatementSnapshot.objects.create(linked_account=acc, transactions=[],
+              raw={"big": "blob"}, status="ready")
+        BankStatementSnapshot.objects.filter(pk=old.pk).update(
+            fetched_at=timezone.now() - timedelta(days=120))
+        newer = BankStatementSnapshot.objects.create(linked_account=acc, transactions=[],
+              raw={"x": 1}, status="ready")
+        call_command("mono_purge_snapshots")
+        self.assertFalse(BankStatementSnapshot.objects.filter(pk=old.pk).exists())
+        newer.refresh_from_db()
+        self.assertEqual(newer.raw, {"x": 1})   # latest, recent -> kept intact
