@@ -18,7 +18,7 @@ def allocate_contribution(source_ledger, *, amount=None, reference=None, idempot
         existing = Contribution.objects.filter(idempotency_key=idempotency_key).first()
         if existing:
             return existing
-    target = find_next_fifo_target(lock=True)
+    target = find_next_fifo_target(lock=True, exclude_ledger=source_ledger)
     if target is None:
         raise NoEligibleFIFOTarget("The FIFO queue has no eligible stage progress")
     target = StageProgress.objects.select_for_update().get(pk=target.pk)

@@ -1,5 +1,7 @@
 from apps.hlp_contributions.models import Contribution
-from apps.hlp_ledgers.models import Ledger
+from django.db.models import Prefetch
+
+from apps.hlp_ledgers.models import Ledger, StageProgress
 from apps.hlp_payouts.models import Payout
 
 
@@ -16,7 +18,14 @@ def _apply(queryset, params, fields):
 
 
 def ledger_report(params):
-    return _apply(Ledger.objects.select_related("member", "current_stage"), params, {"member": "member_id", "stage": "current_stage_id", "status": "status", "ledger": "ledger_number"})
+    queryset = Ledger.objects.select_related("member", "current_stage").prefetch_related(
+        Prefetch(
+            "stage_progress",
+            queryset=StageProgress.objects.select_related("stage"),
+            to_attr="report_stage_progress",
+        )
+    )
+    return _apply(queryset, params, {"member": "member_id", "stage": "current_stage_id", "status": "status", "ledger": "ledger_number"})
 
 
 def contribution_report(params):

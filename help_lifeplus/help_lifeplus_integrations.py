@@ -1,5 +1,6 @@
 import json
 
+from accounts.models import User
 from audit.services import log_action
 
 
@@ -19,5 +20,5 @@ def can_manage_help_lifeplus(*, user, action=None, obj=None):
     return bool(
         user
         and user.is_authenticated
-        and (user.is_staff or user.is_superuser or getattr(user, "role", None) == 2)
+        and (user.is_staff or user.is_superuser or getattr(user, "role", None) == User.ADMIN)
     )

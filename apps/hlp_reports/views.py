@@ -23,7 +23,10 @@ class CSVReportView(ManagementReportMixin, View):
         if self.report_type == "ledgers":
             writer.writerow(("Ledger Number", "Member", "Current Stage", "Current Progress", "Status", "Date Created"))
             for item in ledger_report(request.GET):
-                progress = item.stage_progress.filter(stage=item.current_stage).first()
+                progress = next(
+                    (record for record in item.report_stage_progress if record.stage_id == item.current_stage_id),
+                    None,
+                )
                 writer.writerow((item.ledger_number, item.member, item.current_stage, f"{progress.current_count}/{progress.required_count}" if progress else "", item.status, item.created_at))
         elif self.report_type == "contributions":
             writer.writerow(("Reference", "Source Ledger", "Beneficiary Ledger", "Stage", "Amount", "Status", "Date"))

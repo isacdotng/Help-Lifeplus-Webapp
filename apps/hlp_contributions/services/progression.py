@@ -38,16 +38,20 @@ def complete_stage(stage_progress, actor=None):
     progress.completed_at = timezone.now()
     progress.save(update_fields=("status", "completed_at"))
     from apps.hlp_payouts.services import create_stage_payout
-    create_stage_payout(progress.ledger, progress.stage, actor=actor)
-    audit_event(actor, "stage_completed", progress)
+    create_stage_payout(progress.ledger, progress.stage, actor=None)
+    audit_event(None, "stage_completed", progress)
     notify_member(progress.ledger.member, "stage_progress_completed", {"stage": progress.stage.name})
-    advance_ledger(progress.ledger, actor=actor)
+    advance_ledger(progress.ledger, actor=None)
     return True
 
 
 @transaction.atomic
 def advance_ledger(ledger, actor=None):
-    ledger = Ledger.objects.select_for_update().select_related("current_stage", "member").get(pk=ledger.pk)
+    ledger = (
+        Ledger.objects.select_for_update(of=("self",))
+        .select_related("current_stage", "member")
+        .get(pk=ledger.pk)
+    )
     current_progress = StageProgress.objects.filter(ledger=ledger, stage=ledger.current_stage).first()
     if not current_progress or current_progress.status != StageProgress.Status.COMPLETED:
         raise ValueError("Ledger cannot advance before its current stage is completed")

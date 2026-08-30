@@ -9,7 +9,11 @@ class PayoutAdmin(admin.ModelAdmin):
     list_filter = ("status", "stage")
     search_fields = ("reference", "ledger__ledger_number", "payment_reference")
     date_hierarchy = "created_at"
-    readonly_fields = ("reference", "ledger", "stage", "gross_amount", "programme_deduction", "net_amount", "approved_by", "approved_at", "paid_at", "payment_reference", "created_at")
+    readonly_fields = (
+        "reference", "ledger", "stage", "gross_amount", "programme_deduction",
+        "net_amount", "status", "approved_by", "approved_at", "paid_at",
+        "payment_reference", "created_at",
+    )
 
     def has_add_permission(self, request):
         return False

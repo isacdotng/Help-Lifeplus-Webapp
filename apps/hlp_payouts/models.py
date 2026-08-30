@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import F, Q
 
 from apps.hlp_ledgers.models import Ledger, Stage
 
@@ -27,7 +28,20 @@ class Payout(models.Model):
     class Meta:
         db_table = "hlp_payout"
         ordering = ("-created_at",)
-        constraints = [models.UniqueConstraint(fields=("ledger", "stage"), name="hlp_unique_stage_payout")]
+        constraints = [
+            models.UniqueConstraint(fields=("ledger", "stage"), name="hlp_unique_stage_payout"),
+            models.CheckConstraint(condition=Q(gross_amount__gte=0), name="hlp_payout_gross_nonnegative"),
+            models.CheckConstraint(condition=Q(programme_deduction__gte=0), name="hlp_payout_deduction_nonnegative"),
+            models.CheckConstraint(condition=Q(net_amount__gte=0), name="hlp_payout_net_nonnegative"),
+            models.CheckConstraint(
+                condition=Q(gross_amount__gte=F("programme_deduction")),
+                name="hlp_payout_gross_covers_deduction",
+            ),
+            models.CheckConstraint(
+                condition=Q(net_amount=F("gross_amount") - F("programme_deduction")),
+                name="hlp_payout_net_matches_amounts",
+            ),
+        ]
 
     def __str__(self):
         return self.reference

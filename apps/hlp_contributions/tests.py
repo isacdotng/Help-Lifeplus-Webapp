@@ -1,15 +1,18 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.contrib import admin
 from django.core.management import call_command
-from django.db import close_old_connections, connection
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
-from apps.hlp_core.exceptions import MemberIneligible
+from apps.hlp_core.exceptions import MemberIneligible, NoEligibleFIFOTarget
+from apps.hlp_ledgers.admin import LedgerAdmin
 from apps.hlp_ledgers.models import Ledger, Stage, StageProgress
 from apps.hlp_ledgers.services import create_ledger
 from apps.hlp_payouts.models import Payout
+from apps.hlp_payouts.admin import PayoutAdmin
 from apps.hlp_payouts.services import approve_payout, mark_payout_paid, reject_payout
 from audit.models import AuditLog
 from members.models import Member
@@ -77,6 +80,16 @@ class HELPDomainTests(TestCase):
         target.refresh_from_db()
         self.assertEqual(target.current_count, 1)
 
+    def test_source_ledger_cannot_fund_itself_and_does_not_block_fifo(self):
+        source = create_ledger(self.make_member("self-source"))
+        with self.assertRaises(NoEligibleFIFOTarget):
+            allocate_contribution(source, amount="10")
+
+        beneficiary = create_ledger(self.make_member("self-beneficiary"))
+        contribution = allocate_contribution(source, amount="10", idempotency_key="not-self")
+        self.assertEqual(contribution.beneficiary_ledger, beneficiary)
+        self.assertNotEqual(contribution.source_ledger, contribution.beneficiary_ledger)
+
     def test_zero_and_negative_contribution_amounts_are_rejected(self):
         create_ledger(self.make_member("amount-beneficiary"))
         source = create_ledger(self.make_member("amount-source"))
@@ -112,6 +125,41 @@ class HELPDomainTests(TestCase):
         ledger = create_ledger(self.make_member("host-audit"))
         self.assertTrue(AuditLog.objects.filter(action="ledger_created", object_id=ledger.pk).exists())
         self.assertTrue(AuditLog.objects.filter(action="ledger_activated", object_id=ledger.pk).exists())
+
+    def test_automatic_completion_events_are_attributed_to_the_system(self):
+        beneficiary = create_ledger(self.make_member("audit-beneficiary"))
+        source = create_ledger(self.make_member("audit-source"))
+        for index in range(4):
+            allocate_contribution(
+                source,
+                amount="1.00",
+                idempotency_key=f"audit-cascade-{index}",
+                actor=source.member.user,
+            )
+        completion = AuditLog.objects.get(
+            action="stage_completed",
+            object_id=beneficiary.stage_progress.get(stage=self.manager).pk,
+        )
+        self.assertIsNone(completion.actor)
+
+    def test_admin_state_fields_are_read_only(self):
+        ledger_admin = LedgerAdmin(Ledger, admin.site)
+        payout_admin = PayoutAdmin(Payout, admin.site)
+        self.assertIn("status", ledger_admin.readonly_fields)
+        self.assertIn("current_stage", ledger_admin.readonly_fields)
+        self.assertIn("status", payout_admin.readonly_fields)
+
+    def test_payout_database_constraints_reject_invalid_arithmetic(self):
+        ledger = create_ledger(self.make_member("invalid-payout"))
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Payout.objects.create(
+                reference="INVALID-PAYOUT",
+                ledger=ledger,
+                stage=ledger.current_stage,
+                gross_amount=Decimal("100"),
+                programme_deduction=Decimal("10"),
+                net_amount=Decimal("100"),
+            )
 
     def test_payout_requires_management_permission_and_explicit_approval(self):
         member = self.make_member("payout-member")
@@ -156,10 +204,28 @@ class HELPAPIOwnershipTests(TestCase):
         self.assertEqual(ids, {self.ledger_a.pk})
         self.assertEqual(self.client.get(reverse("hlp_api:ledger_detail", args=(self.ledger_b.pk,)), secure=True).status_code, 404)
 
+    def test_unauthenticated_api_request_returns_json_401(self):
+        response = self.client.get(reverse("hlp_api:ledgers"), secure=True)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"detail": "Authentication required"})
+
     def test_member_only_retrieves_own_payouts(self):
         payout = Payout.objects.create(reference="OTHER-PAYOUT", ledger=self.ledger_b, stage=self.ledger_b.current_stage, gross_amount=0, programme_deduction=0, net_amount=0)
         self.client.force_login(self.user_a)
         self.assertEqual(self.client.get(reverse("hlp_api:payout_detail", args=(payout.pk,)), secure=True).status_code, 404)
+
+    def test_member_cannot_invoke_management_payout_action(self):
+        payout = Payout.objects.create(reference="ACTION-PAYOUT", ledger=self.ledger_b, stage=self.ledger_b.current_stage, gross_amount=0, programme_deduction=0, net_amount=0)
+        self.client.force_login(self.user_a)
+        response = self.client.post(
+            reverse("hlp_api:payout_action", args=(payout.pk, "approve")),
+            data="{}",
+            content_type="application/json",
+            secure=True,
+        )
+        self.assertEqual(response.status_code, 403)
+        payout.refresh_from_db()
+        self.assertEqual(payout.status, Payout.Status.PENDING)
 
 
 class HELPCommandTests(TestCase):

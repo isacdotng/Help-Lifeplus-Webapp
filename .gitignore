@@ -58,6 +58,9 @@ db.sqlite3-journal
 media/
 static/
 _staticfiles_collected/
+migrations/
+!apps/hlp_*/migrations/
+!apps/hlp_*/migrations/*.py
 
 # Environment variables
 .env

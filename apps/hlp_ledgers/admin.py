@@ -21,7 +21,10 @@ class LedgerAdmin(admin.ModelAdmin):
     list_filter = ("status", "current_stage")
     search_fields = ("ledger_number",)
     date_hierarchy = "created_at"
-    readonly_fields = ("ledger_number", "created_at", "activated_at", "completed_at")
+    readonly_fields = (
+        "ledger_number", "current_stage", "status", "created_at",
+        "activated_at", "completed_at",
+    )
 
 
 @admin.register(StageProgress)
