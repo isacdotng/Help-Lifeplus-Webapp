@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from mono.models import LinkedBankAccount, BankStatementSnapshot, TransactionBankCheck
-from mono.matching import normalise_statement
+from mono.matching import normalise_statement, find_matches
 
 User = get_user_model()
 
@@ -58,3 +58,58 @@ class NormaliseTests(TestCase):
     def test_empty_or_missing_data(self):
         self.assertEqual(normalise_statement({}), [])
         self.assertEqual(normalise_statement({"data": None}), [])
+
+
+def _line(d, kind, amt, narr="", bal="0", ref="r"):
+    from datetime import date as _date
+    from decimal import Decimal as _D
+    return {"date": _date(2026, 8, d), "type": kind, "amount": _D(str(amt)),
+            "narration": narr, "balance": _D(bal), "mono_ref": ref}
+
+
+class FindMatchesTests(TestCase):
+    def setUp(self):
+        from datetime import date
+        self.window = dict(on_or_after=date(2026, 8, 1), on_or_before=date(2026, 8, 6))
+
+    def test_exact_amount_and_window_credit_only(self):
+        lines = [
+            _line(3, "credit", 15000, "TRF ADA REF SV-9001", ref="a"),
+            _line(3, "debit", 15000, "should be ignored", ref="b"),
+            _line(9, "credit", 15000, "out of window", ref="c"),
+            _line(3, "credit", 15001, "wrong amount", ref="d"),
+        ]
+        res = find_matches(lines, direction="credit", amount=Decimal("15000"),
+                           narration_terms=["SV-9001", "ADA"], **self.window)
+        self.assertEqual([r["line"]["mono_ref"] for r in res], ["a"])
+        self.assertEqual(res[0]["strength"], "strong")
+
+    def test_amount_tolerance(self):
+        lines = [_line(3, "credit", 14990, "bank fee took 10", ref="a")]
+        none_ = find_matches(lines, direction="credit", amount=Decimal("15000"),
+                             narration_terms=[], **self.window)
+        self.assertEqual(none_, [])
+        some = find_matches(lines, direction="credit", amount=Decimal("15000"),
+                            narration_terms=[], amount_tolerance=Decimal("20"), **self.window)
+        self.assertEqual(len(some), 1)
+        self.assertEqual(some[0]["strength"], "weak")
+
+    def test_multiple_candidates_sorted_strong_first(self):
+        lines = [
+            _line(2, "credit", 5000, "random", ref="weak"),
+            _line(4, "credit", 5000, "TRF FROM MUSA 08031234567", ref="strong"),
+        ]
+        res = find_matches(lines, direction="credit", amount=Decimal("5000"),
+                           narration_terms=["MUSA", "08031234567"], **self.window)
+        self.assertEqual([r["line"]["mono_ref"] for r in res], ["strong", "weak"])
+
+    def test_debit_direction_for_payouts(self):
+        lines = [_line(3, "debit", 20000, "DISBURSEMENT LN-77", ref="a")]
+        res = find_matches(lines, direction="debit", amount=Decimal("20000"),
+                           narration_terms=["LN-77"], **self.window)
+        self.assertEqual(len(res), 1)
+
+    def test_no_lines(self):
+        self.assertEqual(
+            find_matches([], direction="credit", amount=Decimal("1"),
+                        narration_terms=[], **self.window), [])

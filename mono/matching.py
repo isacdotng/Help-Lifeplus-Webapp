@@ -53,3 +53,29 @@ def normalise_statement(raw: dict) -> list[StatementLine]:
         })
     lines.sort(key=lambda l: (l["date"], l["mono_ref"]))
     return lines
+
+
+def find_matches(lines, *, direction, amount, on_or_after, on_or_before,
+                 narration_terms, amount_tolerance=Decimal("0")):
+    amount = Decimal(str(amount))
+    tol = Decimal(str(amount_tolerance))
+    terms = [t for t in (str(x).strip().lower() for x in narration_terms) if t]
+
+    results = []
+    for line in lines:
+        if line["type"] != direction:
+            continue
+        if abs(line["amount"] - amount) > tol:
+            continue
+        if not (on_or_after <= line["date"] <= on_or_before):
+            continue
+        narr = line["narration"].lower()
+        score = sum(1 for t in terms if t in narr)
+        results.append({
+            "line": line,
+            "score": score,
+            "strength": "strong" if score > 0 else "weak",
+        })
+
+    results.sort(key=lambda r: (-r["score"], abs((r["line"]["date"] - on_or_before).days)))
+    return results
