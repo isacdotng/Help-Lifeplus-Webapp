@@ -428,6 +428,14 @@ class TemplateTests(TestCase):
         self.assertNotIn("verify-mono", src)
         self.assertNotIn("mono_account", src)
 
+    def test_loan_txn_form_template_compiles(self):
+        # The form template pulls in the panel include and uses `intcomma`,
+        # so it must `{% load humanize %}` -- otherwise every render 500s and
+        # the panel is unreachable. get_template() does a full parse.
+        from django.template.loader import get_template
+
+        get_template("loans/admin/loan_transaction_form.html")
+
     def test_savings_txn_detail_has_panel(self):
         src = self._read("savings/admin/transaction_detail.html")
         self.assertIn("mono/_check_panel.html", src)
