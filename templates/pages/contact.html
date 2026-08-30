@@ -2,23 +2,18 @@
 {% load static %}
 
 {% block title %}Contact — {{ site_name }}{% endblock title %}
-
 {% block header %}{% include '../includes/header.html' %}{% endblock header %}
 
 {% block content %}
 <main class="mkt">
-
     <section class="mkt-hero">
         <div class="container">
             <div class="row justify-content-center">
-                <div class="col-12 col-lg-9">
+                <div class="col-12 col-lg-8">
                     {% include '../includes/alerts.html' %}
                     <p class="mkt-eyebrow">Contact</p>
-                    <h1>We're Here to Help</h1>
-                    <p class="mkt-lead">
-                        Questions about membership, contributions or the programmes? Send us a message and the
-                        {{ site_name }} support team will get back to you.
-                    </p>
+                    <h1>How can we help?</h1>
+                    <p class="mkt-lead">Ask about membership, programmes or your account.</p>
                 </div>
             </div>
         </div>
@@ -26,50 +21,37 @@
 
     <section class="mkt-section mkt-section--surface">
         <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-9">
-                    <div class="card">
+            <div class="row g-4 g-lg-5 align-items-stretch">
+                <div class="col-12 col-lg-4">
+                    <aside class="mkt-contact-panel">
+                        <p class="mkt-eyebrow">Talk to our team</p>
+                        <h2>We’re here for the community.</h2>
+                        <div class="mkt-contact-item">
+                            <span><i class="fas fa-envelope"></i></span>
+                            <div><strong>General enquiries</strong><small>Membership and partnerships</small></div>
+                        </div>
+                        <div class="mkt-contact-item">
+                            <span><i class="fas fa-headset"></i></span>
+                            <div><strong>Member support</strong><small>Account and programme help</small></div>
+                        </div>
+                        <div class="mkt-contact-item">
+                            <span><i class="fas fa-clock"></i></span>
+                            <div><strong>Response time</strong><small>We’ll respond as soon as possible</small></div>
+                        </div>
+                    </aside>
+                </div>
+                <div class="col-12 col-lg-8">
+                    <div class="card h-100">
                         <div class="card-body p-4 p-lg-5">
                             <form method="post" action="{% url 'contact' %}">
                                 {% csrf_token %}
                                 <div class="row g-3">
-                                    <div class="col-12 col-md-6">
-                                        <label class="form-label" for="firstNameLabel">First name</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                            <input class="form-control" id="firstNameLabel" placeholder="First name" type="text" name="firstName" required />
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-md-6">
-                                        <label class="form-label" for="lastNameLabel">Last name</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="fas fa-user"></i></span>
-                                            <input class="form-control" id="lastNameLabel" placeholder="Last name" type="text" name="lastName" required />
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-md-6">
-                                        <label class="form-label" for="EmailLabel">Email</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="fas fa-envelope"></i></span>
-                                            <input class="form-control" id="EmailLabel" placeholder="you@example.com" type="email" name="email" required />
-                                        </div>
-                                    </div>
-                                    <div class="col-12 col-md-6">
-                                        <label class="form-label" for="phonenumberLabel">Phone number</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="fas fa-phone"></i></span>
-                                            <input class="form-control" id="phonenumberLabel" placeholder="(+234) 800 000 0000" type="tel" name="phoneNumber" required />
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <label class="form-label" for="message-2">How can we help you?</label>
-                                        <textarea class="form-control" placeholder="Tell us how we can help…" id="message-2" rows="6" name="message" required></textarea>
-                                    </div>
-                                    <div class="col-12">
-                                        <button type="submit" class="btn btn-primary">
-                                            <i class="fas fa-paper-plane me-2"></i>Send message
-                                        </button>
-                                    </div>
+                                    <div class="col-12 col-md-6"><label class="form-label" for="firstNameLabel">First name</label><input class="form-control" id="firstNameLabel" type="text" name="firstName" autocomplete="given-name" required></div>
+                                    <div class="col-12 col-md-6"><label class="form-label" for="lastNameLabel">Last name</label><input class="form-control" id="lastNameLabel" type="text" name="lastName" autocomplete="family-name" required></div>
+                                    <div class="col-12 col-md-6"><label class="form-label" for="EmailLabel">Email</label><input class="form-control" id="EmailLabel" placeholder="you@example.com" type="email" name="email" autocomplete="email" required></div>
+                                    <div class="col-12 col-md-6"><label class="form-label" for="phonenumberLabel">Phone number</label><input class="form-control" id="phonenumberLabel" placeholder="+234 800 000 0000" type="tel" name="phoneNumber" autocomplete="tel" required></div>
+                                    <div class="col-12"><label class="form-label" for="message-2">Message</label><textarea class="form-control" placeholder="Tell us how we can help…" id="message-2" rows="5" name="message" required></textarea></div>
+                                    <div class="col-12 d-flex justify-content-end"><button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane me-2"></i>Send message</button></div>
                                 </div>
                             </form>
                         </div>
@@ -78,26 +60,6 @@
             </div>
         </div>
     </section>
-
-    <section class="mkt-section">
-        <div class="container">
-            <div class="row g-4 text-center">
-                <div class="col-12 col-md-4">
-                    <div class="mkt-card"><div class="mkt-icon mx-auto"><i class="fas fa-envelope-open-text"></i></div>
-                        <h4>Email us</h4><p>For general queries, membership questions and partnership opportunities.</p></div>
-                </div>
-                <div class="col-12 col-md-4">
-                    <div class="mkt-card"><div class="mkt-icon mx-auto"><i class="fas fa-headset"></i></div>
-                        <h4>Member support</h4><p>Existing members can also reach support from inside the member dashboard.</p></div>
-                </div>
-                <div class="col-12 col-md-4">
-                    <div class="mkt-card"><div class="mkt-icon mx-auto"><i class="fas fa-building"></i></div>
-                        <h4>Office</h4><p>HELP-LIFEPLUS Multi-Purpose Cooperative Society. Office address available on request.</p></div>
-                </div>
-            </div>
-        </div>
-    </section>
-
 </main>
 {% endblock content %}
 

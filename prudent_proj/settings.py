@@ -40,9 +40,9 @@ ALLOWED_HOSTS = ['app.prudentwomen.org', 'www.app.prudentwomen.org', 'localhost'
 # without touching code. Defaults match the app's current look, so an
 # existing deployment is unaffected unless these are explicitly set.
 SITE_NAME = config('SITE_NAME', default='Help-LifePLUS')
-BRAND_PRIMARY_COLOR = config('BRAND_PRIMARY_COLOR', default='#0d6efd')
-BRAND_PRIMARY_DARK_COLOR = config('BRAND_PRIMARY_DARK_COLOR', default='#0043ce')
-BRAND_ACCENT_COLOR = config('BRAND_ACCENT_COLOR', default='#FFD700')
+BRAND_PRIMARY_COLOR = config('BRAND_PRIMARY_COLOR', default='#176B4D')
+BRAND_PRIMARY_DARK_COLOR = config('BRAND_PRIMARY_DARK_COLOR', default='#0E4934')
+BRAND_ACCENT_COLOR = config('BRAND_ACCENT_COLOR', default='#E7B84B')
 
 # Application definition
 

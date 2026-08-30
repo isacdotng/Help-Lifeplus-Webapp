@@ -1,19 +1,21 @@
 {% extends '../base.html' %}
 {% load static %}
+{% block title %}Register — {{ site_name }}{% endblock title %}
 {% block content %}
 <main>
-    <section class="min-vh-100 d-flex align-items-center justify-content-center py-4 py-md-5" style="background-color: #f8f9fa;">
+    <section class="auth-page min-vh-100 d-flex align-items-center justify-content-center py-4 py-md-5">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-12 col-md-10 col-lg-8">
-                    <div class="signin-inner my-3 my-lg-0 border border-3 rounded p-3 p-md-4 p-lg-5 w-100" style="background-color: #f1f3f5;">
+                    <div class="signin-inner auth-card my-3 my-lg-0 p-3 p-md-4 p-lg-5 w-100">
                         <div class="text-center mb-4">
-                            <!-- <img src="{% static 'images/logo.jpeg' %}" alt="{{ site_name }} Logo" class="img-fluid mb-3" style="max-width: 150px;"> -->
-                            <h2 class="h4 mb-0">{{ site_name }} Portal</h2>
+                            <span class="auth-mark"><i class="fas fa-user-plus"></i></span>
+                            <p class="mkt-eyebrow mt-3 mb-2">{{ site_name }} Portal</p>
                         </div>
                         {% include '../includes/alerts.html' %}
                         <div class="text-center mb-4">
-                            <h1 class="h5 mb-0">Register Member</h1>
+                            <h1 class="h4 mb-1">Become a member</h1>
+                            <p class="text-muted mb-0">Create your cooperative account.</p>
                         </div>
                         <form method="post" action="{% url 'registerMember'%}" id="registrationForm" novalidate>
                             {% csrf_token %}
@@ -97,6 +99,7 @@
                                 Already have an account?
                                 <a href="{% url 'login' %}" class="text-primary fw-bold">Login here</a>
                             </p>
+                            <a href="{% url 'home' %}" class="small d-inline-block mt-3"><i class="fas fa-arrow-left me-1"></i>Back to home</a>
                         </div>
                     </div>
                 </div>
@@ -106,7 +109,7 @@
 </main>
 {% endblock content %}
 
-{% block extra_js %}
+{% block include_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('registrationForm');
@@ -134,4 +137,4 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
-{% endblock extra_js %}
+{% endblock include_js %}

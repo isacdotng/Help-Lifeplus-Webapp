@@ -23,8 +23,8 @@
 
     <section class="mkt-section mkt-section--surface">
         <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-9">
+            <div class="row g-5 align-items-center">
+                <div class="col-12 col-lg-6">
                     <div class="mkt-card">
                         <p>
                             {{ site_name }} is a humanitarian and empowerment-focused cooperative community built
@@ -40,6 +40,9 @@
                             contributions can become meaningful collective resources.
                         </p>
                     </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                    {% include '../includes/visual_panel.html' with image_src='assets/img/illustrations/feature-illustration.svg' image_alt='Illustration of diverse people collaborating around a shared goal' badge_icon='fa-heart' badge_text='People before profit' only %}
                 </div>
             </div>
         </div>

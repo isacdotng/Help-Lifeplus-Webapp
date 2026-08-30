@@ -1,0 +1,60 @@
+{% extends '../base.html' %}
+{% load static %}
+
+{% block title %}Features — {{ site_name }}{% endblock title %}
+
+{% block header %}{% include '../includes/header.html' %}{% endblock header %}
+
+{% block content %}
+<main class="mkt">
+    <section class="mkt-hero mkt-hero--split">
+        <div class="container">
+            {% include '../includes/alerts.html' %}
+            <div class="row g-5 align-items-center text-start">
+                <div class="col-12 col-lg-6">
+                    <p class="mkt-eyebrow">Platform features</p>
+                    <h1>Everything members need to participate with confidence.</h1>
+                    <p class="mkt-lead ms-0">Clear tools for joining, contributing, following progress and accessing cooperative opportunities.</p>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a member</a>
+                        <a href="{% url 'faq' %}" class="btn btn-outline-primary">Read the FAQ</a>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-6">
+                    {% include '../includes/visual_panel.html' with image_src='assets/img/cooperative-features.jpg' image_alt='A cooperative member reviewing her progress with an adviser' visual_class='mkt-visual--photo' badge_icon='fa-chart-line' badge_text='Progress made clear' eager=True only %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mkt-section mkt-section--surface">
+        <div class="container">
+            <div class="row justify-content-center text-center mb-4">
+                <div class="col-12 col-lg-7">
+                    <p class="mkt-eyebrow">Built for members</p>
+                    <h2 class="mkt-h2">Simple tools, one cooperative experience</h2>
+                    <p class="mkt-sub">The essentials are organized so members can focus on participation and progress.</p>
+                </div>
+            </div>
+            <div class="row g-4">
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-user-check"></i></div><h3>Membership onboarding</h3><p>Create an account, submit the required information and follow your membership journey.</p></article></div>
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-hands-helping"></i></div><h3>Contribution programmes</h3><p>Participate in structured programmes with clearly defined requirements and rules.</p></article></div>
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-book-open"></i></div><h3>Digital records</h3><p>Keep participation and contribution records together in one accessible place.</p></article></div>
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-route"></i></div><h3>Progress tracking</h3><p>See programme stages and understand how your participation is progressing.</p></article></div>
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-bell"></i></div><h3>Clear updates</h3><p>Stay informed about important account and programme activity.</p></article></div>
+                <div class="col-12 col-md-6 col-lg-4"><article class="mkt-card"><div class="mkt-icon"><i class="fas fa-box-open"></i></div><h3>Member offers</h3><p>Discover eligible products and opportunities made available through the cooperative.</p></article></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mkt-cta mkt-cta--accent">
+        <div class="container">
+            <h2>Ready to take part?</h2>
+            <p class="mkt-sub mb-4">Join a community designed around shared participation and practical progress.</p>
+            <a href="{% url 'registerMember' %}" class="btn btn-primary">Create your account</a>
+        </div>
+    </section>
+</main>
+{% endblock content %}
+
+{% block footer %}{% include '../includes/footer.html' %}{% endblock footer %}

@@ -730,6 +730,10 @@ def about(request):
     return render(request, 'pages/about.html')
 
 
+def features(request):
+    return render(request, 'pages/features.html')
+
+
 def faq(request):
     return render(request, 'pages/faq.html')
 

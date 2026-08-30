@@ -1,0 +1,19 @@
+{% load static %}
+<figure class="mkt-visual{% if visual_class %} {{ visual_class }}{% endif %}">
+    <div class="mkt-visual__glow" aria-hidden="true"></div>
+    <img
+        class="mkt-visual__image"
+        src="{% static image_src %}"
+        alt="{{ image_alt }}"
+        loading="{% if eager %}eager{% else %}lazy{% endif %}"
+        {% if eager %}fetchpriority="high"{% endif %}
+    >
+    {% if badge_text %}
+    <figcaption class="mkt-visual__badge">
+        <span class="mkt-visual__badge-icon" aria-hidden="true">
+            <i class="fas {{ badge_icon|default:'fa-hands-helping' }}"></i>
+        </span>
+        <span>{{ badge_text }}</span>
+    </figcaption>
+    {% endif %}
+</figure>

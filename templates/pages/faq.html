@@ -8,23 +8,31 @@
 {% block content %}
 <main class="mkt">
 
-    <section class="mkt-hero">
+    <section class="mkt-hero mkt-hero--split">
         <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-9">
-                    {% include '../includes/alerts.html' %}
+            {% include '../includes/alerts.html' %}
+            <div class="row g-5 align-items-center text-start">
+                <div class="col-12 col-lg-6">
                     <p class="mkt-eyebrow">Help centre</p>
-                    <h1>Frequently Asked Questions</h1>
-                    <p class="mkt-lead">Answers about membership, contributions, ledgers and member products.</p>
+                    <h1>Questions are part of making informed choices.</h1>
+                    <p class="mkt-lead ms-0">Find straightforward answers about membership, contributions, records and member offers.</p>
+                    <a href="#answers" class="btn btn-primary mt-3">Browse answers</a>
+                </div>
+                <div class="col-12 col-lg-6">
+                    {% include '../includes/visual_panel.html' with image_src='assets/img/cooperative-support.jpg' image_alt='A cooperative adviser helping a member at a laptop' visual_class='mkt-visual--photo' badge_icon='fa-comments' badge_text='Support when you need it' eager=True only %}
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="mkt-section mkt-section--surface">
+    <section class="mkt-section mkt-section--surface" id="answers">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-12 col-lg-9 mkt-faq">
+                    <div class="text-center mb-4">
+                        <p class="mkt-eyebrow">Common questions</p>
+                        <h2 class="mkt-h2">What would you like to know?</h2>
+                    </div>
                     <div class="accordion" id="faqList">
                         <div class="accordion-item">
                             <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#f1">What is {{ site_name }}?</button></h2>

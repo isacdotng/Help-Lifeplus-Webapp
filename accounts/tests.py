@@ -162,7 +162,7 @@ class BrandingTests(TestCase):
         self.assertContains(response, f'--brand-accent: {settings.BRAND_ACCENT_COLOR}')
 
     def test_public_pages_render_cleanly_after_brand_name_templating(self):
-        for name in ['home', 'about', 'faq', 'contact', 'terms']:
+        for name in ['home', 'about', 'features', 'faq', 'contact', 'terms']:
             with self.subTest(page=name):
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)

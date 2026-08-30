@@ -21,6 +21,7 @@ urlpatterns = [
     path('member-profile/', views.member_profile, name='member_profile'),
     path('home/', views.home),  # legacy alias; canonical is '/'
     path('about/', views.about, name='about'),
+    path('features/', views.features, name='features'),
     path('faq/', views.faq, name='faq'),
     path('contact/', views.contact, name='contact'),
     path('terms/', views.terms, name='terms'),

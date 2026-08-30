@@ -1,369 +1,97 @@
 {% extends '../base.html' %}
 {% load static %}
 
-{% block title %}{{ site_name }} — Building Financially Stronger Communities Together{% endblock title %}
-
+{% block title %}{{ site_name }} — Stronger Together{% endblock title %}
 {% block header %}{% include '../includes/header.html' %}{% endblock header %}
 
 {% block content %}
 <main class="mkt">
-
-    {# 1. HERO #}
     <section class="mkt-hero">
         <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-9">
+            <div class="row align-items-center g-5 text-start">
+                <div class="col-12 col-lg-6">
                     {% include '../includes/alerts.html' %}
                     <p class="mkt-eyebrow">Cooperative community</p>
-                    <h1>Together, We Can Build Better Financial Futures.</h1>
-                    <p class="mkt-lead mb-4">
-                        Join a community built around cooperative contribution, mutual support and economic
-                        empowerment. Participate in structured contribution programmes and access opportunities
-                        designed to help members move forward.
-                    </p>
-                    <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+                    <h1>Build a stronger financial future—together.</h1>
+                    <p class="mkt-lead mx-0 mb-4">Join a transparent cooperative where members contribute, support one another and track their progress online.</p>
+                    <div class="d-flex flex-wrap gap-2">
                         <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a Member</a>
                         <a href="#how-it-works" class="btn btn-outline-primary">How It Works</a>
                     </div>
-                    <p class="mb-0" style="font-size: 0.875rem; color: var(--d-text-faint);">
-                        A community of people working together through structured cooperative contributions.
-                    </p>
+                </div>
+                <div class="col-12 col-lg-6">
+                    {% include '../includes/visual_panel.html' with image_src='assets/img/community-cooperative-hero.jpg' image_alt='Nigerian cooperative members collaborating around a table' badge_icon='fa-users' badge_text='Community-powered progress' visual_class='mkt-visual--photo' eager=True only %}
                 </div>
             </div>
         </div>
     </section>
 
-    {# 2. WHAT HELP-LIFEPLUS IS #}
-    <section class="mkt-section mkt-section--surface">
+    <section class="mkt-section mkt-section--tight mkt-section--surface" aria-label="Cooperative values">
         <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">It Starts With Community</h2>
-                    <p class="mkt-sub">Financial challenges are rarely solved by individuals working alone.</p>
-                </div>
-            </div>
-            <div class="row g-4 justify-content-center">
-                <div class="col-12 col-lg-10">
-                    <div class="mkt-card">
-                        <p>
-                            {{ site_name }} brings people together through a cooperative model where members
-                            participate in structured contribution programmes designed to support one another.
-                            When people organize around a common purpose, small individual contributions can
-                            become meaningful collective resources.
-                        </p>
-                        <p class="mt-3" style="color: var(--d-text); font-weight: 500;">
-                            Our goal is simple: create a community where people can contribute, support others
-                            and access opportunities that can improve their livelihoods.
-                        </p>
-                    </div>
-                </div>
+            <div class="mkt-icon-ribbon">
+                <div class="mkt-icon-ribbon__item"><i class="fas fa-users" aria-hidden="true"></i><span>Shared purpose</span></div>
+                <div class="mkt-icon-ribbon__item"><i class="fas fa-shield-alt" aria-hidden="true"></i><span>Transparent records</span></div>
+                <div class="mkt-icon-ribbon__item"><i class="fas fa-chart-line" aria-hidden="true"></i><span>Visible progress</span></div>
+                <div class="mkt-icon-ribbon__item"><i class="fas fa-hands-helping" aria-hidden="true"></i><span>Mutual support</span></div>
             </div>
         </div>
     </section>
 
-    {# 3. WHY IT EXISTS #}
-    <section class="mkt-section">
+    <section class="mkt-section" id="how-it-works">
         <div class="container">
             <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">Why {{ site_name }} Exists</h2>
-                    <p class="mkt-sub">Too many people have ambition but limited access to resources.</p>
-                </div>
+                <div class="col-12 col-lg-8"><p class="mkt-eyebrow">How it works</p><h2 class="mkt-h2">Three simple steps</h2></div>
             </div>
             <div class="row g-4">
-                <div class="col-12 col-md-6">
-                    <div class="mkt-card">
-                        <div class="mkt-icon"><i class="fas fa-lightbulb"></i></div>
-                        <h4>Ambition without access</h4>
-                        <p>
-                            Across many communities, individuals have business ideas, personal projects and
-                            livelihood goals but struggle to access the resources needed to move forward.
-                        </p>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6">
-                    <div class="mkt-card">
-                        <div class="mkt-icon"><i class="fas fa-handshake"></i></div>
-                        <h4>A different idea</h4>
-                        <p>
-                            Traditional financing can be difficult to access because of eligibility and collateral
-                            requirements. {{ site_name }} was created around a different idea: people can organize,
-                            contribute and support one another through a structured community system.
-                        </p>
-                    </div>
-                </div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">01</span><h4>Join</h4><p>Create your account and complete membership onboarding.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">02</span><h4>Participate</h4><p>Choose an available programme and make your contribution.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">03</span><h4>Progress</h4><p>Follow your records, stage and eligible benefits online.</p></div></div>
             </div>
         </div>
     </section>
 
-    {# 4. HOW IT WORKS #}
-    <section class="mkt-section mkt-section--surface" id="how-it-works">
+    <section class="mkt-section mkt-section--accent" id="programme">
         <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">How {{ site_name }} Works</h2>
-                    <p class="mkt-sub">A simple digital experience for cooperative participation.</p>
-                </div>
-            </div>
-            <div class="row g-4">
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">01</span>
-                        <h4>Register</h4>
-                        <p>Create your {{ site_name }} account and provide the required membership information.</p>
+            <div class="row g-5 align-items-center">
+                <div class="col-12 col-lg-6">
+                    <p class="mkt-eyebrow">Contribution programme</p>
+                    <h2 class="mkt-h2">Clear stages. Visible records.</h2>
+                    <p class="mkt-sub mb-4">See your placement, contributions and progress from one member dashboard.</p>
+                    <div class="mkt-stage-list" id="stages" aria-label="Programme stages">
+                        <span>Feeder</span><span>Manager</span><span>Pearl</span><span>Sapphire</span><span>Ruby</span>
+                        <span>Emerald</span><span>Diamond</span><span>Blue Diamond</span><span>White Diamond</span><span>Crown Diamond</span>
                     </div>
                 </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">02</span>
-                        <h4>Become a Member</h4>
-                        <p>Complete the applicable membership and onboarding requirements.</p>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">03</span>
-                        <h4>Select a Programme</h4>
-                        <p>Review available contribution programmes and understand their rules, requirements and timelines.</p>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">04</span>
-                        <h4>Participate</h4>
-                        <p>Make the required contribution according to the programme you select.</p>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">05</span>
-                        <h4>Follow Your Progress</h4>
-                        <p>Monitor your participation, contribution history and programme status from your dashboard.</p>
-                    </div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><span class="mkt-step-num">06</span>
-                        <h4>Receive Eligible Benefits</h4>
-                        <p>Where applicable, members receive programme benefits according to the rules and conditions of the specific programme.</p>
-                    </div>
+                <div class="col-12 col-lg-6">
+                    {% include '../includes/visual_panel.html' with image_src='assets/img/illustrations/feature-illustration-2.svg' image_alt='Illustration representing digital contribution tracking and programme progress' badge_icon='fa-clipboard-check' badge_text='Every contribution recorded' only %}
                 </div>
             </div>
         </div>
     </section>
 
-    {# 5. CONTRIBUTION PROGRAMME #}
-    <section class="mkt-section" id="programme">
-        <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <p class="mkt-eyebrow">Contribution Pool</p>
-                    <h2 class="mkt-h2">A Structured Community Contribution Programme</h2>
-                    <p class="mkt-sub">
-                        The Contribution Pool is designed around a structured cooperative contribution model
-                        where members participate according to defined programme stages and contribution rules.
-                    </p>
-                </div>
-            </div>
-            <div class="row g-4 justify-content-center">
-                <div class="col-12 col-lg-10">
-                    <div class="mkt-card">
-                        <p>
-                            The platform digitally manages member placement, contribution records, programme
-                            progression and applicable community contributions.
-                        </p>
-                        <p class="mt-3" style="color: var(--d-text); font-weight: 500;">
-                            Every contribution is recorded. Every programme stage is visible. Every member can
-                            track their participation.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {# 6. PROGRAMME STAGES #}
-    <section class="mkt-section mkt-section--surface" id="stages">
-        <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">Understand the Contribution Stages</h2>
-                    <p class="mkt-sub">Progress through defined programme levels.</p>
-                </div>
-            </div>
-            <div class="row g-3">
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">01</span><h5>Feeder</h5><p>Registration and initial placement into the contribution queue.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">02</span><h5>Manager</h5><p>Participation in the next contribution stage.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">03</span><h5>Pearl</h5><p>Progression within the structured contribution programme.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">04</span><h5>Sapphire</h5><p>An advanced programme stage with additional participation requirements.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">05</span><h5>Ruby</h5><p>A higher contribution stage within the programme.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">06</span><h5>Emerald</h5><p>Advanced member participation stage.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">07</span><h5>Diamond</h5><p>Higher-level programme participation.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">08</span><h5>Blue Diamond</h5><p>Advanced contribution programme stage.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">09</span><h5>White Diamond</h5><p>Senior programme participation stage.</p></div></div>
-                <div class="col-12 col-sm-6 col-lg-4"><div class="mkt-card"><span class="mkt-step-num">10</span><h5>Crown Diamond</h5><p>The highest defined stage in the current programme structure.</p></div></div>
-            </div>
-            <div class="row mt-4">
-                <div class="col-12 col-lg-10 mx-auto">
-                    <div class="mkt-notice">
-                        <strong>Important:</strong> Stage progression, contribution amounts, eligibility and any
-                        applicable benefits are subject to the rules of the specific programme and are not guaranteed.
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {# 7. MEMBER BENEFITS #}
     <section class="mkt-section" id="benefits">
         <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">Why Become a {{ site_name }} Member?</h2>
-                    <p class="mkt-sub">Everything you need to participate, in one dashboard.</p>
-                </div>
-            </div>
+            <div class="row justify-content-center text-center mb-4"><div class="col-12 col-lg-8"><h2 class="mkt-h2">Built for members</h2></div></div>
             <div class="row g-4">
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-layer-group"></i></div>
-                        <h4>Structured Participation</h4><p>Participate in clearly defined cooperative programmes.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-file-alt"></i></div>
-                        <h4>Digital Records</h4><p>Access your membership and contribution information online.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-users"></i></div>
-                        <h4>Member Community</h4><p>Become part of a network of people working towards economic improvement.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-tags"></i></div>
-                        <h4>Product Access</h4><p>Access selected products and member discounts.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-chart-line"></i></div>
-                        <h4>Progress Tracking</h4><p>Monitor your programme status and participation.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-4">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-mobile-alt"></i></div>
-                        <h4>Convenient Access</h4><p>Manage your membership through a digital platform.</p></div>
-                </div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><div class="mkt-icon"><i class="fas fa-layer-group"></i></div><h4>Structured programmes</h4><p>Understand the rules before you participate.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><div class="mkt-icon"><i class="fas fa-file-alt"></i></div><h4>Digital records</h4><p>Keep your membership and contribution history together.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><div class="mkt-icon"><i class="fas fa-headset"></i></div><h4>Member support</h4><p>Get assistance when you need it.</p></div></div>
+            </div>
+            <div class="mkt-callout mkt-callout--accent mt-4" id="products">
+                <div class="mkt-callout__icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
+                <div><h3>Member product offers</h3><p>Access selected products and programme-specific discounts.</p></div>
+                <a href="{% url 'registerMember' %}" class="btn btn-outline-primary btn-sm">Join to Explore</a>
             </div>
         </div>
     </section>
 
-    {# 8. PRODUCT MARKETPLACE #}
-    <section class="mkt-section mkt-section--surface" id="products">
+    <section class="mkt-cta mkt-cta--accent">
         <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">More Than Contributions</h2>
-                    <p class="mkt-sub">Access selected products at member-focused prices.</p>
-                </div>
-            </div>
-            <div class="row g-3 mb-4">
-                <div class="col-6 col-lg-3"><div class="mkt-card text-center"><h4 style="font-size:1.4rem;color:var(--brand-primary);">20%</h4><p>Selected products and participating offers.</p></div></div>
-                <div class="col-6 col-lg-3"><div class="mkt-card text-center"><h4 style="font-size:1.4rem;color:var(--brand-primary);">15%</h4><p>Special member pricing on eligible products.</p></div></div>
-                <div class="col-6 col-lg-3"><div class="mkt-card text-center"><h4 style="font-size:1.4rem;color:var(--brand-primary);">10%</h4><p>Additional member savings on selected items.</p></div></div>
-                <div class="col-6 col-lg-3"><div class="mkt-card text-center"><h4 style="font-size:1.4rem;color:var(--brand-primary);">5%</h4><p>Participating products and offers.</p></div></div>
-            </div>
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-10">
-                    <div class="mkt-card">
-                        <p>
-                            Through partnerships with participating suppliers, members may access eligible products
-                            at programme-specific discounts. Browse available products, view member prices and place
-                            orders directly through the {{ site_name }} platform. Availability, pricing, discounts and
-                            delivery may vary by product and supplier.
-                        </p>
-                        <p class="mt-3 mb-0" style="font-size: 0.9rem; color: var(--d-text-faint);">
-                            Categories include Food &amp; Household, Agricultural Products, Business Equipment,
-                            Electronics, Home Essentials, Personal &amp; Family Needs and Entrepreneurship Resources.
-                        </p>
-                        <a href="{% url 'registerMember' %}" class="btn btn-outline-primary btn-sm mt-3">Explore Member Products</a>
-                    </div>
-                </div>
-            </div>
+            <h2>Ready to join the community?</h2>
+            <p class="mkt-sub mb-4">Create your account and take the first step.</p>
+            <a href="{% url 'registerMember' %}" class="btn btn-primary">Register Now</a>
         </div>
     </section>
-
-    {# 9. TRANSPARENCY & TRUST #}
-    <section class="mkt-section" id="trust">
-        <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8">
-                    <h2 class="mkt-h2">Built Around Transparency and Accountability</h2>
-                    <p class="mkt-sub">Members should always be able to understand where they stand.</p>
-                </div>
-            </div>
-            <div class="row g-4">
-                <div class="col-12 col-md-6 col-lg-3">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-clipboard-list"></i></div>
-                        <h4>Transparent Records</h4><p>Member activities and contributions are recorded digitally.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-3">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-scroll"></i></div>
-                        <h4>Clear Programme Rules</h4><p>Members can review applicable requirements before participating.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-3">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-lock"></i></div>
-                        <h4>Secure Accounts</h4><p>Member information is protected through platform security measures.</p></div>
-                </div>
-                <div class="col-12 col-md-6 col-lg-3">
-                    <div class="mkt-card"><div class="mkt-icon"><i class="fas fa-headset"></i></div>
-                        <h4>Member Support</h4><p>Members can contact the support team when assistance is required.</p></div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {# 10. FAQs #}
-    <section class="mkt-section mkt-section--surface">
-        <div class="container">
-            <div class="row justify-content-center text-center mb-4">
-                <div class="col-12 col-lg-8"><h2 class="mkt-h2">Frequently Asked Questions</h2></div>
-            </div>
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-9 mkt-faq">
-                    <div class="accordion" id="homeFaq">
-                        <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hf1">What is {{ site_name }}?</button></h2>
-                            <div id="hf1" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body">A cooperative and community empowerment platform built around structured contribution programmes, member participation and access to selected products and opportunities.</div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hf2">How do I become a member?</button></h2>
-                            <div id="hf2" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body">Create an account through the platform and complete the required membership onboarding process.</div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hf3">Are programme benefits guaranteed?</button></h2>
-                            <div id="hf3" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body">No. Participation and any applicable benefits are subject to the specific programme's rules, availability, eligibility requirements and actual contribution activity.</div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#hf4">How do I track my contributions?</button></h2>
-                            <div id="hf4" class="accordion-collapse collapse" data-bs-parent="#homeFaq"><div class="accordion-body">Your contribution and participation history can be accessed through your member dashboard.</div></div>
-                        </div>
-                    </div>
-                    <div class="text-center mt-4">
-                        <a href="{% url 'faq' %}" class="btn btn-outline-primary btn-sm">See all questions</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    {# 11. FINAL CTA #}
-    <section class="mkt-cta">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-12 col-lg-8">
-                    <h2>Ready to Become Part of the Community?</h2>
-                    <p class="mkt-sub mb-4">
-                        Join a community built around cooperation, participation and shared progress. Create your
-                        {{ site_name }} account and explore the programmes available to members.
-                    </p>
-                    <div class="d-flex flex-wrap justify-content-center gap-2">
-                        <a href="{% url 'registerMember' %}" class="btn btn-primary">Create Your Account</a>
-                        <a href="#how-it-works" class="btn btn-outline-primary">Learn How It Works</a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
 </main>
 {% endblock content %}
 
