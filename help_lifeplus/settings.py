@@ -47,6 +47,8 @@ BRAND_ACCENT_COLOR = config('BRAND_ACCENT_COLOR', default='#E7B84B')
 
 # Application definition
 
+HELP_LIFEPLUS_ENABLED = config('HELP_LIFEPLUS_ENABLED', default=True, cast=bool)
+
 INSTALLED_APPS = [
     'django_daisy',
     "django.contrib.admin",
@@ -70,6 +72,17 @@ INSTALLED_APPS = [
     'widget_tweaks',
     "help_lifeplus.apps.HeraldConfig",
 ]
+
+if HELP_LIFEPLUS_ENABLED:
+    INSTALLED_APPS += [
+        "apps.hlp_core.apps.HLPCoreConfig",
+        "apps.hlp_ledgers.apps.HLPLedgersConfig",
+        "apps.hlp_contributions.apps.HLPContributionsConfig",
+        "apps.hlp_payouts.apps.HLPPayoutsConfig",
+        "apps.hlp_notifications.apps.HLPNotificationsConfig",
+        "apps.hlp_reports.apps.HLPReportsConfig",
+        "apps.hlp_api.apps.HLPAPIConfig",
+    ]
 
 SITE_ID = 1
 
@@ -297,6 +310,24 @@ if DEBUG:
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
 PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY')
 MEMBERSHIP_FEE = 100
+
+# HELP-LIFEPLUS is a removable domain plugin. Optional integration handlers
+# can be supplied by deployments without changing plugin code.
+HELP_LIFEPLUS = {
+    "MEMBER_MODEL": "members.Member",
+    "MEMBER_ELIGIBILITY_HANDLER": "help_lifeplus.help_lifeplus_integrations.is_eligible_member",
+    "MEMBER_USER_FIELD": "user",
+    "AUDIT_HANDLER": "help_lifeplus.help_lifeplus_integrations.record_audit_event",
+    "NOTIFICATION_HANDLER": None,
+    "PAYMENT_HANDLER": None,
+    "MANAGEMENT_PERMISSION_HANDLER": "help_lifeplus.help_lifeplus_integrations.can_manage_help_lifeplus",
+    "CONTRIBUTION_AMOUNT": config('HELP_LIFEPLUS_CONTRIBUTION_AMOUNT', default='0.00'),
+    "CONTRIBUTION_VERIFICATION_HANDLER": None,
+}
+
+# Django migration serialization needs a top-level swappable model setting.
+# The canonical plugin configuration remains HELP_LIFEPLUS above.
+HELP_LIFEPLUS_MEMBER_MODEL = HELP_LIFEPLUS["MEMBER_MODEL"]
 
 # Mono Settings
 

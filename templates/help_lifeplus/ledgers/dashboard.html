@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}HELP-LIFEPLUS{% endblock %}
+{% block content %}<div class="container py-4">
+  {% include "help_lifeplus/components/ledger_summary.html" %}
+  {% include "help_lifeplus/components/stage_progress.html" %}
+  <div class="row g-3"><div class="col-md-6">{% include "help_lifeplus/components/payout_summary.html" %}</div><div class="col-md-6">{% include "help_lifeplus/components/recent_activity.html" %}</div></div>
+</div>{% endblock %}

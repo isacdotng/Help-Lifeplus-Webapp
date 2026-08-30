@@ -1,0 +1,11 @@
+{% for progress in progress_records %}
+<article class="card border-0 shadow-sm mb-3">
+  <div class="card-body">
+    <div class="d-flex justify-content-between"><strong>{{ progress.ledger.ledger_number }}</strong><span>{{ progress.stage.name }}</span></div>
+    <div class="progress my-2" role="progressbar" aria-label="{{ progress.stage.name }} progress" aria-valuenow="{{ progress.current_count }}" aria-valuemin="0" aria-valuemax="{{ progress.required_count }}">
+      <div class="progress-bar" style="width: {% widthratio progress.current_count progress.required_count 100 %}%"></div>
+    </div>
+    <span>{{ progress.current_count }} / {{ progress.required_count }}</span>
+  </div>
+</article>
+{% empty %}<p class="text-muted">No active stage progress.</p>{% endfor %}

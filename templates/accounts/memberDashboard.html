@@ -92,6 +92,10 @@
                         </div>
                     </div>
                 </div>
+                {% if hlp %}
+                  {% include "help_lifeplus/components/ledger_summary.html" with active_ledgers=hlp.active_ledgers pending_payout=hlp.pending_payout total_payouts=hlp.total_payouts only %}
+                  {% include "help_lifeplus/components/stage_progress.html" with progress_records=hlp.progress_records only %}
+                {% endif %}
             </main>
         </div>
     </div>

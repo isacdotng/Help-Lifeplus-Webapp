@@ -32,6 +32,12 @@ urlpatterns = [
     path('herald/', include('herald.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
+if settings.HELP_LIFEPLUS_ENABLED:
+    urlpatterns += [
+        path('help-lifeplus/', include('apps.hlp_ledgers.urls')),
+        path('help-lifeplus/reports/', include('apps.hlp_reports.urls')),
+        path('api/v1/help-lifeplus/', include('apps.hlp_api.urls')),
+    ]
+
 if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
-

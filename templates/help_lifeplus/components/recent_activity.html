@@ -1,0 +1,7 @@
+<div class="card border-0 shadow-sm"><div class="card-body">
+  <h3 class="h6">Recent contribution activity</h3>
+  <ul class="list-group list-group-flush">
+    {% for item in recent_activity %}<li class="list-group-item px-0">{{ item.reference }} · {{ item.stage.name }} · {{ item.created_at|date:"SHORT_DATETIME_FORMAT" }}</li>
+    {% empty %}<li class="list-group-item px-0 text-muted">No contribution activity.</li>{% endfor %}
+  </ul>
+</div></div>

@@ -1,0 +1,6 @@
+{% load humanize %}
+<div class="card border-0 shadow-sm"><div class="card-body">
+  <h3 class="h6">Payout summary</h3>
+  <p class="mb-1">Pending: ₦{{ pending_payout|default:0|floatformat:2|intcomma }}</p>
+  <p class="mb-0">Paid: ₦{{ total_payouts|default:0|floatformat:2|intcomma }}</p>
+</div></div>

@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}HELP-LIFEPLUS Ledgers{% endblock %}
+{% block content %}<div class="container py-4"><h1 class="h4">My HELP-LIFEPLUS Ledgers</h1><div class="list-group">{% for ledger in ledgers %}<a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:ledger_detail' ledger.pk %}">{{ ledger.ledger_number }} · {{ ledger.current_stage.name }} · {{ ledger.get_status_display }}</a>{% empty %}<p>No ledgers yet.</p>{% endfor %}</div></div>{% endblock %}

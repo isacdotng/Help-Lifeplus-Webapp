@@ -29,8 +29,24 @@ from django.db.models.functions import TruncMonth
 from datetime import timedelta
 from django.views.generic import ListView, DetailView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.apps import apps as django_apps
 
 logger = logging.getLogger(__name__)
+
+
+def get_help_lifeplus_dashboard_data(user):
+    """Keep the host dashboard functional when the optional plugin is removed."""
+    if not django_apps.is_installed("apps.hlp_ledgers"):
+        return None
+    from apps.hlp_ledgers.selectors import member_dashboard_data
+    return member_dashboard_data(user)
+
+
+def get_help_lifeplus_management_data():
+    if not django_apps.is_installed("apps.hlp_ledgers"):
+        return None
+    from apps.hlp_ledgers.selectors import management_analytics
+    return management_analytics()
 
 
 # Restrict the member from accessing the admin page
@@ -350,6 +366,7 @@ def memberDashboard(request):
         'total_loans': float(total_loan_amount),
         'loan_balance': float(loan_remaining),
         'debug': True,
+        'hlp': get_help_lifeplus_dashboard_data(user),
     }
 
     return render(request, 'accounts/memberDashboard.html', context)
@@ -485,6 +502,9 @@ def adminDashboard(request):
 
         # Audit trail
         'recent_activity': AuditLog.objects.select_related('actor')[:8],
+
+        # Optional HELP-LIFEPLUS management component
+        'hlp_management': get_help_lifeplus_management_data(),
 
         'debug': True,
     }

@@ -1,0 +1,10 @@
+{% load humanize %}
+<section class="card border-0 shadow-sm mb-4" aria-labelledby="hlp-management-heading">
+  <div class="card-header bg-white"><h2 id="hlp-management-heading" class="h5 mb-0">HELP-LIFEPLUS Management</h2></div>
+  <div class="card-body"><div class="row g-3">
+    <div class="col-6 col-lg-3"><span class="text-muted d-block">Total Ledgers</span><strong>{{ analytics.total_ledgers }}</strong></div>
+    <div class="col-6 col-lg-3"><span class="text-muted d-block">Active Ledgers</span><strong>{{ analytics.active_ledgers }}</strong></div>
+    <div class="col-6 col-lg-3"><span class="text-muted d-block">Pending Payouts</span><strong>{{ analytics.pending_payouts }}</strong></div>
+    <div class="col-6 col-lg-3"><span class="text-muted d-block">Paid Value</span><strong>₦{{ analytics.total_payout_value|floatformat:2|intcomma }}</strong></div>
+  </div></div>
+</section>

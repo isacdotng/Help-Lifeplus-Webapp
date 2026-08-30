@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}{{ ledger.ledger_number }}{% endblock %}
+{% block content %}<div class="container py-4"><h1 class="h4">{{ ledger.ledger_number }}</h1><p>{{ ledger.current_stage.name }} · {{ ledger.get_status_display }}</p><h2 class="h5">Stage history</h2><ul>{% for progress in ledger.stage_progress.all %}<li>{{ progress.stage.name }}: {{ progress.current_count }}/{{ progress.required_count }} ({{ progress.get_status_display }})</li>{% endfor %}</ul></div>{% endblock %}

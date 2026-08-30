@@ -98,6 +98,10 @@
                     </div>
                 </div>
 
+                {% if hlp_management %}
+                  {% include "help_lifeplus/components/management_summary.html" with analytics=hlp_management only %}
+                {% endif %}
+
                 <!-- Charts -->
                 <div class="row g-4 mb-section align-items-start">
                     <div class="col-12 col-lg-8">
