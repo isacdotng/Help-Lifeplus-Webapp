@@ -1,7 +1,16 @@
 # Mono bank-statement integration — V1 design
 
-Status: **draft for review**. Decisions marked **[CONFIRM]** are proposed defaults;
-change any before this goes to an implementation plan.
+Status: **SUPERSEDED (2026-08-30)** by
+[`2026-08-30-mono-reconciliation-v1-design.md`](./2026-08-30-mono-reconciliation-v1-design.md).
+
+The direction changed: rather than members linking their own accounts so the co-op can
+assess them for loans (this doc), an admin links the co-op's own receiving accounts to
+verify that claimed deposits/repayments actually landed. Kept for reference — the
+current-state review, the `MonoClient` design, and the analysis-engine bug list are
+still accurate and partly reused by the reconciliation spec. Do not implement from this
+document.
+
+---
 
 Author context: written after a full review of the existing `mono/` app
 (urls, views, `utils.py`, models, templates) and its integration points
