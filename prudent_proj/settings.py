@@ -129,6 +129,17 @@ if os.getenv("DATABASE_URL"):
             'PORT': 5432,
         }
     }
+elif not DEBUG:
+    # Production (DEBUG=False) must have a real database. Without this guard a
+    # deploy target missing DATABASE_URL -- e.g. a Render service that doesn't
+    # inherit it -- would silently fall back to an empty local SQLite file and
+    # "succeed" while doing nothing (see the send-due-reminders cron).
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured(
+        "DATABASE_URL is not set and DEBUG is False. Set DATABASE_URL for this "
+        "environment, or run with DJANGO_DEBUG=True for local SQLite."
+    )
 else:
     # No DATABASE_URL set (e.g. local development) -- fall back to SQLite.
     DATABASES = {

@@ -5,22 +5,45 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from herald.models import SentNotification
 from loans.models import Loan
 from savings.models import SavingsPlan
 
+from reminders.models import ReminderDelivery
 from reminders.notifications import LoanRepaymentReminder, SavingsMaturityReminder
 
 logger = logging.getLogger(__name__)
 
 
-def already_sent_today(notification_class, email):
-    return SentNotification.objects.filter(
+def deliver_once(notification_class, obj, target_date):
+    """Send one reminder unless it has already gone out for this object/date.
+
+    Dedup and the concurrency guard both come from ReminderDelivery's unique
+    constraint: get_or_create returns created=False for a row another run (or
+    an earlier pass) already inserted. If the send fails we drop the marker so
+    a later run retries.
+    """
+    delivery, created = ReminderDelivery.objects.get_or_create(
         notification_class=notification_class.get_class_path(),
-        recipients=email,
-        status=SentNotification.STATUS_SUCCESS,
-        date_sent__date=timezone.now().date(),
-    ).exists()
+        object_id=obj.pk,
+        target_date=target_date,
+    )
+    if not created:
+        return False
+
+    try:
+        sent = notification_class(obj).send()
+    except Exception:
+        ReminderDelivery.objects.filter(pk=delivery.pk).delete()
+        logger.exception(
+            "Failed to send %s for %s", notification_class.__name__, obj.pk
+        )
+        return False
+
+    if not sent:
+        ReminderDelivery.objects.filter(pk=delivery.pk).delete()
+        return False
+
+    return True
 
 
 class Command(BaseCommand):
@@ -34,25 +57,11 @@ class Command(BaseCommand):
         sent_count = 0
 
         for loan in Loan.objects.filter(status='active', next_payment_date=target_date):
-            if already_sent_today(LoanRepaymentReminder, loan.user.email):
-                continue
-            try:
-                if LoanRepaymentReminder(loan).send():
-                    sent_count += 1
-            except Exception:
-                logger.exception(
-                    "Failed to send loan repayment reminder for loan %s", loan.pk
-                )
+            if deliver_once(LoanRepaymentReminder, loan, target_date):
+                sent_count += 1
 
         for plan in SavingsPlan.objects.filter(status='active', maturity_date=target_date):
-            if already_sent_today(SavingsMaturityReminder, plan.user.email):
-                continue
-            try:
-                if SavingsMaturityReminder(plan).send():
-                    sent_count += 1
-            except Exception:
-                logger.exception(
-                    "Failed to send savings maturity reminder for plan %s", plan.pk
-                )
+            if deliver_once(SavingsMaturityReminder, plan, target_date):
+                sent_count += 1
 
         self.stdout.write(f"Sent {sent_count} reminder(s) for {target_date}.")

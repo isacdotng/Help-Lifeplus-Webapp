@@ -7,10 +7,10 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
-      # - key: DATABASE_URL
-      #   fromDatabase:
-      #     name: prudentcorp_db
-      #     property: connectionString
+      # Set the actual value in the Render dashboard. Required: settings.py
+      # raises ImproperlyConfigured when DEBUG is false and this is missing.
+      - key: DATABASE_URL
+        sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG
@@ -39,6 +39,12 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
+      # Must point at the SAME database as the web service -- Render does not
+      # share env vars between services. Without it the cron would fall back to
+      # an empty SQLite file and silently send nothing (settings.py now raises
+      # instead, since DJANGO_DEBUG is false here).
+      - key: DATABASE_URL
+        sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG

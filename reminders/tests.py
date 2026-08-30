@@ -47,12 +47,16 @@ def make_loan(user, **overrides):
 
 
 def make_savings_plan(user, **overrides):
-    account = PaymentAccount.objects.create(
-        plan_type='Ordinary', account_name='Prudent',
-        account_number='0123456789', bank_name='Test Bank',
+    plan_type = overrides.get('plan_type', 'Ordinary')
+    account, _ = PaymentAccount.objects.get_or_create(
+        plan_type=plan_type,
+        defaults=dict(
+            account_name='Prudent', account_number='0123456789',
+            bank_name='Test Bank',
+        ),
     )
     defaults = dict(
-        user=user, plan_type='Ordinary', payment_account=account,
+        user=user, plan_type=plan_type, payment_account=account,
         amount=Decimal('5000'), status='active',
     )
     defaults.update(overrides)
@@ -145,6 +149,45 @@ class SendDueRemindersCommandTests(TestCase):
         call_command('send_due_reminders')
 
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_member_with_two_loans_due_same_day_gets_a_reminder_for_each(self):
+        user = make_user('twoloans@example.com')
+        make_loan(user, next_payment_date=self.due_date)
+        make_loan(user, next_payment_date=self.due_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(
+            [m.to for m in mail.outbox],
+            [['twoloans@example.com'], ['twoloans@example.com']],
+        )
+
+    def test_member_with_two_plans_maturing_same_day_gets_a_reminder_for_each(self):
+        user = make_user('twoplans@example.com')
+        make_savings_plan(user, plan_type='Ordinary', maturity_date=self.due_date)
+        make_savings_plan(user, plan_type='Special', maturity_date=self.due_date)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_a_failed_send_is_retried_on_the_next_run(self):
+        user = make_user('retry@example.com')
+        make_loan(user, next_payment_date=self.due_date)
+
+        with patch(
+            'reminders.notifications.LoanRepaymentReminder.send',
+            side_effect=Exception('smtp exploded'),
+        ):
+            call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 0)
+
+        call_command('send_due_reminders')
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['retry@example.com'])
 
     def test_a_failed_send_does_not_block_other_reminders_in_the_same_run(self):
         loan_user = make_user('borrower5@example.com')

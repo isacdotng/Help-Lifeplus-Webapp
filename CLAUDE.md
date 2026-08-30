@@ -13,11 +13,11 @@ Setup (no virtualenv is committed):
 pip install -r requirements.txt
 ```
 
-`DATABASE_URL` must be set even for local development — `prudent_proj/settings.py` parses it directly (`urlparse(os.getenv("DATABASE_URL"))`) with no SQLite fallback. `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
+`prudent_proj/settings.py` parses `DATABASE_URL` directly (`urlparse(os.getenv("DATABASE_URL"))`). If it is unset: with `DJANGO_DEBUG=True` the app falls back to local SQLite (`db.sqlite3`); with `DEBUG` false it raises `ImproperlyConfigured` on startup rather than silently using an empty SQLite file (this guard exists because a Render service that doesn't inherit `DATABASE_URL` would otherwise "succeed" while doing nothing). `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
 
 Migrations are **not committed** (`migrations/` is git-ignored). Generate them per app before migrating on a fresh checkout:
 ```bash
-python manage.py makemigrations accounts members savings loans mono audit
+python manage.py makemigrations accounts members savings loans mono audit reminders
 python manage.py migrate
 ```
 
@@ -39,7 +39,7 @@ Static files: `staticfiles/` is the committed `collectstatic` output served by W
 python manage.py collectstatic --no-input
 ```
 
-Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn prudent_proj.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). `reminders` has no models, so it is not in the `makemigrations` list. The sites row (pk=`SITE_ID`, default domain `app.prudentwomen.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn prudent_proj.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.prudentwomen.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 
 ## Architecture
 
@@ -50,7 +50,7 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 - `loans` — `LoanPlan`/`LoanTenure` → `LoanApplication` (with `Guarantor`s) → `Loan` → `LoanTransaction` (disbursement/repayment) lifecycle.
 - `mono` — Mono Open Banking integration (`MonoAccount`, `BankStatement`) used to pull and analyze a member's bank statement for loan-eligibility assessment (see `loans/utils.py:check_loan_eligibility` and `mono/utils.py`).
 - `herald` — third-party app used for notifications, wired at `/herald/`.
-- `reminders` — no models; holds `LoanRepaymentReminder`/`SavingsMaturityReminder` (herald `EmailNotification` subclasses) and the `send_due_reminders` management command that emails members `REMINDER_LEAD_DAYS` (default 7) before a loan repayment or savings-plan maturity date. Requires `django.contrib.sites` (`SITE_ID` / `SITE_DOMAIN`), which the reminders work added to `INSTALLED_APPS`.
+- `reminders` — `LoanRepaymentReminder`/`SavingsMaturityReminder` (herald `EmailNotification` subclasses) and the `send_due_reminders` management command that emails members `REMINDER_LEAD_DAYS` (default 7) before a loan repayment or savings-plan maturity date. Requires `django.contrib.sites` (`SITE_ID` / `SITE_DOMAIN`), which the reminders work added to `INSTALLED_APPS`. Has one model, `ReminderDelivery` — a row per reminder sent, keyed unique on `(notification_class, object_id, target_date)`; the command does `get_or_create` per object so a member with two loans due (or an Ordinary + Special plan maturing) the same day gets a reminder for each, and overlapping cron runs can't double-send. A failed send deletes its marker so the next run retries.
 
 **Auth model**: `AUTH_USER_MODEL = 'accounts.User'`, a custom `AbstractBaseUser` with `USERNAME_FIELD = 'email'` and an integer `role` field (`User.MEMBER = 1`, `User.ADMIN = 2`). Role-based redirect after login is handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), not by the `RoleMiddleware` described below.
 
