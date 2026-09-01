@@ -6,7 +6,7 @@ from django.views.generic import DetailView, CreateView
 from django.urls import reverse_lazy
 from .models import Member, MembershipApplication, PaymentVerification
 from audit.services import log_action
-from prudent_proj.csv_export import CSVExportMixin
+from help_lifeplus.csv_export import CSVExportMixin
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -20,7 +20,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from prudent_proj.paystack import initialize_transaction, verify_transaction
+from help_lifeplus.paystack import initialize_transaction, verify_transaction
 from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
 import logging

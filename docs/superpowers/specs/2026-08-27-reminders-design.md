@@ -112,7 +112,7 @@ and requires no new model.
 
 ### Settings / deploy
 
-- Add `"reminders"` to `INSTALLED_APPS` in `prudent_proj/settings.py`.
+- Add `"reminders"` to `INSTALLED_APPS` in `help_lifeplus/settings.py`.
 - Add `REMINDER_LEAD_DAYS` setting as above.
 - Add a second service of `type: cron` to `render.yaml`, alongside the
   existing `web` service under `services:`. Render does not share env vars

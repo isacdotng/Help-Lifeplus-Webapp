@@ -5,10 +5,10 @@ Click "New +" and select "Web Service"
 Choose your repository
 
 Fill in the following settings:
-Name: prudentcorp (or your preferred name)
+Name: help-lifeplus (or your preferred name)
 Environment: Python
 Build Command: ./build.sh
-Start Command: gunicorn PrudentCorp.wsgi:application
+Start Command: gunicorn help_lifeplus.wsgi:application
 
 Add Environment Variables:
 DJANGO_SECRET_KEY: Generate a secure key

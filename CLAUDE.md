@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Django web app for **Help-LifePLUS** (formerly branded "Prudent Women Cooperative" / "MMS Wof Hof") — a member-based thrift/cooperative society. It manages membership applications, member savings plans, loans (application → disbursement → repayment), Paystack payments, and Mono bank-statement integration used to reconcile pending member transactions against the co-op's own bank accounts.
+A Django web app for **Help-LifePlus** — a member-based thrift/cooperative society. It manages membership applications, member savings plans, loans (application → disbursement → repayment), Paystack payments, and Mono bank-statement integration used to reconcile pending member transactions against the co-op's own bank accounts.
 
 ## Commands
 
@@ -13,7 +13,7 @@ Setup (no virtualenv is committed):
 pip install -r requirements.txt
 ```
 
-`prudent_proj/settings.py` parses `DATABASE_URL` directly (`urlparse(os.getenv("DATABASE_URL"))`). If it is unset: with `DJANGO_DEBUG=True` the app falls back to local SQLite (`db.sqlite3`); with `DEBUG` false it raises `ImproperlyConfigured` on startup rather than silently using an empty SQLite file (this guard exists because a Render service that doesn't inherit `DATABASE_URL` would otherwise "succeed" while doing nothing). `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
+`help_lifeplus/settings.py` parses `DATABASE_URL` directly (`urlparse(os.getenv("DATABASE_URL"))`). If it is unset: with `DJANGO_DEBUG=True` the app falls back to local SQLite (`db.sqlite3`); with `DEBUG` false it raises `ImproperlyConfigured` on startup rather than silently using an empty SQLite file (this guard exists because a Render service that doesn't inherit `DATABASE_URL` would otherwise "succeed" while doing nothing). `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
 
 Migrations are **not committed** (`migrations/` is git-ignored). Generate them per app before migrating on a fresh checkout:
 ```bash
@@ -39,7 +39,7 @@ Static files: `staticfiles/` is the committed `collectstatic` output served by W
 python manage.py collectstatic --no-input
 ```
 
-Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn prudent_proj.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.prudentwomen.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 
 ## Architecture
 
@@ -54,7 +54,7 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 
 **Auth model**: `AUTH_USER_MODEL = 'accounts.User'`, a custom `AbstractBaseUser` with `USERNAME_FIELD = 'email'` and an integer `role` field (`User.MEMBER = 1`, `User.ADMIN = 2`). Role-based redirect after login is handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), not by the `RoleMiddleware` described below.
 
-**URL routing**: each app owns its own `urls.py` with an `app_name` namespace (`members`, `savings`, `loans`, `mono`); `accounts.urls` is mounted at the site root with no namespace. Root config is `prudent_proj/urls.py`. Cross-app view reuse happens directly — e.g. `members/urls.py` routes dashboard URLs to `accounts.views`.
+**URL routing**: each app owns its own `urls.py` with an `app_name` namespace (`members`, `savings`, `loans`, `mono`); `accounts.urls` is mounted at the site root with no namespace. Root config is `help_lifeplus/urls.py`. Cross-app view reuse happens directly — e.g. `members/urls.py` routes dashboard URLs to `accounts.views`.
 
 **Payments**: Paystack integration (init/verify/callback view pairs) is duplicated per-app in `members/views.py`, `savings/views.py`, and `loans/views.py` rather than shared — check the existing pattern in one before adding a new payment flow.
 
@@ -65,11 +65,11 @@ Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → mak
 ## Known unwired / dead code
 
 Several modules exist in the codebase but are not actually connected to anything — don't assume they're active without checking:
-- `celery`/`@shared_task` is used in `accounts/tasks.py`, but there is no Celery app instance (no `prudent_proj/celery.py`), no Celery broker settings, and `celery` isn't in `INSTALLED_APPS` — tasks decorated with `@shared_task` will run synchronously/inline at best, not as background jobs, unless this is wired up.
+- `celery`/`@shared_task` is used in `accounts/tasks.py`, but there is no Celery app instance (no `help_lifeplus/celery.py`), no Celery broker settings, and `celery` isn't in `INSTALLED_APPS` — tasks decorated with `@shared_task` will run synchronously/inline at best, not as background jobs, unless this is wired up.
 
 `accounts/middleware/` (`RoleMiddleware` and `SessionTrackingMiddleware`) and `accounts/models/session.py` (`UserSession`, only ever used by that middleware) have been removed — neither middleware was ever listed in `MIDDLEWARE` in `settings.py` or imported elsewhere, and `RoleMiddleware` also had a broken import (`detect_user_role`/`get_allowed_urls_for_role` didn't exist in `accounts.utils`), which used to make `python manage.py test` fail immediately on discovery. Role-based redirect after login remains handled explicitly in view code (`accounts.utils.detectUser` / `accounts.views`), as noted above.
 
 ## Notes
 
-- All secrets (`PAYSTACK_*`, `MONO_*`, `EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`, `DJANGO_SECRET_KEY`) are sourced via `decouple.config()` from environment variables / `.env` — don't hardcode credentials directly in `prudent_proj/settings.py`.
+- All secrets (`PAYSTACK_*`, `MONO_*`, `EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`, `DJANGO_SECRET_KEY`) are sourced via `decouple.config()` from environment variables / `.env` — don't hardcode credentials directly in `help_lifeplus/settings.py`.
 - There is a stray `txt` file at the repo root that looks like an older/aspirational `requirements.txt` (unpinned versions, references packages like `django-comments-xtd`, `celery`, `channels`, `cloudinary` that aren't in the real `requirements.txt`). It is not used by tooling — `requirements.txt` is the source of truth.

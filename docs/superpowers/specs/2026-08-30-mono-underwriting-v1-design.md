@@ -15,7 +15,7 @@ document.
 Author context: written after a full review of the existing `mono/` app
 (urls, views, `utils.py`, models, templates) and its integration points
 (`loans/utils.py::check_loan_eligibility`, the admin loan-review templates,
-`prudent_proj/settings.py` CSP block). See "Current state" below.
+`help_lifeplus/settings.py` CSP block). See "Current state" below.
 
 ---
 

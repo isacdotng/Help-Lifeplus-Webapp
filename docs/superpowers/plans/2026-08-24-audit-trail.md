@@ -30,7 +30,7 @@
 - Create: `audit/models.py`
 - Create: `audit/admin.py`
 - Create: `audit/tests.py`
-- Modify: `prudent_proj/settings.py` (`INSTALLED_APPS`, ~line 40-60)
+- Modify: `help_lifeplus/settings.py` (`INSTALLED_APPS`, ~line 40-60)
 - Test: `audit/tests.py`
 
 **Interfaces:**
@@ -39,7 +39,7 @@
 - [ ] **Step 1: Set up a local venv and confirm the existing test suite runs**
 
 ```bash
-cd /Users/jay/Code/Django/Prudent-Cooperative-main
+cd /Users/jay/Code/Django/Help-LifePlus-main
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -68,7 +68,7 @@ class AuditConfig(AppConfig):
 
 - [ ] **Step 4: Register the app in `INSTALLED_APPS`**
 
-In `prudent_proj/settings.py`, the current block (~line 40-60) reads:
+In `help_lifeplus/settings.py`, the current block (~line 40-60) reads:
 
 ```python
 INSTALLED_APPS = [
@@ -234,7 +234,7 @@ class AuditLogAdmin(admin.ModelAdmin):
 - [ ] **Step 11: Commit**
 
 ```bash
-git add audit prudent_proj/settings.py
+git add audit help_lifeplus/settings.py
 git commit -m "feat(audit): add AuditLog model and audit app scaffold"
 ```
 
@@ -398,7 +398,7 @@ git commit -m "feat(audit): add log_action and log_status_transition helpers"
 - Create: `audit/views.py`
 - Create: `audit/urls.py`
 - Create: `templates/audit/admin/audit_log_list.html`
-- Modify: `prudent_proj/urls.py`
+- Modify: `help_lifeplus/urls.py`
 - Modify: `templates/includes/admin_nav.html`
 - Test: `audit/tests.py` (append)
 
@@ -527,7 +527,7 @@ urlpatterns = [
 
 - [ ] **Step 5: Wire it into the root URLconf**
 
-In `prudent_proj/urls.py`, the current `urlpatterns` block reads:
+In `help_lifeplus/urls.py`, the current `urlpatterns` block reads:
 
 ```python
 urlpatterns = [
@@ -579,7 +579,7 @@ Follows the existing filter+table+pagination pattern from `templates/savings/adm
                         <nav aria-label="breadcrumb">
                             <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent mb-2">
                                 <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}"><span class="fas fa-home"></span></a></li>
-                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}">Help-LifePLUS</a></li>
+                                <li class="breadcrumb-item"><a href="{% url 'adminDashboard' %}">Help-LifePlus</a></li>
                                 <li class="breadcrumb-item active" aria-current="page">Audit Log</li>
                             </ol>
                         </nav>
@@ -749,7 +749,7 @@ Log in as an admin user and visit `/audit/admin/log/` — confirm the sidebar no
 - [ ] **Step 11: Commit**
 
 ```bash
-git add audit/views.py audit/urls.py templates/audit templates/includes/admin_nav.html prudent_proj/urls.py audit/tests.py
+git add audit/views.py audit/urls.py templates/audit templates/includes/admin_nav.html help_lifeplus/urls.py audit/tests.py
 git commit -m "feat(audit): add admin audit log list view, URL, template, and nav link"
 ```
 
@@ -1106,7 +1106,7 @@ class AdminTransactionUpdateAuditLogTests(TestCase):
             email='savings_audit_member@example.com', password='password',
         )
         account = PaymentAccount.objects.create(
-            plan_type='Special', account_name='Prudent',
+            plan_type='Special', account_name='Help-LifePlus',
             account_number='0123456780', bank_name='Test Bank'
         )
         self.plan = SavingsPlan.objects.create(

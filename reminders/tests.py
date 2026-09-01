@@ -51,7 +51,7 @@ def make_savings_plan(user, **overrides):
     account, _ = PaymentAccount.objects.get_or_create(
         plan_type=plan_type,
         defaults=dict(
-            account_name='Prudent', account_number='0123456789',
+            account_name='Help-LifePlus', account_number='0123456789',
             bank_name='Test Bank',
         ),
     )

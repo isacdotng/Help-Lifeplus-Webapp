@@ -11,8 +11,8 @@ from django.http import JsonResponse
 from decimal import Decimal
 import json
 import logging
-from prudent_proj.paystack import initialize_transaction, verify_transaction
-from prudent_proj.csv_export import CSVExportMixin
+from help_lifeplus.paystack import initialize_transaction, verify_transaction
+from help_lifeplus.csv_export import CSVExportMixin
 from members.models import Member
 from .utils import check_loan_eligibility
 from .models import (

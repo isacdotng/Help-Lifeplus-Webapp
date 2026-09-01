@@ -38,7 +38,7 @@ python manage.py migrate --noinput
 
 # Sync the django.contrib.sites row (pk=SITE_ID) to this deployment's domain so
 # herald builds correct absolute links in reminder emails. Idempotent; override
-# the domain with the SITE_DOMAIN env var (see prudent_proj/settings.py).
+# the domain with the SITE_DOMAIN env var (see help_lifeplus/settings.py).
 echo "Syncing site domain..."
 python manage.py shell -c "from django.conf import settings; from django.contrib.sites.models import Site; Site.objects.update_or_create(pk=settings.SITE_ID, defaults={'domain': settings.SITE_DOMAIN, 'name': settings.SITE_NAME})"
 

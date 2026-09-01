@@ -8,5 +8,5 @@ Outstanding balance: NGN {{ loan.loan_balance }}
 
 Please ensure funds are available to avoid a late payment.
 
-Help-LifePLUS
+Help-LifePlus
 {% endautoescape %}

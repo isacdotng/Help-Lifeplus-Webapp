@@ -108,7 +108,7 @@ class AdminDashboardSavingsDistributionTests(TestCase):
         self.admin = make_user('dist_admin@example.com', role=AccountsUser.ADMIN, is_staff=True)
         member = make_user('dist_member@example.com')
         account = PaymentAccount.objects.create(
-            plan_type='Ordinary', account_name='Prudent',
+            plan_type='Ordinary', account_name='Help-LifePlus',
             account_number='0122223333', bank_name='Test Bank'
         )
         plan = SavingsPlan.objects.create(user=member, plan_type='Ordinary', payment_account=account)
@@ -131,7 +131,7 @@ class AdminDashboardSavingsDistributionTests(TestCase):
 
 
 class PageTitleBlockTests(TestCase):
-    """Bug: base.html hardcoded <title>Help-LifePLUS - Home Page</title>
+    """Bug: base.html hardcoded <title>Help-LifePlus - Home Page</title>
     instead of wrapping it in {% block title %}...{% endblock %} -- every
     child template's own {% block title %} was silently ignored, so every
     page in the app showed the identical browser-tab title."""
@@ -147,7 +147,7 @@ class BrandingTests(TestCase):
     cooperative organisation can relabel and recolor the app without code
     changes. These tests confirm the values actually reach rendered pages,
     and that pages across the app render cleanly after the site-wide
-    Help-LifePLUS -> {{ site_name }} template substitution."""
+    Help-LifePlus -> {{ site_name }} template substitution."""
 
     def test_site_name_appears_on_public_home_page(self):
         from django.conf import settings

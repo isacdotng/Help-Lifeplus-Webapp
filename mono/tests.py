@@ -16,7 +16,7 @@ class ModelTests(TestCase):
         acc = LinkedBankAccount.objects.create(
             label="Ordinary savings", purpose="savings_deposit",
             mono_account_id="mono-123", institution_name="GTBank",
-            account_name="HELP LIFEPLUS COOP", account_number_masked="****6789",
+            account_name="Help-LifePlus Cooperative", account_number_masked="****6789",
         )
         self.assertEqual(acc.token_status, "ok")
         self.assertTrue(acc.is_active)

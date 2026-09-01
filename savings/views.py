@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from .forms import CreateDepositForm, PaymentAccountForm, SavingsPlanForm, SavingsTransactionForm
 import json
-from prudent_proj.paystack import initialize_transaction, verify_transaction
+from help_lifeplus.paystack import initialize_transaction, verify_transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from decimal import Decimal
@@ -18,7 +18,7 @@ import logging
 from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.utils import timezone
-from prudent_proj.csv_export import CSVExportMixin
+from help_lifeplus.csv_export import CSVExportMixin
 from django.http import FileResponse
 from .utils import generate_savings_receipt_pdf
 from django.contrib.auth.mixins import UserPassesTestMixin

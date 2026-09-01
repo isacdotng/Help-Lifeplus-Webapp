@@ -1,0 +1,157 @@
+Help-LifePlus DEPLOYMENT REQUIREMENTS
+====================================
+
+Project: Django 5.1 application (help_lifeplus)
+Primary production database: PostgreSQL
+Current preferred/ready target: Render
+Supported deployment target: Render
+
+
+1. COMMON REQUIREMENTS
+======================
+
+Accounts and external services
+------------------------------
+[ ] Git repository hosted on GitHub, GitLab, or another supported provider.
+[ ] Production PostgreSQL database with a complete DATABASE_URL.
+[ ] Production domain and DNS access.
+[ ] Paystack production or test credentials.
+[ ] Mono credentials if bank reconciliation will be enabled.
+[ ] Gmail SMTP credentials, or another configured SMTP provider.
+[ ] Confirm that the cooperative's banks are supported by Mono before enabling it.
+
+Required environment variables
+------------------------------
+[ ] DATABASE_URL
+    PostgreSQL URL, for example:
+    postgresql://USER:PASSWORD@HOST:5432/DATABASE
+
+[ ] DJANGO_SECRET_KEY
+    A long, unique production secret. Never reuse the fallback in settings.py.
+
+[ ] DJANGO_DEBUG=False
+
+[ ] PAYSTACK_PUBLIC_KEY
+[ ] PAYSTACK_SECRET_KEY
+
+[ ] MONO_PUBLIC_KEY
+[ ] MONO_SECRET_KEY
+
+[ ] EMAIL_HOST_USER
+[ ] EMAIL_HOST_PASSWORD
+
+Recommended/conditional environment variables
+---------------------------------------------
+[ ] SITE_NAME=Help-LifePlus
+[ ] SITE_DOMAIN=your-production-domain.example
+[ ] BRAND_PRIMARY_COLOR=#176B4D
+[ ] BRAND_PRIMARY_DARK_COLOR=#0E4934
+[ ] BRAND_ACCENT_COLOR=#E7B84B
+[ ] REMINDER_LEAD_DAYS=7
+
+[ ] MONO_RECONCILIATION_ENABLED=False
+    Keep False until a real supported bank account and Mono response have been
+    validated. Change to True only after acceptance testing.
+
+[ ] MONO_API_BASE=https://api.withmono.com
+[ ] MONO_STATEMENT_PERIOD=1month
+[ ] MONO_SNAPSHOT_MAX_AGE_MINUTES=90
+[ ] MONO_MATCH_AMOUNT_TOLERANCE=0.00
+[ ] MONO_MATCH_LOOKBACK_DAYS=3
+[ ] MONO_MATCH_LOOKAHEAD_DAYS=2
+[ ] MONO_RAW_RETENTION_DAYS=90
+
+Application prerequisites
+-------------------------
+[ ] Install Python dependencies from requirements.txt.
+[ ] Generate migrations for:
+    accounts members savings loans mono audit reminders
+[ ] Apply all migrations to the production PostgreSQL database.
+[ ] Run collectstatic where the hosting platform does not do it automatically.
+[ ] Create or confirm an administrator account.
+[ ] Confirm the django.contrib.sites row matches SITE_DOMAIN.
+[ ] Confirm ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS include the production host.
+[ ] Verify HTTPS, secure cookies, CSRF, login, logout, and password reset.
+
+Important migration warning
+---------------------------
+This repository currently ignores application migrations and generates them
+during build.sh. That matches the present Render workflow but is fragile across
+multiple environments. Before operating more than one production target, the
+recommended correction is to commit all application migration files and run
+only `python manage.py migrate --noinput` during release.
+
+
+2. RENDER DEPLOYMENT
+====================
+
+Current status
+--------------
+Render is already described by render.yaml and build.sh. It contains:
+
+- A Gunicorn web service: help-lifeplus
+- A daily reminder cron: send-due-reminders at 07:00 UTC
+- A weekly Mono retention cron: mono-purge-snapshots at 03:00 UTC Monday
+
+Render requirements
+-------------------
+[ ] Create or select a Render PostgreSQL database.
+[ ] Create the Blueprint from render.yaml, or configure equivalent services.
+[ ] Set DATABASE_URL separately on all three services:
+    - help-lifeplus
+    - send-due-reminders
+    - mono-purge-snapshots
+    Each must point to the same production database.
+
+[ ] Configure all required secrets separately on every service that imports
+    Django settings. Render does not automatically share service variables.
+[ ] Confirm the web service uses:
+    Build command: chmod +x build.sh && ./build.sh
+    Start command: gunicorn help_lifeplus.wsgi:application
+[ ] Confirm the two cron services install requirements but do not run build.sh.
+[ ] Attach the custom domain and update SITE_DOMAIN.
+[ ] Add the deployed/custom host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS if it
+    differs from app.help-lifeplus.org.
+[ ] Confirm the Python version. render.yaml currently requests Python 3.11,
+    while local verification has used Python 3.12. Standardize before release.
+
+Render release verification
+---------------------------
+[ ] Build completes and all migrations apply once.
+[ ] /, /login/, /members/, /savings/, /loans/, /audit/ return expected results.
+[ ] Admin login and role checks work.
+[ ] Static assets load without 404 responses.
+[ ] Paystack sandbox payment and callback complete successfully.
+[ ] SMTP sends a password-reset or controlled test message.
+[ ] send-due-reminders completes against the production database.
+[ ] mono-purge-snapshots completes against the production database.
+[ ] If Mono is enabled, link a controlled account, refresh its statement, and
+    check known matched and unmatched transactions.
+
+
+3. FINAL END-TO-END ACCEPTANCE CHECKLIST
+========================================
+
+[ ] Register and activate a new user.
+[ ] Submit and approve a membership application.
+[ ] Complete and verify membership payments through Paystack sandbox/live mode.
+[ ] Create savings plans; exercise deposit and withdrawal approval.
+[ ] Submit a loan with guarantor data; approve, disburse, and record repayment.
+[ ] Confirm all important administrative actions appear in the audit log.
+[ ] Export member, savings, loan, application, and transaction CSV files.
+[ ] Deliver reminder emails and confirm duplicate prevention.
+[ ] If enabled, test Mono account linking, refresh, match, no-match, stale data,
+    expired authorization, malformed response, and provider outage behavior.
+[ ] Confirm backup, restore, rollback, log access, and administrator ownership.
+
+
+4. CURRENT RELEASE DECISION
+===========================
+
+Render:
+READY FOR A CONTROLLED STAGING DEPLOYMENT after secrets, PostgreSQL, domains, and
+external-provider sandbox credentials are configured.
+
+Render is the sole supported deployment platform for this monolithic Django
+application. Alternative serverless deployment targets are outside the current
+project scope.

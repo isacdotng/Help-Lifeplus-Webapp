@@ -16,7 +16,7 @@ class SavingsTransactionTests(TestCase):
             email='member@example.com', password='password'
         )
         account = PaymentAccount.objects.create(
-            plan_type='Ordinary', account_name='Prudent',
+            plan_type='Ordinary', account_name='Help-LifePlus',
             account_number='0123456789', bank_name='Test Bank'
         )
         self.plan = SavingsPlan.objects.create(
@@ -115,7 +115,7 @@ class AdminTransactionUpdateAuditLogTests(TestCase):
         self.member.is_active = True
         self.member.save()
         account = PaymentAccount.objects.create(
-            plan_type='Special', account_name='Prudent',
+            plan_type='Special', account_name='Help-LifePlus',
             account_number='0123456780', bank_name='Test Bank'
         )
         self.plan = SavingsPlan.objects.create(
@@ -166,7 +166,7 @@ class AdminTransactionListViewContextTests(TestCase):
             email='list_ctx_member@example.com', password='password',
         )
         account = PaymentAccount.objects.create(
-            plan_type='Ordinary', account_name='Prudent',
+            plan_type='Ordinary', account_name='Help-LifePlus',
             account_number='0111111111', bank_name='Test Bank'
         )
         self.plan = SavingsPlan.objects.create(
@@ -212,7 +212,7 @@ class AdminTransactionExportViewTests(TestCase):
             email='export_member@example.com', password='password',
         )
         account = PaymentAccount.objects.create(
-            plan_type='Ordinary', account_name='Prudent',
+            plan_type='Ordinary', account_name='Help-LifePlus',
             account_number='0122222222', bank_name='Test Bank'
         )
         self.plan = SavingsPlan.objects.create(

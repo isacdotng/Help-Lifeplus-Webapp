@@ -25,7 +25,7 @@
 `herald/base.py` does `from django.contrib.sites.models import Site` at module
 level, and `NotificationBase.get_context_data()` calls
 `Site.objects.get_current()`. `django.contrib.sites` is commented out in this
-project's `INSTALLED_APPS` (`prudent_proj/settings.py:58`) with no `SITE_ID`
+project's `INSTALLED_APPS` (`help_lifeplus/settings.py:58`) with no `SITE_ID`
 set. This was verified directly:
 
 ```
@@ -52,7 +52,7 @@ templates don't reference `base_url`.
 ## Task 1: Enable `django.contrib.sites`, scaffold `reminders` app, first notification class
 
 **Files:**
-- Modify: `prudent_proj/settings.py`
+- Modify: `help_lifeplus/settings.py`
 - Create: `reminders/__init__.py`
 - Create: `reminders/apps.py`
 - Create: `reminders/management/__init__.py`
@@ -67,7 +67,7 @@ templates don't reference `base_url`.
 
 - [ ] **Step 1: Enable `django.contrib.sites` and scaffold the `reminders` app**
 
-In `prudent_proj/settings.py`, add `"django.contrib.sites"` to
+In `help_lifeplus/settings.py`, add `"django.contrib.sites"` to
 `INSTALLED_APPS` (near the other `django.contrib.*` entries) and set
 `SITE_ID = 1` right after `INSTALLED_APPS`. Also add
 `"reminders.apps.RemindersConfig"` to `INSTALLED_APPS`, alongside the other
@@ -228,7 +228,7 @@ Outstanding balance: NGN {{ loan.loan_balance }}
 
 Please ensure funds are available to avoid a late payment.
 
-Help-LifePLUS
+Help-LifePlus
 {% endautoescape %}
 ```
 
@@ -247,7 +247,7 @@ Create `templates/herald/html/loan_repayment_reminder.html`:
 
 <p>Please ensure funds are available to avoid a late payment.</p>
 
-<p>Help-LifePLUS</p>
+<p>Help-LifePlus</p>
 ```
 
 - [ ] **Step 6: Run test to verify it passes**
@@ -258,7 +258,7 @@ Expected: PASS
 - [ ] **Step 7: Commit**
 
 ```bash
-git add prudent_proj/settings.py reminders/ templates/herald/
+git add help_lifeplus/settings.py reminders/ templates/herald/
 git commit -m "feat(reminders): scaffold reminders app, enable sites framework for herald, add LoanRepaymentReminder"
 ```
 
@@ -293,7 +293,7 @@ from .notifications import LoanRepaymentReminder, SavingsMaturityReminder
 ```python
 def make_savings_plan(user, **overrides):
     account = PaymentAccount.objects.create(
-        plan_type='Ordinary', account_name='Prudent',
+        plan_type='Ordinary', account_name='Help-LifePlus',
         account_number='0123456789', bank_name='Test Bank',
     )
     defaults = dict(
@@ -355,7 +355,7 @@ Your {{ plan.get_plan_type_display }} savings plan is approaching its maturity d
 Maturity date: {{ plan.maturity_date }}
 Current balance: NGN {{ plan.amount }}
 
-Help-LifePLUS
+Help-LifePlus
 {% endautoescape %}
 ```
 
@@ -371,7 +371,7 @@ Create `templates/herald/html/savings_maturity_reminder.html`:
   <li>Current balance: NGN {{ plan.amount }}</li>
 </ul>
 
-<p>Help-LifePLUS</p>
+<p>Help-LifePlus</p>
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
@@ -391,7 +391,7 @@ git commit -m "feat(reminders): add SavingsMaturityReminder notification class"
 ## Task 3: `send_due_reminders` management command
 
 **Files:**
-- Modify: `prudent_proj/settings.py`
+- Modify: `help_lifeplus/settings.py`
 - Create: `reminders/management/commands/send_due_reminders.py`
 - Modify: `reminders/tests.py`
 
@@ -401,7 +401,7 @@ git commit -m "feat(reminders): add SavingsMaturityReminder notification class"
 
 - [ ] **Step 1: Add the `REMINDER_LEAD_DAYS` setting**
 
-In `prudent_proj/settings.py`, near the other `config(...)` calls (e.g. next
+In `help_lifeplus/settings.py`, near the other `config(...)` calls (e.g. next
 to `EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`), add:
 
 ```python
@@ -574,7 +574,7 @@ Expected: PASS — all tests in `reminders/tests.py`, including
 - [ ] **Step 6: Commit**
 
 ```bash
-git add prudent_proj/settings.py reminders/management/
+git add help_lifeplus/settings.py reminders/management/
 git commit -m "feat(reminders): add send_due_reminders management command"
 ```
 
@@ -600,16 +600,16 @@ Modify `render.yaml` so the `services:` list has a second entry, of
 ```yaml
 services:
   - type: web
-    name: prudentcorp
+    name: help-lifeplus
     env: python
     buildCommand: chmod +x build.sh && ./build.sh
-    startCommand: gunicorn prudent_proj.wsgi:application
+    startCommand: gunicorn help_lifeplus.wsgi:application
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
       # - key: DATABASE_URL
       #   fromDatabase:
-      #     name: prudentcorp_db
+      #     name: help_lifeplus_db
       #     property: connectionString
       - key: DJANGO_SECRET_KEY
         generateValue: true
@@ -653,8 +653,8 @@ services:
       - key: EMAIL_HOST_PASSWORD
         sync: false
 # databases:
-#   - name: prudentcorp_db
-#     databaseName: prudentcorp
+#   - name: help_lifeplus_db
+#     databaseName: help_lifeplus
 #     plan: free
 ```
 

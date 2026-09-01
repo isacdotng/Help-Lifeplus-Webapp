@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: prudentcorp
+    name: help-lifeplus
     env: python
     buildCommand: chmod +x build.sh && ./build.sh
-    startCommand: gunicorn prudent_proj.wsgi:application
+    startCommand: gunicorn help_lifeplus.wsgi:application
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
@@ -95,6 +95,6 @@ services:
       - key: EMAIL_HOST_PASSWORD
         sync: false
 # databases:
-#   - name: prudentcorp_db
-#     databaseName: prudentcorp
+#   - name: help_lifeplus_db
+#     databaseName: help_lifeplus
 #     plan: free
