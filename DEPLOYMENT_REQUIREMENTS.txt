@@ -68,6 +68,9 @@ Application prerequisites
     accounts members savings loans mono audit reminders
 [ ] Apply all migrations to the production PostgreSQL database.
 [ ] Run collectstatic where the hosting platform does not do it automatically.
+[ ] Configure durable media storage for admin-uploaded branding logos, member
+    pictures, and payment evidence. Render's ephemeral filesystem must not be
+    treated as permanent storage; use a persistent disk or external object store.
 [ ] Create or confirm an administrator account.
 [ ] Confirm the django.contrib.sites row matches SITE_DOMAIN.
 [ ] Confirm ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS include the production host.

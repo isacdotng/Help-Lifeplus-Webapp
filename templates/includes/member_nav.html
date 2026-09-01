@@ -2,7 +2,7 @@
 
 <nav class="navbar navbar-light col-12 d-md-none">
     <a class="navbar-brand mr-lg-5" href="{% url 'members:memberDashboard' %}">
-        <h6 class="mt-1 ml-2">{{ site_name }}</h6>
+        <img class="site-logo site-logo-nav" src="{{ brand_logo_url }}" alt="{{ site_name }} logo">
     </a>
     <div class="d-flex align-items-center">
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarMenu" aria-controls="sidebarMenu" aria-expanded="false" aria-label="Toggle navigation">
@@ -14,7 +14,9 @@
 <!-- Desktop Navigation -->
 <nav id="sidebarMenu" class="sidebar d-md-block collapse">
     <div class="sidebar-sticky pt-4 mx-auto">
-        <a href="{% url 'members:memberDashboard' %}" class="brand-mark">{{ site_name }}</a>
+        <a href="{% url 'members:memberDashboard' %}" class="brand-mark" aria-label="{{ site_name }} dashboard">
+            <img class="site-logo site-logo-sidebar" src="{{ brand_logo_inverse_url }}" alt="{{ site_name }} logo">
+        </a>
 
         <div class="user-card d-flex align-items-center justify-content-between justify-content-md-start pb-4">
             <div class="d-flex align-items-center">

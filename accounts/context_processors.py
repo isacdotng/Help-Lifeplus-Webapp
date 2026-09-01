@@ -1,20 +1,44 @@
-from urllib.parse import uses_relative
-from accounts.models import UserProfile, User
+from accounts.models import SiteBranding, UserProfile
 from members.models import Member
 from django.conf import settings
+from django.templatetags.static import static
 
 
-def branding(request):
-    """Cooperative-organisation branding: site name and brand palette,
-    sourced from settings (env-configurable) so a deployment can relabel
-    and recolor the whole app without touching templates."""
+def get_branding_values():
+    """Return the canonical template branding values for pages and emails."""
+    branding_settings = SiteBranding.objects.first()
+    primary_logo_url = (
+        branding_settings.primary_logo.url
+        if branding_settings and branding_settings.primary_logo
+        else static('assets/img/gv-logo.png')
+    )
+    inverse_logo_url = (
+        branding_settings.inverse_logo.url
+        if branding_settings and branding_settings.inverse_logo
+        else primary_logo_url
+    )
+    favicon_url = (
+        branding_settings.favicon.url
+        if branding_settings and branding_settings.favicon
+        else primary_logo_url
+    )
+
     return {
         'site_name': settings.SITE_NAME,
+        'site_branding': branding_settings,
+        'brand_logo_url': primary_logo_url,
+        'brand_logo_inverse_url': inverse_logo_url,
+        'brand_favicon_url': favicon_url,
         'brand_primary_color': settings.BRAND_PRIMARY_COLOR,
         'brand_primary_dark_color': settings.BRAND_PRIMARY_DARK_COLOR,
         'brand_accent_color': settings.BRAND_ACCENT_COLOR,
         'MONO_RECONCILIATION_ENABLED': settings.MONO_RECONCILIATION_ENABLED,
     }
+
+
+def branding(request):
+    """Expose admin-managed logos and environment-managed brand values globally."""
+    return get_branding_values()
 
 
 def get_member(request):

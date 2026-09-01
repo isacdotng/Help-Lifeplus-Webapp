@@ -7,7 +7,7 @@ from decimal import Decimal
 from members.tests import make_application, make_user
 from members.models import MembershipApplication
 from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
-from .models import User as AccountsUser
+from .models import SiteBranding, User as AccountsUser
 from .utils import detectUser
 from audit.services import log_action
 
@@ -171,3 +171,66 @@ class BrandingTests(TestCase):
         from django.conf import settings
         response = self.client.get(reverse('admin_login'))
         self.assertContains(response, f'{settings.SITE_NAME} Portal')
+
+    def test_default_logo_is_used_across_public_and_auth_pages(self):
+        for name in ('home', 'login', 'admin_login', 'registerMember'):
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                self.assertContains(response, '/static/assets/img/gv-logo.png')
+
+    def test_admin_uploaded_logo_and_favicon_replace_static_fallbacks(self):
+        branding = SiteBranding.objects.create()
+        branding.primary_logo.name = 'branding/logos/primary.png'
+        branding.inverse_logo.name = 'branding/logos/inverse.png'
+        branding.favicon.name = 'branding/favicons/favicon.png'
+        branding.save()
+
+        response = self.client.get(reverse('home'))
+
+        self.assertContains(response, '/media/branding/logos/primary.png')
+        self.assertContains(response, '/media/branding/favicons/favicon.png')
+        self.assertNotContains(response, '/static/assets/img/favicon/fav-logo.png')
+
+    def test_site_branding_is_a_singleton(self):
+        SiteBranding.objects.create()
+        SiteBranding.objects.create()
+        self.assertEqual(SiteBranding.objects.count(), 1)
+
+    def test_site_branding_is_manageable_in_django_admin(self):
+        admin = User.objects.create_user(
+            first_name='Brand', last_name='Admin', username='brand-admin',
+            email='brand-admin@example.com', password='p',
+        )
+        admin.is_active = True
+        admin.is_admin = True
+        admin.is_staff = True
+        admin.is_superuser = True
+        admin.save()
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse('admin:accounts_sitebranding_changelist'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Site branding')
+
+    def test_django_admin_shell_uses_uploaded_logo(self):
+        branding = SiteBranding.objects.create()
+        branding.primary_logo.name = 'branding/logos/admin-primary.png'
+        branding.save()
+        admin = User.objects.create_user(
+            first_name='Shell', last_name='Admin', username='shell-admin',
+            email='shell-admin@example.com', password='p',
+        )
+        admin.is_active = admin.is_admin = admin.is_staff = admin.is_superuser = True
+        admin.save()
+        self.client.force_login(admin)
+
+        response = self.client.get(reverse('admin:index'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '/media/branding/logos/admin-primary.png')
+
+        self.client.logout()
+        login_response = self.client.get(reverse('admin:login'))
+        self.assertEqual(login_response.status_code, 200)
+        self.assertContains(login_response, '/media/branding/logos/admin-primary.png')

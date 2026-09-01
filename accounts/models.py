@@ -160,3 +160,44 @@ class UserProfile(models.Model):
             # self.location = Point(float(self.longitude), float(self.latitude))
             # return super(UserProfile, self).save(*args, **kwargs)
         # return super(UserProfile, self).save(*args, **kwargs)
+
+
+class SiteBranding(models.Model):
+    """Singleton logo configuration shared by public and authenticated pages."""
+
+    primary_logo = models.ImageField(
+        upload_to='branding/logos/',
+        blank=True,
+        null=True,
+        help_text='Main logo for light page backgrounds.',
+    )
+    inverse_logo = models.ImageField(
+        upload_to='branding/logos/',
+        blank=True,
+        null=True,
+        help_text='Optional alternate logo for dark backgrounds. The main logo is used if omitted.',
+    )
+    favicon = models.ImageField(
+        upload_to='branding/favicons/',
+        blank=True,
+        null=True,
+        help_text='Optional square browser icon. The main logo is used if omitted.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Site branding'
+        verbose_name_plural = 'Site branding'
+
+    def save(self, *args, **kwargs):
+        if SiteBranding.objects.filter(pk=1).exists():
+            kwargs.pop('force_insert', None)
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        """Keep the singleton row available; admins can clear individual images."""
+        return None
+
+    def __str__(self):
+        return 'Site branding and logos'

@@ -7,8 +7,8 @@
 {% block content %}
 <nav class="navbar navbar-dark navbar-theme-primary col-12 d-md-none">
     <a class="navbar-brand mr-lg-5" href="#">
-        <img class="navbar-brand-dark" src="{% static './assets/img/gv-logo.png' %}" alt="{{ site_name }} Logo" />
-        <img class="navbar-brand-light" src="{% static './assets/img/gv-logo2.png' %}" alt="{{ site_name }} Logo Dark" />
+        <img class="navbar-brand-dark" src="{{ brand_logo_url }}" alt="{{ site_name }} Logo" />
+        <img class="navbar-brand-light" src="{{ brand_logo_inverse_url }}" alt="{{ site_name }} Logo Dark" />
         <h6 style="font-weight: bold; color: white;" class="mt-1 ml-2">{{ site_name }}</h6>
     </a>
     <div class="d-flex align-items-center">

@@ -461,7 +461,9 @@ DAISY_SETTINGS = {
     'SITE_TITLE': 'Help-LifePlus Admin',  # The title of the site
     'SITE_HEADER': 'Administration',  # Header text displayed in the admin panel
     'INDEX_TITLE': 'Hi, welcome to your dashboard',  # The title for the index page of dashboard
-    'SITE_LOGO': '/static/admin/img/daisyui-logomark.svg',  # Path to the logo image displayed in the sidebar
+    # Static fallback; AccountsConfig replaces this per request with the
+    # administrator-managed SiteBranding logo.
+    'SITE_LOGO': '/static/assets/img/gv-logo.png',
     'EXTRA_STYLES': [],  # List of extra stylesheets to be loaded in base.html (optional)
     'EXTRA_SCRIPTS': [],  # List of extra script URLs to be loaded in base.html (optional)
     'LOAD_FULL_STYLES': False,  # If True, loads full DaisyUI components in the admin (useful if you have custom template overrides)

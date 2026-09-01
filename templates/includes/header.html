@@ -3,7 +3,8 @@
     <nav id="navbar-main" class="navbar navbar-expand-lg navbar-light py-2">
         <div class="container">
             <a class="navbar-brand" href="{% url 'home' %}">
-                <h4 class="mb-0">{{ site_name }}</h4>
+                <img class="site-logo site-logo-nav" src="{{ brand_logo_url }}" alt="{{ site_name }} logo">
+                <span class="visually-hidden">{{ site_name }}</span>
             </a>
 
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar_global"
