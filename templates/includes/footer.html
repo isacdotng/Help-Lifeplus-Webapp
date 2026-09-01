@@ -8,6 +8,26 @@
                 <p class="mb-0" style="font-size: 0.9rem;">
                     A cooperative community built to help members build, contribute and grow.
                 </p>
+                {% if contact_phone or contact_address %}
+                <address class="mt-3 mb-0" style="font-size: 0.9rem;">
+                    {% if contact_phone %}
+                    <div class="mb-1"><i class="fas fa-phone me-2" aria-hidden="true"></i><a href="tel:{{ contact_phone|cut:' ' }}">{{ contact_phone }}</a></div>
+                    {% endif %}
+                    {% if contact_address %}
+                    <div><i class="fas fa-map-marker-alt me-2" aria-hidden="true"></i>{{ contact_address|linebreaksbr }}</div>
+                    {% endif %}
+                </address>
+                {% endif %}
+                {% if facebook_url or instagram_url or twitter_url or linkedin_url or youtube_url or whatsapp_url %}
+                <nav class="d-flex gap-3 mt-3" aria-label="Social media">
+                    {% if facebook_url %}<a href="{{ facebook_url }}" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>{% endif %}
+                    {% if instagram_url %}<a href="{{ instagram_url }}" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>{% endif %}
+                    {% if twitter_url %}<a href="{{ twitter_url }}" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)"><i class="fab fa-x-twitter"></i></a>{% endif %}
+                    {% if linkedin_url %}<a href="{{ linkedin_url }}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>{% endif %}
+                    {% if youtube_url %}<a href="{{ youtube_url }}" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><i class="fab fa-youtube"></i></a>{% endif %}
+                    {% if whatsapp_url %}<a href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><i class="fab fa-whatsapp"></i></a>{% endif %}
+                </nav>
+                {% endif %}
             </div>
 
             <div class="col-6 col-md-3 col-lg-2">

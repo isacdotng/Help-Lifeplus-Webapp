@@ -20,7 +20,23 @@ admin.site.register(UserProfile )
 
 @admin.register(SiteBranding)
 class SiteBrandingAdmin(admin.ModelAdmin):
-    fields = ('primary_logo', 'inverse_logo', 'favicon', 'updated_at')
+    fieldsets = (
+        ('Logos', {
+            'fields': ('primary_logo', 'inverse_logo', 'favicon'),
+        }),
+        ('Contact details', {
+            'fields': ('contact_phone', 'contact_address'),
+        }),
+        ('Social media', {
+            'fields': (
+                'facebook_url', 'instagram_url', 'twitter_url',
+                'linkedin_url', 'youtube_url', 'whatsapp_url',
+            ),
+        }),
+        ('Record information', {
+            'fields': ('updated_at',),
+        }),
+    )
     readonly_fields = ('updated_at',)
 
     def has_add_permission(self, request):

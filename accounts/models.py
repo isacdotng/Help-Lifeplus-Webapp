@@ -163,7 +163,7 @@ class UserProfile(models.Model):
 
 
 class SiteBranding(models.Model):
-    """Singleton logo configuration shared by public and authenticated pages."""
+    """Singleton branding and public contact details shared across the site."""
 
     primary_logo = models.ImageField(
         upload_to='branding/logos/',
@@ -183,6 +183,27 @@ class SiteBranding(models.Model):
         null=True,
         help_text='Optional square browser icon. The main logo is used if omitted.',
     )
+    contact_phone = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text='Public contact number, including the country code where applicable.',
+    )
+    contact_address = models.TextField(
+        blank=True,
+        help_text='Public office or postal address.',
+    )
+    facebook_url = models.URLField(blank=True)
+    instagram_url = models.URLField(blank=True)
+    twitter_url = models.URLField(
+        blank=True,
+        verbose_name='X (Twitter) URL',
+    )
+    linkedin_url = models.URLField(blank=True)
+    youtube_url = models.URLField(blank=True)
+    whatsapp_url = models.URLField(
+        blank=True,
+        help_text='Use a complete link such as https://wa.me/2348000000000.',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -200,4 +221,4 @@ class SiteBranding(models.Model):
         return None
 
     def __str__(self):
-        return 'Site branding and logos'
+        return 'Site branding and contact details'

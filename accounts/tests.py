@@ -196,6 +196,38 @@ class BrandingTests(TestCase):
         SiteBranding.objects.create()
         self.assertEqual(SiteBranding.objects.count(), 1)
 
+    def test_admin_contact_details_and_social_links_render_publicly(self):
+        SiteBranding.objects.create(
+            contact_phone='+234 800 123 4567',
+            contact_address='12 Community Road\nLagos, Nigeria',
+            facebook_url='https://facebook.com/help-lifeplus',
+            instagram_url='https://instagram.com/help-lifeplus',
+            twitter_url='https://x.com/help-lifeplus',
+            linkedin_url='https://linkedin.com/company/help-lifeplus',
+            youtube_url='https://youtube.com/@help-lifeplus',
+            whatsapp_url='https://wa.me/2348001234567',
+        )
+
+        for route_name in ('home', 'contact'):
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertContains(response, '+234 800 123 4567')
+                self.assertContains(response, '12 Community Road')
+                self.assertContains(response, 'https://facebook.com/help-lifeplus')
+                self.assertContains(response, 'https://instagram.com/help-lifeplus')
+                self.assertContains(response, 'https://x.com/help-lifeplus')
+                self.assertContains(response, 'https://linkedin.com/company/help-lifeplus')
+                self.assertContains(response, 'https://youtube.com/@help-lifeplus')
+                self.assertContains(response, 'https://wa.me/2348001234567')
+
+    def test_empty_contact_and_social_fields_do_not_render_dead_links(self):
+        SiteBranding.objects.create()
+
+        response = self.client.get(reverse('contact'))
+
+        self.assertNotContains(response, 'aria-label="Facebook"')
+        self.assertNotContains(response, 'href="tel:"')
+
     def test_site_branding_is_manageable_in_django_admin(self):
         admin = User.objects.create_user(
             first_name='Brand', last_name='Admin', username='brand-admin',
