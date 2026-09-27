@@ -17,23 +17,10 @@ pip install -r requirements.txt
 echo "Collecting static files..."
 python manage.py collectstatic --no-input
 
-# Create initial migrations for apps without migrations
-echo "Creating initial migrations for apps..."
-python manage.py makemigrations accounts
-python manage.py makemigrations members
-python manage.py makemigrations savings
-python manage.py makemigrations loans
-python manage.py makemigrations mono
-python manage.py makemigrations audit
-python manage.py makemigrations reminders
-
-# Run migrations with more verbose output and in a specific order
+# Apply the committed migration graph. Migration files are source code and
+# must be reviewed and committed before deployment, never generated at build
+# time.
 echo "Running migrations..."
-python manage.py migrate auth --noinput
-python manage.py migrate contenttypes --noinput
-python manage.py migrate admin --noinput
-python manage.py migrate sessions --noinput
-python manage.py migrate sites --noinput
 python manage.py migrate --noinput
 
 # Sync the django.contrib.sites row (pk=SITE_ID) to this deployment's domain so

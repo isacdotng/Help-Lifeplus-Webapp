@@ -48,6 +48,9 @@ Recommended/conditional environment variables
 [ ] BRAND_PRIMARY_DARK_COLOR=#0E4934
 [ ] BRAND_ACCENT_COLOR=#E7B84B
 [ ] REMINDER_LEAD_DAYS=7
+[ ] SECURE_HSTS_SECONDS=31536000
+[ ] SECURE_HSTS_INCLUDE_SUBDOMAINS=True
+[ ] SECURE_HSTS_PRELOAD=True
 
 [ ] MONO_RECONCILIATION_ENABLED=False
     Keep False until a real supported bank account and Mono response have been
@@ -64,9 +67,9 @@ Recommended/conditional environment variables
 Application prerequisites
 -------------------------
 [ ] Install Python dependencies from requirements.txt.
-[ ] Generate migrations for:
-    accounts members savings loans mono audit reminders
-[ ] Apply all migrations to the production PostgreSQL database.
+[ ] Confirm `python manage.py makemigrations --check --dry-run` reports no
+    model changes without migrations.
+[ ] Apply all committed migrations to the production PostgreSQL database.
 [ ] Run collectstatic where the hosting platform does not do it automatically.
 [ ] Configure durable media storage for admin-uploaded branding logos, member
     pictures, and payment evidence. Render's ephemeral filesystem must not be
@@ -76,13 +79,11 @@ Application prerequisites
 [ ] Confirm ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS include the production host.
 [ ] Verify HTTPS, secure cookies, CSRF, login, logout, and password reset.
 
-Important migration warning
----------------------------
-This repository currently ignores application migrations and generates them
-during build.sh. That matches the present Render workflow but is fragile across
-multiple environments. Before operating more than one production target, the
-recommended correction is to commit all application migration files and run
-only `python manage.py migrate --noinput` during release.
+Migration policy
+----------------
+Application migration files are committed and reviewed as source code.
+build.sh only runs `python manage.py migrate --noinput`; it must never generate
+new migrations during deployment.
 
 
 2. RENDER DEPLOYMENT

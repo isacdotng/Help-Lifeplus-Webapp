@@ -15,7 +15,7 @@ pip install -r requirements.txt
 
 `help_lifeplus/settings.py` parses `DATABASE_URL` directly (`urlparse(os.getenv("DATABASE_URL"))`). If it is unset: with `DJANGO_DEBUG=True` the app falls back to local SQLite (`db.sqlite3`); with `DEBUG` false it raises `ImproperlyConfigured` on startup rather than silently using an empty SQLite file (this guard exists because a Render service that doesn't inherit `DATABASE_URL` would otherwise "succeed" while doing nothing). `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
 
-Migrations are **not committed** (`migrations/` is git-ignored). Generate them per app before migrating on a fresh checkout:
+Application migrations are committed. After changing a model, generate and review the relevant migration, then apply the committed migration graph:
 ```bash
 python manage.py makemigrations accounts members savings loans mono audit reminders
 python manage.py migrate
@@ -39,7 +39,7 @@ Static files: `staticfiles/` is the committed `collectstatic` output served by W
 python manage.py collectstatic --no-input
 ```
 
-Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → makemigrations per app → migrate → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → apply committed migrations → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 
 ## Architecture
 

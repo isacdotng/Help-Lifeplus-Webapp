@@ -68,7 +68,7 @@ INSTALLED_APPS = [
     'crispy_forms',
     'crispy_bootstrap5',
     'widget_tweaks',
-    "herald",
+    "help_lifeplus.apps.HeraldConfig",
 ]
 
 SITE_ID = 1
@@ -187,6 +187,7 @@ if not DEBUG:
 
 # Security
 CSRF_TRUSTED_ORIGINS = ['https://*.help-lifeplus.org']
+X_FRAME_OPTIONS = 'DENY'
 
 # These were set in .env but never actually read here, so they had no
 # effect. Gated on `not DEBUG` so local development (plain HTTP) isn't
@@ -195,6 +196,11 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
     SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=True, cast=bool)
     CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', default=True, cast=bool)
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=31536000, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = config(
+        'SECURE_HSTS_INCLUDE_SUBDOMAINS', default=True, cast=bool
+    )
+    SECURE_HSTS_PRELOAD = config('SECURE_HSTS_PRELOAD', default=True, cast=bool)
 
 
 # Password validation
@@ -470,6 +476,9 @@ DAISY_SETTINGS = {
     'SHOW_CHANGELIST_FILTER': False,  # If True, the filter sidebar will open by default on changelist views
     'DONT_SUPPORT_ME': False, # Hide github link in sidebar footer
     'SIDEBAR_FOOTNOTE': '', # add footnote to sidebar
+    # django-daisy defaults this to SAMEORIGIN and applies it after settings
+    # load, so configure DENY here as well as in the project security settings.
+    'X_FRAME_OPTIONS': 'DENY',
     'APPS_REORDER': {
         # Custom configurations for third-party apps that can't be modified directly in their `apps.py`
         'auth': {
