@@ -124,13 +124,13 @@ Deleting plugin data/tables is a separate, explicit data-retention operation, no
 ## Verification
 
 ```bash
-python manage.py test --settings=prudent_proj.test_settings
+python manage.py test --settings=help_lifeplus.test_settings
 ```
 
 For a disposable local PostgreSQL server, supply its port explicitly:
 
 ```bash
-DATABASE_URL='' HLP_TEST_PG_PORT=55439 python manage.py test --settings=prudent_proj.postgres_test_settings --noinput
+DATABASE_URL='' HLP_TEST_PG_PORT=55439 python manage.py test --settings=help_lifeplus.postgres_test_settings --noinput
 ```
 
 These settings use localhost and a disposable `test_help_lifeplus` database. Never point this test configuration at a shared production cluster. Regression coverage includes admin ownership, exact contribution amounts, evidence and conflicting replays, blacklist changes, payout confirmation, notification rollback/retry, fresh migrations, physical plugin import removal, reciprocal allocations and last-slot contention.

@@ -10,7 +10,7 @@ from django.test import SimpleTestCase
 class PluginInstallationTests(SimpleTestCase):
     def run_isolated(self, code, *, enabled):
         env = {**os.environ, 'DATABASE_URL': '', 'DJANGO_DEBUG': 'True',
-               'DJANGO_SETTINGS_MODULE': 'prudent_proj.test_settings',
+               'DJANGO_SETTINGS_MODULE': 'help_lifeplus.test_settings',
                'HELP_LIFEPLUS_ENABLED': str(enabled),
                'HELP_LIFEPLUS_CONTRIBUTION_AMOUNT': '25.00'}
         result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR,
