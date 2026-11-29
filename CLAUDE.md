@@ -28,8 +28,8 @@ python manage.py runserver
 
 Tests use an isolated database and explicitly disable production HTTPS redirects:
 ```bash
-python manage.py test --settings=help_lifeplus.test_settings
-python manage.py test accounts --settings=help_lifeplus.test_settings
+DATABASE_URL='' DJANGO_DEBUG=True python manage.py test --settings=help_lifeplus.test_settings
+DATABASE_URL='' DJANGO_DEBUG=True python manage.py test accounts --settings=help_lifeplus.test_settings
 ```
 
 Static files: `staticfiles/` is the committed `collectstatic` output served by WhiteNoise; the `static/` source directory is git-ignored and auto-created by settings.py if missing.
