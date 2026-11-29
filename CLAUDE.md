@@ -15,7 +15,7 @@ pip install -r requirements.txt
 
 `help_lifeplus/settings.py` parses `DATABASE_URL` directly (`urlparse(os.getenv("DATABASE_URL"))`). If it is unset: with `DJANGO_DEBUG=True` the app falls back to local SQLite (`db.sqlite3`); with `DEBUG` false it raises `ImproperlyConfigured` on startup rather than silently using an empty SQLite file (this guard exists because a Render service that doesn't inherit `DATABASE_URL` would otherwise "succeed" while doing nothing). `.env` is loaded automatically via `load_dotenv()`. `PAYSTACK_PUBLIC_KEY`/`PAYSTACK_SECRET_KEY` are read with `decouple.config()` and have no default, so the app will crash on startup without them.
 
-Application migrations are committed. After changing a model, generate and review the relevant migration, then apply the committed migration graph:
+Host and plugin migrations are committed. Generate migrations only when changing models; a fresh checkout only needs `migrate`:
 ```bash
 python manage.py makemigrations accounts members savings loans mono audit reminders
 python manage.py migrate
@@ -26,11 +26,10 @@ Run the dev server:
 python manage.py runserver
 ```
 
-Tests (all `tests.py` files are currently the unedited Django boilerplate — no real test suite exists yet):
+Tests use an isolated database and explicitly disable production HTTPS redirects:
 ```bash
-python manage.py test                # all apps
-python manage.py test accounts       # single app
-python manage.py test accounts.tests.ClassName.test_method_name   # single test
+python manage.py test --settings=prudent_proj.test_settings
+python manage.py test accounts --settings=prudent_proj.test_settings
 ```
 
 Static files: `staticfiles/` is the committed `collectstatic` output served by WhiteNoise; the `static/` source directory is git-ignored and auto-created by settings.py if missing.
@@ -40,6 +39,9 @@ python manage.py collectstatic --no-input
 ```
 
 Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → apply committed migrations → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
+Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → apply committed migrations → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
+
+HELP-LIFEPLUS plugin: install all seven `apps.hlp_*` apps as one unit. `HELP_LIFEPLUS_ENABLED=False` removes app registration, routes and host dashboard content without deleting records. See `docs/help_lifeplus_installation.md` for the payment adapter contracts, durable notification delivery, concurrency guarantees and package installation. A positive `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT` is required before ledger creation or new allocations.
 
 ## Architecture
 

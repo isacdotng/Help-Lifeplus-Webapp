@@ -1,6 +1,8 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from uuid import uuid4
 from django.contrib import admin
 from django.core.management import call_command
 from django.db import IntegrityError, close_old_connections, connection, transaction
@@ -22,6 +24,7 @@ from .services import allocate_contribution
 
 User = get_user_model()
 EVENTS = []
+TEST_HLP_SETTINGS = {**settings.HELP_LIFEPLUS, "CONTRIBUTION_AMOUNT": "1.00"}
 
 
 def capture_audit(**payload):
@@ -32,9 +35,11 @@ def capture_notification(**payload):
     EVENTS.append(("notification", payload["event"]))
 
 
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
 class HELPDomainTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        cls.operator = User.objects.create_superuser(first_name="Ops", last_name="Admin", username="hlp-ops", email="hlp-ops@example.com", password="pw")
         cls.manager = Stage.objects.create(number=2, name="Manager", required_contributions=4, gross_amount=Decimal("100"), programme_deduction=Decimal("10"), net_payout=Decimal("90"))
         cls.pearl = Stage.objects.create(number=3, name="Pearl", required_contributions=16, gross_amount=Decimal("200"), programme_deduction=Decimal("20"), net_payout=Decimal("180"))
 
@@ -45,6 +50,12 @@ class HELPDomainTests(TestCase):
         user.save()
         return Member.objects.create(user=user, **kwargs)
 
+    def allocate(self, source, **kwargs):
+        key = kwargs.setdefault("idempotency_key", str(uuid4()))
+        kwargs.setdefault("payment_reference", key)
+        kwargs.setdefault("actor", self.operator)
+        return allocate_contribution(source, **kwargs)
+
     def test_eligibility_multiple_ledgers_and_history_progression(self):
         member = self.make_member("eligible")
         first = create_ledger(member)
@@ -53,7 +64,7 @@ class HELPDomainTests(TestCase):
         self.assertEqual(member.help_lifeplus_ledgers.count(), 2)
         self.assertEqual(find_next_fifo_target().ledger, first)
         for index in range(4):
-            allocate_contribution(second, amount="25.00", idempotency_key=f"manager-{index}")
+            self.allocate(second, amount="1.00", idempotency_key=f"manager-{index}")
         first.refresh_from_db()
         manager_progress = first.stage_progress.get(stage=self.manager)
         self.assertEqual(manager_progress.current_count, 4)
@@ -74,8 +85,8 @@ class HELPDomainTests(TestCase):
         source = create_ledger(self.make_member("source"))
         target = find_next_fifo_target()
         self.assertEqual(target.ledger, beneficiary)
-        first = allocate_contribution(source, amount="10", idempotency_key="event-1")
-        duplicate = allocate_contribution(source, amount="10", idempotency_key="event-1")
+        first = self.allocate(source, amount="1.00", idempotency_key="event-1")
+        duplicate = self.allocate(source, amount="1.00", idempotency_key="event-1")
         self.assertEqual(first.pk, duplicate.pk)
         target.refresh_from_db()
         self.assertEqual(target.current_count, 1)
@@ -83,10 +94,10 @@ class HELPDomainTests(TestCase):
     def test_source_ledger_cannot_fund_itself_and_does_not_block_fifo(self):
         source = create_ledger(self.make_member("self-source"))
         with self.assertRaises(NoEligibleFIFOTarget):
-            allocate_contribution(source, amount="10")
+            self.allocate(source, amount="1.00")
 
         beneficiary = create_ledger(self.make_member("self-beneficiary"))
-        contribution = allocate_contribution(source, amount="10", idempotency_key="not-self")
+        contribution = self.allocate(source, amount="1.00", idempotency_key="not-self")
         self.assertEqual(contribution.beneficiary_ledger, beneficiary)
         self.assertNotEqual(contribution.source_ledger, contribution.beneficiary_ledger)
 
@@ -95,7 +106,7 @@ class HELPDomainTests(TestCase):
         source = create_ledger(self.make_member("amount-source"))
         for amount in ("0", "-1.00"):
             with self.subTest(amount=amount), self.assertRaises(ValueError):
-                allocate_contribution(source, amount=amount)
+                self.allocate(source, amount=amount)
 
     @override_settings(HELP_LIFEPLUS={
         "MEMBER_MODEL": "members.Member", "MEMBER_USER_FIELD": "user",
@@ -103,7 +114,7 @@ class HELPDomainTests(TestCase):
         "AUDIT_HANDLER": "apps.hlp_contributions.tests.capture_audit",
         "NOTIFICATION_HANDLER": "apps.hlp_contributions.tests.capture_notification",
         "PAYMENT_HANDLER": None, "MANAGEMENT_PERMISSION_HANDLER": None,
-        "CONTRIBUTION_AMOUNT": "0.00",
+        "CONTRIBUTION_AMOUNT": "1.00",
     })
     def test_audit_and_notification_handlers_are_called(self):
         EVENTS.clear()
@@ -130,11 +141,11 @@ class HELPDomainTests(TestCase):
         beneficiary = create_ledger(self.make_member("audit-beneficiary"))
         source = create_ledger(self.make_member("audit-source"))
         for index in range(4):
-            allocate_contribution(
+            self.allocate(
                 source,
                 amount="1.00",
                 idempotency_key=f"audit-cascade-{index}",
-                actor=source.member.user,
+                actor=self.operator,
             )
         completion = AuditLog.objects.get(
             action="stage_completed",
@@ -166,7 +177,7 @@ class HELPDomainTests(TestCase):
         beneficiary = create_ledger(member)
         source = create_ledger(self.make_member("payout-source"))
         for index in range(4):
-            allocate_contribution(source, amount="1.00", idempotency_key=f"payout-{index}")
+            self.allocate(source, amount="1.00", idempotency_key=f"payout-{index}")
         payout = Payout.objects.get(ledger=beneficiary, stage=self.manager)
         self.assertEqual(payout.status, Payout.Status.PENDING)
         with self.assertRaises(PermissionError):
@@ -183,6 +194,7 @@ class HELPDomainTests(TestCase):
             reject_payout(payout, admin)
 
 
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
 class HELPAPIOwnershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -237,12 +249,14 @@ class HELPCommandTests(TestCase):
         self.assertEqual(Stage.objects.count(), 10)
 
 
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
 class PostgreSQLFIFOConcurrencyTests(TransactionTestCase):
     reset_sequences = True
 
     def setUp(self):
         if connection.vendor != "postgresql":
             self.skipTest("PostgreSQL row-locking test")
+        self.operator = User.objects.create_superuser(first_name="Ops", last_name="Admin", username="pg-ops", email="pg-ops@example.com", password="pw")
         self.stage = Stage.objects.create(number=2, name="Manager", required_contributions=2)
         self.members = []
         for index in range(3):
@@ -263,7 +277,7 @@ class PostgreSQLFIFOConcurrencyTests(TransactionTestCase):
             close_old_connections()
             barrier.wait()
             try:
-                return allocate_contribution(Ledger.objects.get(pk=source_pk), amount="1.00", idempotency_key=key).pk
+                return allocate_contribution(Ledger.objects.get(pk=source_pk), amount="1.00", idempotency_key=key, payment_reference=key, actor=self.operator).pk
             finally:
                 close_old_connections()
 
@@ -273,3 +287,58 @@ class PostgreSQLFIFOConcurrencyTests(TransactionTestCase):
         self.assertEqual(len(set(results)), 2)
         self.assertEqual(progress.current_count, 2)
         self.assertEqual(Contribution.objects.filter(beneficiary_ledger=self.beneficiary).count(), 2)
+
+    def parallel(self, requests):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        barrier = Barrier(len(requests))
+
+        def record(args):
+            source_id, key = args
+            close_old_connections()
+            try:
+                barrier.wait(timeout=10)
+                item = allocate_contribution(
+                    Ledger.objects.get(pk=source_id), amount='1.00', idempotency_key=key,
+                    payment_reference=key, actor=self.operator,
+                )
+                return ('ok', item.pk)
+            except NoEligibleFIFOTarget:
+                return ('empty', None)
+            finally:
+                close_old_connections()
+
+        with ThreadPoolExecutor(max_workers=len(requests)) as executor:
+            return list(executor.map(record, requests))
+
+    def test_simultaneous_duplicate_returns_same_receipt_after_queue_exhaustion(self):
+        self.stage.required_contributions = 1
+        self.stage.save()
+        self.beneficiary.stage_progress.update(required_count=1)
+        self.sources[1].status = Ledger.Status.SUSPENDED
+        self.sources[1].save()
+        results = self.parallel([(self.sources[0].pk, 'same')] * 2)
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(results[0][0], 'ok')
+        self.assertEqual(Contribution.objects.count(), 1)
+        self.assertEqual(Payout.objects.count(), 1)
+
+    def test_reciprocal_stage_completions_do_not_deadlock(self):
+        Stage.objects.create(number=3, name='Next', required_contributions=4)
+        self.beneficiary.status = Ledger.Status.SUSPENDED
+        self.beneficiary.save()
+        for source in self.sources:
+            source.stage_progress.update(required_count=1)
+        results = self.parallel([(self.sources[0].pk, 'a-to-b'), (self.sources[1].pk, 'b-to-a')])
+        self.assertEqual([result[0] for result in results], ['ok', 'ok'])
+        self.assertEqual(Payout.objects.count(), 2)
+        self.assertEqual(Contribution.objects.count(), 2)
+
+    def test_two_payments_for_last_slot_record_only_one(self):
+        self.beneficiary.stage_progress.update(required_count=1)
+        self.sources[1].status = Ledger.Status.SUSPENDED
+        self.sources[1].save()
+        results = self.parallel([(self.sources[0].pk, 'last-1'), (self.sources[0].pk, 'last-2')])
+        self.assertEqual(sorted(result[0] for result in results), ['empty', 'ok'])
+        self.assertEqual(Contribution.objects.count(), 1)
+        self.assertEqual(Payout.objects.count(), 1)

@@ -16,3 +16,7 @@ class NoActiveStage(HelpLifePlusError):
 
 class NoEligibleFIFOTarget(HelpLifePlusError):
     pass
+
+
+class IdempotencyConflict(HelpLifePlusError, ValueError):
+    """An existing transaction identity was reused for a different request."""

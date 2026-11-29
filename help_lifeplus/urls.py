@@ -16,6 +16,7 @@ Including another URLconf
 """
 
 from django.contrib import admin
+from django.apps import apps
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
@@ -32,7 +33,7 @@ urlpatterns = [
     path('herald/', include('herald.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-if settings.HELP_LIFEPLUS_ENABLED:
+if settings.HELP_LIFEPLUS_ENABLED and apps.is_installed('apps.hlp_ledgers'):
     urlpatterns += [
         path('help-lifeplus/', include('apps.hlp_ledgers.urls')),
         path('help-lifeplus/reports/', include('apps.hlp_reports.urls')),

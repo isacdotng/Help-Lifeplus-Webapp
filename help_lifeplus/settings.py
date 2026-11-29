@@ -74,15 +74,9 @@ INSTALLED_APPS = [
 ]
 
 if HELP_LIFEPLUS_ENABLED:
-    INSTALLED_APPS += [
-        "apps.hlp_core.apps.HLPCoreConfig",
-        "apps.hlp_ledgers.apps.HLPLedgersConfig",
-        "apps.hlp_contributions.apps.HLPContributionsConfig",
-        "apps.hlp_payouts.apps.HLPPayoutsConfig",
-        "apps.hlp_notifications.apps.HLPNotificationsConfig",
-        "apps.hlp_reports.apps.HLPReportsConfig",
-        "apps.hlp_api.apps.HLPAPIConfig",
-    ]
+    from apps.hlp_core.installation import PLUGIN_APPS
+
+    INSTALLED_APPS += PLUGIN_APPS
 
 SITE_ID = 1
 

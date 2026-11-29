@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from apps.hlp_core.services import audit_event, has_management_permission, notify_member, record_external_payment
 from apps.hlp_core.utils import generate_reference
+from apps.hlp_core.conf import get_setting, payment_reference as validate_payment_reference
 from .models import Payout
 
 
@@ -62,15 +63,32 @@ def reject_payout(payout, actor):
 
 @transaction.atomic
 def mark_payout_paid(payout, actor, *, payment_reference=""):
-    payout = Payout.objects.select_for_update().select_related("ledger__member").get(pk=payout.pk)
+    if not isinstance(payment_reference, str):
+        raise ValueError("Payment reference must be text")
+    payout = Payout.objects.select_for_update(of=("self",)).select_related("ledger__member").get(pk=payout.pk)
     _authorize(actor, "mark_paid", payout)
     if payout.status == Payout.Status.PAID:
+        if payment_reference and payment_reference != payout.payment_reference:
+            raise ValueError("Paid payout already has a different payment reference")
         return payout
     if payout.status != Payout.Status.APPROVED:
         raise ValueError("Only approved payouts can be marked paid")
-    external = record_external_payment(payout=payout, actor=actor, payment_reference=payment_reference)
-    if external and not payment_reference:
-        payment_reference = str(getattr(external, "reference", external))
+    if payment_reference:
+        payment_reference = validate_payment_reference(payment_reference)
+    if get_setting("PAYMENT_HANDLER"):
+        # The adapter must deduplicate by payout reference: a provider action
+        # cannot be undone if this DB transaction subsequently rolls back.
+        external = record_external_payment(payout=payout, actor=actor,
+                                           payment_reference=payment_reference,
+                                           idempotency_key=payout.reference)
+        if external is None or external is False:
+            raise ValueError("Payment handler did not confirm payment")
+        confirmed_reference = validate_payment_reference(getattr(external, "reference", external))
+        if payment_reference and payment_reference != confirmed_reference:
+            raise ValueError("Payment handler returned a different payment reference")
+        payment_reference = confirmed_reference
+    else:
+        payment_reference = validate_payment_reference(payment_reference)
     payout.status = Payout.Status.PAID
     payout.paid_at = timezone.now()
     payout.payment_reference = payment_reference

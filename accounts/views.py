@@ -36,14 +36,14 @@ logger = logging.getLogger(__name__)
 
 def get_help_lifeplus_dashboard_data(user):
     """Keep the host dashboard functional when the optional plugin is removed."""
-    if not django_apps.is_installed("apps.hlp_ledgers"):
+    if not getattr(settings, "HELP_LIFEPLUS_ENABLED", True) or not django_apps.is_installed("apps.hlp_ledgers"):
         return None
     from apps.hlp_ledgers.selectors import member_dashboard_data
     return member_dashboard_data(user)
 
 
 def get_help_lifeplus_management_data():
-    if not django_apps.is_installed("apps.hlp_ledgers"):
+    if not getattr(settings, "HELP_LIFEPLUS_ENABLED", True) or not django_apps.is_installed("apps.hlp_ledgers"):
         return None
     from apps.hlp_ledgers.selectors import management_analytics
     return management_analytics()

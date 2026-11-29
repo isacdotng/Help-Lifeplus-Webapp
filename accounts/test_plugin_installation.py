@@ -1,0 +1,61 @@
+"""Fresh-process checks catch optional-app imports hidden by Django's app cache."""
+import os
+import subprocess
+import sys
+
+from django.conf import settings
+from django.test import SimpleTestCase
+
+
+class PluginInstallationTests(SimpleTestCase):
+    def run_isolated(self, code, *, enabled):
+        env = {**os.environ, 'DATABASE_URL': '', 'DJANGO_DEBUG': 'True',
+               'DJANGO_SETTINGS_MODULE': 'prudent_proj.test_settings',
+               'HELP_LIFEPLUS_ENABLED': str(enabled),
+               'HELP_LIFEPLUS_CONTRIBUTION_AMOUNT': '25.00'}
+        result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR,
+                                env=env, text=True, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_host_runs_with_plugin_imports_unavailable(self):
+        self.run_isolated('''
+import sys
+from importlib.abc import MetaPathFinder
+class BlockPlugin(MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.startswith('apps.hlp_'):
+            raise ModuleNotFoundError(fullname)
+sys.meta_path.insert(0, BlockPlugin())
+import django
+django.setup()
+from django.core.management import call_command
+from django.urls import resolve, Resolver404, reverse
+from django.test import Client
+from accounts.views import get_help_lifeplus_dashboard_data, get_help_lifeplus_management_data
+call_command('check', verbosity=0)
+call_command('migrate', interactive=False, verbosity=0)
+assert get_help_lifeplus_dashboard_data(None) is None
+assert get_help_lifeplus_management_data() is None
+for path in ('/help-lifeplus/', '/api/v1/help-lifeplus/ledgers/', '/help-lifeplus/reports/ledgers/'):
+    try:
+        resolve(path)
+    except Resolver404:
+        pass
+    else:
+        raise AssertionError(path)
+response = Client().get(reverse('login'), HTTP_HOST='localhost')
+assert response.status_code == 200, response.status_code
+''', enabled=False)
+
+    def test_fresh_install_applies_committed_host_and_plugin_migrations(self):
+        self.run_isolated('''
+import django
+django.setup()
+from django.core.management import call_command
+from django.db import connection
+call_command('migrate', interactive=False, verbosity=0)
+call_command('makemigrations', check=True, dry_run=True, verbosity=0)
+expected = {'accounts_user', 'members_member', 'audit_auditlog', 'hlp_stage', 'hlp_ledger',
+            'hlp_contribution', 'hlp_payout', 'hlp_workflow_lock', 'hlp_notification_delivery'}
+assert expected.issubset(set(connection.introspection.table_names()))
+''', enabled=True)

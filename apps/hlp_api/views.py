@@ -9,6 +9,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.hlp_contributions.models import Contribution
 from apps.hlp_core.services import has_management_permission
+from apps.hlp_core.exceptions import ConfigurationError, IdempotencyConflict, MemberIneligible, NoActiveStage, NoEligibleFIFOTarget
 from apps.hlp_ledgers.models import Ledger, Stage
 from apps.hlp_ledgers.selectors import ledgers_for_user, management_analytics, member_dashboard_data
 from apps.hlp_payouts.models import Payout
@@ -159,6 +160,8 @@ def payout_action(request, pk, action):
     item = get_object_or_404(Payout, pk=pk)
     try:
         body = json.loads(request.body or b"{}")
+        if not isinstance(body, dict):
+            raise ValueError("Expected a JSON object")
         handlers = {"approve": approve_payout, "reject": reject_payout}
         if action == "mark-paid":
             item = mark_payout_paid(item, request.user, payment_reference=body.get("payment_reference", ""))
@@ -171,3 +174,52 @@ def payout_action(request, pk, action):
     except (ValueError, json.JSONDecodeError):
         return JsonResponse({"detail": "Invalid payout action request"}, status=400)
     return JsonResponse(payout_data(Payout.objects.select_related("ledger", "stage").get(pk=item.pk)))
+
+
+def _object_body(request):
+    body = json.loads(request.body or b'{}')
+    if not isinstance(body, dict):
+        raise ValueError('Expected a JSON object')
+    return body
+
+
+@api_login_required
+@require_POST
+def admin_create_ledger(request):
+    from apps.hlp_core.services import get_member_model
+    from apps.hlp_ledgers.services import create_ledger
+
+    try:
+        _management_required(request)
+        body = _object_body(request)
+        member = get_object_or_404(get_member_model(), pk=int(body['member_id']))
+        ledger = create_ledger(member, actor=request.user)
+    except PermissionError:
+        return JsonResponse({'detail': 'Forbidden'}, status=403)
+    except (KeyError, TypeError, ValueError, ConfigurationError, MemberIneligible, NoActiveStage):
+        return JsonResponse({'detail': 'Invalid ledger request or programme configuration'}, status=400)
+    return JsonResponse(ledger_data(ledger), status=201)
+
+
+@api_login_required
+@require_POST
+def admin_record_contribution(request):
+    from apps.hlp_contributions.services import allocate_contribution
+
+    try:
+        _management_required(request)
+        body = _object_body(request)
+        ledger = get_object_or_404(Ledger, pk=int(body['source_ledger_id']))
+        item = allocate_contribution(
+            ledger, payment_reference=body['payment_reference'],
+            idempotency_key=body['idempotency_key'], amount=body.get('amount'), actor=request.user,
+        )
+    except PermissionError:
+        return JsonResponse({'detail': 'Forbidden'}, status=403)
+    except IdempotencyConflict:
+        return JsonResponse({'detail': 'Conflicting transaction identity'}, status=409)
+    except NoEligibleFIFOTarget:
+        return JsonResponse({'detail': 'No eligible FIFO target'}, status=409)
+    except (KeyError, TypeError, ValueError, ConfigurationError, MemberIneligible):
+        return JsonResponse({'detail': 'Invalid or unconfirmed contribution'}, status=400)
+    return JsonResponse(contribution_data(item))

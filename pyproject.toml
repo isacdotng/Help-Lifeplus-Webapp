@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "help-lifeplus-plugin"
+version = "0.2.0"
+description = "Optional Django ledger, contribution, payout and notification applications"
+readme = "docs/help_lifeplus_installation.md"
+requires-python = ">=3.11"
+dependencies = ["Django>=5.1,<6"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["apps", "apps.hlp_*"]
+
+[tool.setuptools.package-data]
+"apps.hlp_ledgers" = ["templates/help_lifeplus/**/*.html"]

@@ -12,6 +12,8 @@ class Contribution(models.Model):
 
     reference = models.CharField(max_length=50, unique=True)
     idempotency_key = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    # Nullable only to preserve legacy rows; new service calls require evidence.
+    payment_reference = models.CharField(max_length=100, unique=True, null=True, blank=True)
     source_ledger = models.ForeignKey(Ledger, on_delete=models.PROTECT, related_name="contributions_made")
     beneficiary_ledger = models.ForeignKey(Ledger, on_delete=models.PROTECT, related_name="contributions_received")
     stage = models.ForeignKey(Stage, on_delete=models.PROTECT, related_name="contributions")
@@ -23,6 +25,7 @@ class Contribution(models.Model):
         db_table = "hlp_contribution"
         ordering = ("-created_at",)
         constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="hlp_contribution_amount_positive")]
+        indexes = [models.Index(fields=("beneficiary_ledger", "stage", "status"), name="hlp_contribution_count_idx")]
 
     def __str__(self):
         return self.reference

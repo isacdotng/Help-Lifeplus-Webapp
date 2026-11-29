@@ -13,7 +13,9 @@ urlpatterns = [
     path("stages/", views.stages, name="stages"),
     path("admin/dashboard/", views.admin_dashboard, name="admin_dashboard"),
     path("admin/ledgers/", views.admin_ledgers, name="admin_ledgers"),
+    path("admin/ledgers/create/", views.admin_create_ledger, name="admin_create_ledger"),
     path("admin/contributions/", views.admin_contributions, name="admin_contributions"),
+    path("admin/contributions/record/", views.admin_record_contribution, name="admin_record_contribution"),
     path("admin/payouts/", views.admin_payouts, name="admin_payouts"),
     path("admin/payouts/<int:pk>/<str:action>/", views.payout_action, name="payout_action"),
 ]

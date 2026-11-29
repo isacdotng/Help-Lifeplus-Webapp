@@ -1,84 +1,136 @@
 # HELP-LIFEPLUS plugin installation
 
-HELP-LIFEPLUS adds ledger, FIFO contribution, stage progression, payout, reporting, dashboard-component, and API capabilities. It does not replace host authentication, membership, savings, payments, notifications, or auditing.
+HELP-LIFEPLUS is one optional domain package composed of seven Django apps. It reuses the host user, member, audit, permissions and UI shell. PostgreSQL is required for concurrent financial writes.
 
-## Install apps
+## Install and enable
 
-```python
-INSTALLED_APPS += [
-    "apps.hlp_core",
-    "apps.hlp_ledgers",
-    "apps.hlp_contributions",
-    "apps.hlp_payouts",
-    "apps.hlp_notifications",
-    "apps.hlp_reports",
-    "apps.hlp_api",
-]
-```
+The repository includes the package. To distribute it to another host, build a wheel with `python -m pip wheel --no-deps .`. The wheel contains plugin code, migrations, management commands and templates; it does not contain this project's host apps or settings. Its import namespace remains `apps.hlp_*` for compatibility.
 
-The host member model must be installed before `apps.hlp_ledgers`.
-
-## Configure integrations
+In this host, set `HELP_LIFEPLUS_ENABLED=True` (the default). One setting controls app installation, plugin routes and host dashboard components. A different host can use:
 
 ```python
+from apps.hlp_core.installation import PLUGIN_APPS
+
+INSTALLED_APPS += PLUGIN_APPS
+HELP_LIFEPLUS_ENABLED = True
 HELP_LIFEPLUS = {
     "MEMBER_MODEL": "members.Member",
     "MEMBER_USER_FIELD": "user",
     "MEMBER_ELIGIBILITY_HANDLER": "membership.services.is_active_member",
     "AUDIT_HANDLER": "audit.services.record_event",
-    "NOTIFICATION_HANDLER": "notifications.services.notify_member",
-    "PAYMENT_HANDLER": "payments.services.record_transaction",
     "MANAGEMENT_PERMISSION_HANDLER": "accounts.permissions.can_manage_help_lifeplus",
     "CONTRIBUTION_AMOUNT": "0.00",
+    "CONTRIBUTION_VERIFICATION_HANDLER": None,
+    "PAYMENT_HANDLER": None,
+    "NOTIFICATION_HANDLER": None,
 }
-
-# Required so migrations can serialize the configurable member relation.
 HELP_LIFEPLUS_MEMBER_MODEL = HELP_LIFEPLUS["MEMBER_MODEL"]
 ```
 
-Only `MEMBER_MODEL` is required. The default eligibility policy accepts an active, non-blacklisted member. All other handlers are optional; omitted audit, notification, and payment integrations log and allow the domain operation to continue. Handler contracts are:
+Replace example handler paths with actual callables. Install the host member app and its committed migrations first. Keep all seven plugin apps together. Enable `django.contrib.humanize` for the packaged templates, and define a host `base.html` with `title` and `content` blocks for full-page views, or override the namespaced templates.
 
-- Eligibility: `(member) -> bool`
-- Audit: keyword arguments `actor`, `action`, `instance`, `metadata`
-- Notification: keyword arguments `member`, `event`, `context`
-- Payment: keyword payload containing `payout`, `actor`, and `payment_reference`
-- Management permission: keyword arguments `user`, `action`, `obj`
+The member/user mapping and handler imports are checked by `manage.py check`. A missing/zero contribution amount produces `hlp.W001` and blocks new ledgers and allocations. In this host, set the approved amount through `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT`; no live amount is assumed by the implementation.
 
-Money configuration must use strings or `Decimal`, never floats. Contribution amounts must be positive, and every stage must satisfy `net_payout = gross_amount - programme_deduction`.
-
-## URLs
-
-```python
-from django.urls import include, path
-
-urlpatterns += [
-    path("help-lifeplus/", include("apps.hlp_ledgers.urls")),
-    path("help-lifeplus/reports/", include("apps.hlp_reports.urls")),
-    path("api/v1/help-lifeplus/", include("apps.hlp_api.urls")),
-]
-```
-
-The API reuses Django's authenticated session and host users. It does not provide registration, login, or tokens. Management endpoints use the configured permission handler, defaulting to staff/admin users.
-
-## Database setup
+## Database setup and upgrades
 
 ```bash
-python manage.py migrate
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --noinput
 python manage.py hlp_seed_stages
-python manage.py hlp_queue_status
 ```
 
-The migrations create only tables prefixed `hlp_`. The seed command creates missing stages and preserves existing configuration. Payout figures intentionally default to zero and must be configured in Django Admin before programme use.
+Both host and plugin migrations are committed. Deployments only apply migrations, never generate them. Keep the plugin enabled when installing/upgrading its schema.
 
-## Dashboard components
+Existing deployments previously generated host migrations during builds. Before adopting these files, compare their applied migration names and schema with this committed history. Resolve mismatches against a database backup; do not blindly fake migrations. No existing database is changed by the test commands below.
 
-Views may use `member_dashboard_data(request.user)` from `apps.hlp_ledgers.selectors`, then include any partial:
+The new contribution payment-reference field is nullable solely to preserve historical rows. New service calls require it. Historical records must not be given invented payment evidence. Seeding stages preserves existing configuration; review each stage's gross amount, deduction, net payout and contribution count before operation.
 
-```django
-{% include "help_lifeplus/components/ledger_summary.html" %}
-{% include "help_lifeplus/components/stage_progress.html" %}
-{% include "help_lifeplus/components/payout_summary.html" %}
-{% include "help_lifeplus/components/recent_activity.html" %}
+## Public mutation services and payment contracts
+
+Use services; direct ORM writes bypass financial invariants.
+
+- `create_ledger(member, actor=None, activate=True)` and `activate_ledger(ledger, actor=None)` create/activate only eligible members' ledgers. These are trusted host entry points. The HTTP API requires management permission.
+- `allocate_contribution(source_ledger, payment_reference=..., idempotency_key=..., amount=None, actor=...)` records one confirmed payment. Amount must exactly equal the configured contribution amount, be positive and finite, and have at most two decimal places. Floats are rejected.
+- Idempotency keys must be stable across retries. A payment reference can fund only one contribution. Use provider-qualified references where providers have overlapping identifiers. Reusing a key with a different source, amount, payment or explicit contribution reference raises `IdempotencyConflict`. HTTP callers receive 409.
+- Without a contribution verification handler, allocation is a manual payment-confirmation action restricted to management users. Supplying a reference alone is insufficient for an ordinary member.
+- A contribution verification handler receives keyword arguments `source_ledger, amount, payment_reference, actor`. It must confirm the actual payment, payer/ledger, amount and successful status, returning exactly `True`. It must be read-only/idempotent; a retry can call it again.
+- Payouts require approval. With no payment handler, management must supply a nonblank bank/payment reference to record an already-completed manual payment.
+- A payment handler receives `payout, actor, payment_reference, idempotency_key`. The key is always the stable payout reference. It must return a confirmed reference string or an object with `.reference`; missing confirmation aborts the transition.
+- If a payment handler contacts a provider, it must use the supplied key for provider-side deduplication and recover/query an earlier result on retry. Database rollback cannot undo a bank transfer. Do not configure a transfer handler without this behavior. Adapters must not reenter allocation/ledger services while holding a payout transaction.
+
+Eligibility is re-read for ledger creation, pending activation and new contribution sources/beneficiaries. Ineligible beneficiaries are skipped without losing FIFO order among eligible records. An existing matching receipt remains retrievable after a member's source ledger completes. Existing approved payout obligations retain the approval/payment workflow; blacklisting does not erase them.
+
+Ledger ownership is immutable in admin. Admin creation calls the domain service and records its audit events; deletion is disabled.
+
+## Concurrency
+
+A singleton `hlp_workflow_lock` row serializes FIFO allocations and ledger progression. It is acquired before entity locks and before the idempotency lookup. This deliberately trades allocation throughput for strict ordering and straightforward retry semantics. Payout transitions lock only their payout row. Adapters must use the same transaction database for host ledger writes.
+
+SQLite is useful for isolated tests but does not provide these row-lock guarantees. Production concurrent writes require PostgreSQL.
+
+## Notifications
+
+Every notification is saved to `hlp_notification_delivery` in the same transaction as the domain event. Rolled-back financial changes produce no delivery. A configured handler is attempted after commit; failures remain pending with backoff. Without a handler, events remain queued.
+
+The handler receives keyword arguments `member, event, context, idempotency_key`. It must deduplicate by this stable delivery key: a process can crash after sending but before recording success. Delivery is at least once.
+
+Run a scheduler against the same database to retry due messages:
+
+```bash
+python manage.py hlp_deliver_notifications --limit 100
 ```
 
-Ledger creation and all financial/progression mutations must call plugin services. Do not update progress, contribution, or payout records directly.
+A missing handler fails this command explicitly. Configure the real notification provider and templates before scheduling it. No scheduler or external provider is provisioned by the package.
+
+Other adapter contracts remain:
+
+- Eligibility: `(member) -> bool`.
+- Audit: keyword arguments `actor, action, instance, metadata`.
+- Management permission: keyword arguments `user, action, obj`.
+
+## Routes and operations
+
+Mount namespaced routes only when the package is enabled and installed:
+
+```python
+from django.apps import apps
+from django.conf import settings
+from django.urls import include, path
+
+if settings.HELP_LIFEPLUS_ENABLED and apps.is_installed("apps.hlp_ledgers"):
+    urlpatterns += [
+        path("help-lifeplus/", include("apps.hlp_ledgers.urls")),
+        path("help-lifeplus/reports/", include("apps.hlp_reports.urls")),
+        path("api/v1/help-lifeplus/", include("apps.hlp_api.urls")),
+    ]
+```
+
+Session-authenticated APIs retain CSRF protection. Management can:
+
+- POST `admin/ledgers/create/` with `member_id`.
+- POST `admin/contributions/record/` with `source_ledger_id, payment_reference, idempotency_key`, optionally `amount`.
+- POST `admin/payouts/<id>/approve/`, `reject/` or `mark-paid/`; manual mark-paid requires `payment_reference`.
+
+Member reads are restricted to their own ledgers and payouts. Dashboard components are packaged under `help_lifeplus/components/`.
+
+## Disable, remove and retain records
+
+Set `HELP_LIFEPLUS_ENABLED=False` and restart. Routes, app registration and optional dashboard content disappear. Host login and dashboard code operate without importing any plugin modules. Disabling does not delete tables, payment history or pending notifications.
+
+For permanent code removal, first disable the feature and stop notification jobs; retain an export/backup and decide how outstanding payouts and pending messages are handled. The retained tables reference host members/users, so those records cannot be freely deleted while foreign keys remain. Re-enabling restores access to the retained schema after applying any pending migrations.
+
+Deleting plugin data/tables is a separate, explicit data-retention operation, not an automatic uninstall step. Do not run migrations to zero or remove constraints as part of an ordinary disable.
+
+## Verification
+
+```bash
+python manage.py test --settings=prudent_proj.test_settings
+```
+
+For a disposable local PostgreSQL server, supply its port explicitly:
+
+```bash
+DATABASE_URL='' HLP_TEST_PG_PORT=55439 python manage.py test --settings=prudent_proj.postgres_test_settings --noinput
+```
+
+These settings use localhost and a disposable `test_help_lifeplus` database. Never point this test configuration at a shared production cluster. Regression coverage includes admin ownership, exact contribution amounts, evidence and conflicting replays, blacklist changes, payout confirmation, notification rollback/retry, fresh migrations, physical plugin import removal, reciprocal allocations and last-slot contention.

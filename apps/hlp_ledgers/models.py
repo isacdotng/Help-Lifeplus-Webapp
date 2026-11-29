@@ -2,6 +2,17 @@ from django.conf import SettingsReference, settings
 from django.db import models
 from django.db.models import F, Q
 
+
+class WorkflowLock(models.Model):
+    """One transaction lock for strict FIFO and ledger lifecycle mutations."""
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+
+    class Meta:
+        db_table = "hlp_workflow_lock"
+        constraints = [models.CheckConstraint(condition=Q(id=1), name="hlp_single_workflow_lock")]
+
+
 class Stage(models.Model):
     number = models.PositiveIntegerField(unique=True)
     name = models.CharField(max_length=100)

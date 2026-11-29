@@ -9,6 +9,7 @@ class HLPCoreConfig(AppConfig):
     verbose_name = "HELP-LIFEPLUS Core"
 
     def ready(self):
+        from . import checks  # noqa: F401
         configured_model = settings.HELP_LIFEPLUS.get("MEMBER_MODEL", "members.Member")
         if settings.HELP_LIFEPLUS_MEMBER_MODEL != configured_model:
             raise ImproperlyConfigured(

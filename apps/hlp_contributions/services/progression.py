@@ -3,9 +3,13 @@ from django.utils import timezone
 
 from apps.hlp_core.services import audit_event, notify_member
 from apps.hlp_ledgers.models import Ledger, Stage, StageProgress
+from apps.hlp_ledgers.locking import lock_workflow
 
 
+@transaction.atomic
 def increment_progress(stage_progress, *, contribution, actor=None):
+    lock_workflow()
+    stage_progress = StageProgress.objects.select_for_update().get(pk=stage_progress.pk)
     if contribution.beneficiary_ledger_id != stage_progress.ledger_id or contribution.stage_id != stage_progress.stage_id:
         raise ValueError("Contribution does not match stage progress")
     from apps.hlp_contributions.models import Contribution
@@ -29,7 +33,8 @@ def check_stage_completion(stage_progress, actor=None):
 
 @transaction.atomic
 def complete_stage(stage_progress, actor=None):
-    progress = StageProgress.objects.select_for_update().select_related("ledger", "stage").get(pk=stage_progress.pk)
+    lock_workflow()
+    progress = StageProgress.objects.select_for_update(of=("self",)).select_related("ledger", "stage").get(pk=stage_progress.pk)
     if progress.status == StageProgress.Status.COMPLETED:
         return False
     if progress.current_count < progress.required_count:
@@ -47,6 +52,7 @@ def complete_stage(stage_progress, actor=None):
 
 @transaction.atomic
 def advance_ledger(ledger, actor=None):
+    lock_workflow()
     ledger = (
         Ledger.objects.select_for_update(of=("self",))
         .select_related("current_stage", "member")
