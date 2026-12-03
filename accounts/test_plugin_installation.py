@@ -8,6 +8,26 @@ from django.test import SimpleTestCase
 
 
 class PluginInstallationTests(SimpleTestCase):
+    def test_database_url_port_is_used(self):
+        code = 'from help_lifeplus.settings import DATABASES; print(DATABASES["default"]["PORT"])'
+        for url, expected_port in (
+            ('postgresql://user:password@localhost:55439/example', '55439'),
+            ('postgresql://user:password@localhost/example', '5432'),
+        ):
+            with self.subTest(url=url):
+                env = {**os.environ, 'DATABASE_URL': url, 'DJANGO_DEBUG': 'True'}
+                result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR,
+                                        env=env, text=True, capture_output=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected_port)
+
+    def test_debug_postgres_uses_committed_static_assets(self):
+        env = {**os.environ, 'DATABASE_URL': 'postgresql://user@localhost/example', 'DJANGO_DEBUG': 'True'}
+        code = 'from help_lifeplus.settings import BASE_DIR, STATICFILES_DIRS; assert str(BASE_DIR / "staticfiles") in STATICFILES_DIRS'
+        result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR,
+                                env=env, text=True, capture_output=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def run_isolated(self, code, *, enabled):
         env = {**os.environ, 'DATABASE_URL': '', 'DJANGO_DEBUG': 'True',
                'DJANGO_SETTINGS_MODULE': 'help_lifeplus.test_settings',

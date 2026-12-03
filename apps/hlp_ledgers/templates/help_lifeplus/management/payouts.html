@@ -1,0 +1,36 @@
+{% extends "help_lifeplus/layout.html" %}
+{% load humanize %}
+{% block title %}HELP-LIFEPLUS Payouts{% endblock %}
+{% block hlp_heading %}Payouts{% endblock %}
+{% block hlp_subtitle %}Review stage amounts before approving or recording payment.{% endblock %}
+{% block hlp_content %}
+<div class="alert alert-info" role="note">Mark paid only with a confirmed transaction reference. If a payment handler is configured, this action requests payment through that handler.</div>
+<form method="get" class="d-flex gap-2 mb-3">
+  <label class="visually-hidden" for="payout-status">Payout status</label>
+  <select id="payout-status" name="status" class="form-select" style="max-width: 220px">
+    <option value="">All statuses</option>
+    <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+    <option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>Approved</option>
+    <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Paid</option>
+    <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Rejected</option>
+  </select>
+  <button class="btn btn-primary" type="submit">Filter</button>
+</form>
+<div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th scope="col">Reference</th><th scope="col">Ledger / member</th><th scope="col">Stage</th><th scope="col">Gross</th><th scope="col">Deduction</th><th scope="col">Net</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
+  {% for payout in payouts %}<tr>
+    <td>{{ payout.reference }}</td><td><a href="{% url 'hlp_ledgers:manage_ledger_detail' payout.ledger_id %}">{{ payout.ledger.ledger_number }}</a><br><small>{{ payout.ledger.member }}</small></td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}</td>
+    <td>
+      {% if payout.status == 'pending' %}
+      <form method="post" action="{% url 'hlp_ledgers:manage_payout_approve' payout.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">Approve</button></form>
+      <form method="post" action="{% url 'hlp_ledgers:manage_payout_reject' payout.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Reject</button></form>
+      {% elif payout.status == 'approved' %}
+      <form method="post" action="{% url 'hlp_ledgers:manage_payout_paid' payout.pk %}" class="d-flex gap-1">{% csrf_token %}<label class="visually-hidden" for="payment-reference-{{ payout.pk }}">Payment reference</label><input id="payment-reference-{{ payout.pk }}" class="form-control form-control-sm" name="payment_reference" maxlength="100" required placeholder="Payment reference"><button class="btn btn-sm btn-primary" type="submit">Mark paid</button></form>
+      <form method="post" action="{% url 'hlp_ledgers:manage_payout_reject' payout.pk %}" class="mt-1">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Reject</button></form>
+      {% else %}—{% endif %}
+    </td>
+  </tr>{% empty %}<tr><td colspan="8" class="text-muted">No payouts found.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% include "help_lifeplus/components/pagination.html" %}
+<p class="mt-3"><a href="{% url 'hlp_reports:payouts_csv' %}">Download payouts CSV</a></p>
+{% endblock %}

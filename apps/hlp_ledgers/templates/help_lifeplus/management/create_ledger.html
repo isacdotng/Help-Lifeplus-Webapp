@@ -1,0 +1,15 @@
+{% extends "help_lifeplus/layout.html" %}
+{% block title %}Create HELP-LIFEPLUS Ledger{% endblock %}
+{% block hlp_heading %}Create Ledger{% endblock %}
+{% block hlp_subtitle %}A new active ledger enters the first configured stage's FIFO queue.{% endblock %}
+{% block hlp_content %}
+<div class="card"><div class="card-body">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="mb-3"><label class="form-label" for="{{ form.member.id_for_label }}">Member</label>{{ form.member }}{{ form.member.errors }}</div>
+    <button class="btn btn-primary" type="submit">Create ledger</button>
+    <a class="btn btn-secondary" href="{% url 'hlp_ledgers:manage_ledgers' %}">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

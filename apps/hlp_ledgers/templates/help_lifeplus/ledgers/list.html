@@ -1,2 +1,18 @@
-{% extends "base.html" %}{% block title %}HELP-LIFEPLUS Ledgers{% endblock %}
-{% block content %}<div class="container py-4"><h1 class="h4">My HELP-LIFEPLUS Ledgers</h1><div class="list-group">{% for ledger in ledgers %}<a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:ledger_detail' ledger.pk %}">{{ ledger.ledger_number }} · {{ ledger.current_stage.name }} · {{ ledger.get_status_display }}</a>{% empty %}<p>No ledgers yet.</p>{% endfor %}</div></div>{% endblock %}
+{% extends "help_lifeplus/layout.html" %}
+{% block title %}My HELP-LIFEPLUS Ledgers{% endblock %}
+{% block hlp_heading %}My Ledgers{% endblock %}
+{% block hlp_subtitle %}Each ledger moves through the programme's configured stages.{% endblock %}
+{% block hlp_content %}
+<div class="card"><div class="card-body table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th scope="col">Ledger</th><th scope="col">Stage</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
+    <tbody>
+      {% for ledger in ledgers %}<tr>
+        <td>{{ ledger.ledger_number }}</td><td>{{ ledger.current_stage.name|default:"—" }}</td><td>{{ ledger.get_status_display }}</td><td>{{ ledger.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+        <td><a href="{% url 'hlp_ledgers:ledger_detail' ledger.pk %}">View</a></td>
+      </tr>{% empty %}<tr><td colspan="5" class="text-muted">No ledgers yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% include "help_lifeplus/components/pagination.html" %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "help_lifeplus/layout.html" %}
+{% load humanize %}
+{% block title %}Record HELP-LIFEPLUS Contribution{% endblock %}
+{% block hlp_heading %}Record Contribution{% endblock %}
+{% block hlp_subtitle %}Only record a payment after confirming it has been received.{% endblock %}
+{% block hlp_content %}
+{% if configuration_error %}<div class="alert alert-danger" role="alert">{{ configuration_error }}</div>{% endif %}
+<div class="alert alert-warning" role="note">The configured amount{% if configured_amount %} (₦{{ configured_amount|floatformat:2|intcomma }}){% endif %} is applied automatically. The recipient is selected by the global FIFO engine; it cannot be chosen here.</div>
+<div class="card"><div class="card-body">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <div class="mb-3"><label class="form-label" for="{{ form.source_ledger.id_for_label }}">Paying ledger</label>{{ form.source_ledger }}{{ form.source_ledger.errors }}</div>
+    <div class="mb-3"><label class="form-label" for="{{ form.payment_reference.id_for_label }}">Confirmed payment reference</label>{{ form.payment_reference }}<div class="form-text">{{ form.payment_reference.help_text }}</div>{{ form.payment_reference.errors }}</div>
+    <button class="btn btn-primary" type="submit">Record contribution</button>
+    <a class="btn btn-secondary" href="{% url 'hlp_ledgers:manage_contributions' %}">Cancel</a>
+  </form>
+</div></div>
+{% endblock %}

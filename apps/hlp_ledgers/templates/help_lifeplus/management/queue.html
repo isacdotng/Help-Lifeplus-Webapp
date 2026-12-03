@@ -1,0 +1,12 @@
+{% extends "help_lifeplus/layout.html" %}
+{% block title %}HELP-LIFEPLUS FIFO Queue{% endblock %}
+{% block hlp_heading %}Global FIFO Queue{% endblock %}
+{% block hlp_subtitle %}Active, incomplete stage records across every stage, ordered by entry time then record ID.{% endblock %}
+{% block hlp_content %}
+<div class="alert alert-info" role="note">Showing the first 100 currently eligible records. A paying ledger cannot fund itself, so its own record is skipped for that payment.</div>
+<div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th scope="col">Position</th><th scope="col">Progress ID</th><th scope="col">Ledger</th><th scope="col">Member</th><th scope="col">Stage</th><th scope="col">Progress</th><th scope="col">Entered</th></tr></thead><tbody>
+  {% for progress in queue %}<tr><td>{{ forloop.counter }}</td><td>{{ progress.pk }}</td><td><a href="{% url 'hlp_ledgers:manage_ledger_detail' progress.ledger_id %}">{{ progress.ledger.ledger_number }}</a></td><td>{{ progress.ledger.member }}</td><td>{{ progress.stage.name }}</td><td>{{ progress.current_count }} / {{ progress.required_count }}</td><td>{{ progress.entered_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">No eligible progress records.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

@@ -1,6 +1,7 @@
 from accounts.models import SiteBranding, UserProfile
 from members.models import Member
 from django.conf import settings
+from django.apps import apps
 from django.templatetags.static import static
 
 
@@ -41,6 +42,7 @@ def get_branding_values():
         'brand_primary_dark_color': settings.BRAND_PRIMARY_DARK_COLOR,
         'brand_accent_color': settings.BRAND_ACCENT_COLOR,
         'MONO_RECONCILIATION_ENABLED': settings.MONO_RECONCILIATION_ENABLED,
+        'HELP_LIFEPLUS_ENABLED': settings.HELP_LIFEPLUS_ENABLED and apps.is_installed('apps.hlp_ledgers'),
     }
 
 

@@ -14,7 +14,7 @@ The person registers and completes the host application's membership approval pr
 
 ## 3. Administrator opens a ledger
 
-An administrator adds a ledger for an eligible member through Django Admin, or uses the management API. The application generates the ledger number, activates it, and creates its first stage-progress record. Creation and activation appear in the host audit log.
+An administrator adds a ledger for an eligible member through the HELP-LIFEPLUS management page, Django Admin, or the management API. The application generates the ledger number, activates it, and creates its first stage-progress record. Creation and activation appear in the host audit log.
 
 A member may have more than one ledger; each has its own progress, queue position and payouts. An existing ledger's owner cannot be edited in admin, and ledger deletion is disabled there.
 
@@ -22,7 +22,7 @@ The internal service also supports creating a pending ledger for activation late
 
 ## 4. Member sees their ledgers
 
-The member's existing dashboard includes active-ledger, payout and stage-progress summaries. The plugin also provides a ledger list, individual ledger detail, and its own dashboard. The APIs expose stage history, contributions and payouts for that member's ledgers.
+The member's existing dashboard includes active-ledger, payout and stage-progress summaries. The HELP-LIFEPLUS navigation opens member overview, ledger list/detail, contribution history and payout history. The APIs expose the same member-scoped data.
 
 Ownership is checked on reads. Another member's ledger or payout cannot be opened by substituting its ID. Full-page views reuse the host site's shell.
 
@@ -30,7 +30,7 @@ Ownership is checked on reads. Another member's ledger or payout cannot be opene
 
 The actual payment happens through the cooperative's bank/payment process. HELP-LIFEPLUS does not provide a new checkout screen.
 
-For a manual contribution, an authorized administrator records the source ledger, bank/payment reference and a stable transaction key through the management API. For an automated integration, the configured verification adapter checks the payment and its amount before allocation.
+For a manual contribution, an authorized administrator records the source ledger and confirmed bank/payment reference through the management page. The page uses the payment reference as the stable idempotency key. The management API also accepts a separately supplied stable key. For an automated integration, the configured verification adapter checks the payment and its amount before allocation.
 
 The amount must exactly match the configured contribution amount. A payment reference can fund only one contribution. Repeating the same request returns its original receipt; reusing its key with different details is rejected. Ordinary members cannot confirm their own manual payments.
 
@@ -67,7 +67,7 @@ These are configurable stage counts. Seeding does not supply live payout amounts
 
 ## 8. Administrator reviews and pays the payout
 
-The pending payout snapshots that stage's gross amount, deduction and net amount. An authorized administrator approves or rejects it through the management API.
+The pending payout snapshots that stage's gross amount, deduction and net amount. An authorized administrator approves or rejects it through the management page or API.
 
 An approved payout can then be marked paid. Manual recording requires the reference of the completed bank/payment transaction. A configured payment adapter must return confirmation and use the stable payout reference to deduplicate retries. A missing or failed confirmation leaves the payout approved.
 
@@ -93,10 +93,11 @@ Permanent removal needs an explicit plan for retained records, outstanding payou
 
 ## What is available in the interface today
 
-- Member-facing pages: dashboards, ledger list and basic ledger detail; richer transaction/history data is also exposed through the member API.
+- Member-facing pages: overview, ledger list/detail, contributions and payouts under `/help-lifeplus/`.
 - Django Admin: stage configuration, service-backed ledger creation, read-only financial records and immutable ledger ownership.
+- Management pages: `/help-lifeplus/manage/` for global FIFO inspection, ledger creation, manual contribution confirmation and payout approval/rejection/payment. Mutations are CSRF-protected POSTs through domain services.
 - Management API: ledger creation, contribution confirmation, payout approval/rejection/payment, analytics and lists.
 - CSV report endpoints: ledger, contribution and payout exports.
 - Services/commands: host integrations, pending-ledger activation, stage seeding, queue status and notification retries.
 
-Member self-service contribution checkout and dedicated administrator action forms for contribution/payout processing are not implemented. Real bank/provider integration and notification delivery still require the deployment-specific adapters described in `help_lifeplus_installation.md`.
+Member self-service contribution checkout is not implemented. The management forms do not confirm an external payment for you: an operator must verify it first. Real bank/provider integration and notification delivery still require the deployment-specific adapters described in `help_lifeplus_installation.md`.

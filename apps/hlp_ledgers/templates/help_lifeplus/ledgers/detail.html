@@ -1,2 +1,29 @@
-{% extends "base.html" %}{% block title %}{{ ledger.ledger_number }}{% endblock %}
-{% block content %}<div class="container py-4"><h1 class="h4">{{ ledger.ledger_number }}</h1><p>{{ ledger.current_stage.name }} · {{ ledger.get_status_display }}</p><h2 class="h5">Stage history</h2><ul>{% for progress in ledger.stage_progress.all %}<li>{{ progress.stage.name }}: {{ progress.current_count }}/{{ progress.required_count }} ({{ progress.get_status_display }})</li>{% endfor %}</ul></div>{% endblock %}
+{% extends "help_lifeplus/layout.html" %}
+{% load humanize %}
+{% block title %}{{ ledger.ledger_number }}{% endblock %}
+{% block hlp_heading %}{{ ledger.ledger_number }}{% endblock %}
+{% block hlp_subtitle %}{{ ledger.current_stage.name|default:"No current stage" }} · {{ ledger.get_status_display }}{% endblock %}
+{% block hlp_content %}
+{% if hlp_management_page %}<p>Member: {{ ledger.member }}</p>{% endif %}
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5">Stage history</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">Stage</th><th scope="col">Progress</th><th scope="col">Entered FIFO</th><th scope="col">Status</th></tr></thead><tbody>
+    {% for progress in ledger.stage_progress.all %}<tr><td>{{ progress.stage.name }}</td><td>{{ progress.current_count }} / {{ progress.required_count }}</td><td>{{ progress.entered_at|date:"SHORT_DATETIME_FORMAT" }} · ID {{ progress.pk }}</td><td>{{ progress.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="text-muted">No stage progress yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5">Payouts</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">Reference</th><th scope="col">Stage</th><th scope="col">Gross</th><th scope="col">Deduction</th><th scope="col">Net</th><th scope="col">Status</th></tr></thead><tbody>
+    {% for payout in ledger.payouts.all %}<tr><td>{{ payout.reference }}</td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="text-muted">No payouts yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+<div class="card"><div class="card-body">
+  <h2 class="h5">Recent contributions</h2>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Beneficiary</th><th scope="col">Stage</th><th scope="col">Date</th></tr></thead><tbody>
+    {% for contribution in contributions %}<tr><td>{{ contribution.reference }}</td><td>{{ contribution.source_ledger.ledger_number }}</td><td>{{ contribution.beneficiary_ledger.ledger_number }}</td><td>{{ contribution.stage.name }}</td><td>{{ contribution.created_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No contributions yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+{% endblock %}

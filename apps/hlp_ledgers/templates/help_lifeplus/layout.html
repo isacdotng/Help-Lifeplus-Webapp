@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid bg-soft min-vh-100">
+  <div class="row"><div class="col-12">
+    {% include "includes/alerts.html" %}
+    {% if hlp_management_page %}{% include "includes/admin_nav.html" %}{% else %}{% include "includes/member_nav.html" %}{% endif %}
+    <main class="content">
+      <div class="page-head d-flex justify-content-between flex-wrap align-items-start gap-3">
+        <div>
+          <h1 class="page-head__title">{% block hlp_heading %}HELP-LIFEPLUS{% endblock %}</h1>
+          <p class="page-head__sub">{% block hlp_subtitle %}Your programme at a glance{% endblock %}</p>
+        </div>
+        <div class="page-head__actions">{% block hlp_actions %}{% endblock %}</div>
+      </div>
+      <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="HELP-LIFEPLUS sections">
+        {% if hlp_management_page %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:manage_dashboard' %}">Overview</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:manage_queue' %}">FIFO queue</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:manage_ledgers' %}">Ledgers</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:manage_contributions' %}">Contributions</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:manage_payouts' %}">Payouts</a>
+        {% else %}
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:dashboard' %}">Overview</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:ledger_list' %}">My ledgers</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:contribution_list' %}">Contributions</a>
+          <a class="btn btn-sm btn-outline-primary" href="{% url 'hlp_ledgers:payout_list' %}">Payouts</a>
+        {% endif %}
+      </nav>
+      {% block hlp_content %}{% endblock %}
+    </main>
+  </div></div>
+</div>
+{% endblock %}

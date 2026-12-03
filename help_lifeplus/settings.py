@@ -134,7 +134,7 @@ if os.getenv("DATABASE_URL"):
             'USER': tmpPostgres.username,
             'PASSWORD': tmpPostgres.password,
             'HOST': tmpPostgres.hostname,
-            'PORT': 5432,
+            'PORT': tmpPostgres.port or 5432,
         }
     }
 elif not DEBUG:
@@ -161,7 +161,7 @@ else:
 
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
-if os.getenv("DATABASE_URL"):
+if not DEBUG:
     # Production: STATIC_ROOT is the collectstatic output served by whitenoise.
     STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
     STATICFILES_DIRS = [
@@ -170,7 +170,7 @@ if os.getenv("DATABASE_URL"):
     # Ensure the static directory exists
     os.makedirs(os.path.join(BASE_DIR, 'static'), exist_ok=True)
 else:
-    # Local dev (no DATABASE_URL): `static/` is empty (git-ignored) and
+    # Local dev: `static/` is empty (git-ignored) and
     # nothing populates it without running collectstatic, so runserver's
     # static finder would 404 on everything. Serve the already-committed
     # `staticfiles/` directly instead; STATIC_ROOT is pointed elsewhere so

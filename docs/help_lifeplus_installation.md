@@ -113,6 +113,8 @@ Session-authenticated APIs retain CSRF protection. Management can:
 
 Member reads are restricted to their own ledgers and payouts. Dashboard components are packaged under `help_lifeplus/components/`.
 
+The host member and admin sidebars show HELP-LIFEPLUS when enabled. Member pages live under `/help-lifeplus/`; management pages live under `/help-lifeplus/manage/`. Management forms use the same domain services as the API, require CSRF-protected POSTs, and never accept a manually selected FIFO recipient. The contribution form uses the confirmed payment reference as its idempotency key. A configured payment handler may initiate payment when an operator marks a payout paid; operators should review stage amounts and confirm the transaction reference before taking that action.
+
 ## Disable, remove and retain records
 
 Set `HELP_LIFEPLUS_ENABLED=False` and restart. Routes, app registration and optional dashboard content disappear. Host login and dashboard code operate without importing any plugin modules. Disabling does not delete tables, payment history or pending notifications.
