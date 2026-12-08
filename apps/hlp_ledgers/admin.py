@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.conf import settings
 from django.db import transaction
 
 from apps.hlp_core.services import audit_event
@@ -38,6 +39,9 @@ class LedgerAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+    def has_add_permission(self, request):
+        return not getattr(settings, "HELP_LIFEPLUS_ENROLLMENT_REQUIRED", True) and super().has_add_permission(request)
 
     def save_model(self, request, obj, form, change):
         if change:

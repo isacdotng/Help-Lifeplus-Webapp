@@ -15,7 +15,7 @@
 - Django `5.1`, Python `3.12`. Custom user model `accounts.User`; admin = `user.role == 2` (`User.ADMIN`).
 - Migrations are **git-ignored**; generate per app before migrating. `build.sh` already lists `mono` and `audit`.
 - One `tests.py` per app (repo convention). Run tests with:
-  `DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py test`
+  `DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py test`
 - Local runserver/shell needs `DATABASE_URL='' DJANGO_DEBUG=True` (no `DATABASE_URL` → SQLite; `DEBUG=False` without it now raises).
 - Templates live in the global `templates/` dir. Money is Naira (`₦`), `DecimalField(max_digits=12, decimal_places=2)`.
 - `audit.services.log_action(actor, action, target, description='')`. `AuditLog.action` is `max_length=50` with `choices`.
@@ -210,7 +210,7 @@ class TransactionBankCheckAdmin(admin.ModelAdmin):
 
 ```bash
 DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py makemigrations mono
-DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py test mono -v 2
+DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py test mono -v 2
 ```
 Expected: migration created (drops `MonoAccount`/`BankStatement`, adds the three models); `ModelTests` PASS.
 
@@ -271,7 +271,7 @@ urlpatterns = []
 - [ ] **Step 6: Run the full suite**
 
 ```bash
-DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py test 2>&1 | tail -15
+DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py test 2>&1 | tail -15
 ```
 Expected: `manage.py` still imports; any test that referenced `mono.urls` names or the deleted templates now fails — **note which** and fix in the task that owns that template (Tasks 11). The `mono` app's own `ModelTests` PASS. Existing non-mono tests: **must stay green** except ones asserting on the old `mono_connect` URL (grep `mono:` in `*/tests.py`; there were none as of the review — confirm).
 
@@ -1247,7 +1247,7 @@ def run_bank_check(transaction, *, actor):
 
 ```bash
 DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py makemigrations audit
-DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py test mono -v 2
+DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py test mono -v 2
 ```
 Expected: PASS.
 
@@ -1519,8 +1519,8 @@ class Command(BaseCommand):
 - [ ] **Step 7: Full suite + check**
 
 ```bash
-DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py test 2>&1 | tail -12
-DJANGO_DEBUG=True DJANGO_SETTINGS_MODULE=help_lifeplus.test_settings .venv/bin/python manage.py check
+DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py test 2>&1 | tail -12
+DATABASE_URL='' DJANGO_DEBUG=True .venv/bin/python manage.py check
 ```
 Expected: all green; `check` clean.
 

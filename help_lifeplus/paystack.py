@@ -7,6 +7,7 @@ to Paystack; app-specific views stay responsible for what happens to
 their own models before/after the call.
 """
 import requests
+from decimal import Decimal
 from django.conf import settings
 
 PAYSTACK_BASE_URL = 'https://api.paystack.co'
@@ -17,6 +18,9 @@ class PaystackError(Exception):
 
 
 def _headers():
+    if getattr(settings, 'HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', False):
+        if not (settings.PAYSTACK_PUBLIC_KEY.startswith('pk_test_') and settings.PAYSTACK_SECRET_KEY.startswith('sk_test_')):
+            raise PaystackError('Test deployment requires Paystack test keys')
     return {
         'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
         'Content-Type': 'application/json',
@@ -25,9 +29,13 @@ def _headers():
 
 def initialize_transaction(*, email, amount_naira, callback_url, reference, metadata=None):
     """Initialize a Paystack transaction. Returns the authorization_url."""
+    amount_kobo = Decimal(str(amount_naira)) * 100
+    if not amount_kobo.is_finite() or amount_kobo <= 0 or amount_kobo != amount_kobo.to_integral_value():
+        raise PaystackError('Amount must be a positive whole number of kobo')
     payload = {
         'email': email,
-        'amount': int(round(float(amount_naira) * 100)),
+        'amount': int(amount_kobo),
+        'currency': 'NGN',
         'callback_url': callback_url,
         'reference': reference,
     }

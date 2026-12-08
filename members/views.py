@@ -25,6 +25,8 @@ from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
 import logging
 import time
+from uuid import uuid4
+from decimal import Decimal
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.views import View
 from .forms import MembershipApplicationForm, AdminMemberForm, AdminMembershipApplicationForm
@@ -79,18 +81,20 @@ def profile(request):
 #         messages.success(self.request, 'Your profile has been updated successfully!')
 #         return super().form_valid(form)
 
-class MemberProfileView(LoginRequiredMixin, DetailView):
-    model = MembershipApplication
-    template_name = 'members/member_profile.html'
-    context_object_name = 'application'
+class MemberProfileView(LoginRequiredMixin, View):
+    def get(self, request):
+        application = MembershipApplication.objects.filter(user=request.user).first()
+        if application:
+            return render(request, 'members/member_profile.html', {
+                'application': application,
+                'form': MembershipApplicationForm(instance=application),
+            })
 
-    def get_object(self, queryset=None):
-        return get_object_or_404(MembershipApplication, user=self.request.user)
+        member = Member.objects.filter(user=request.user).first()
+        if member is None:
+            return redirect('members:apply_membership')
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['form'] = MembershipApplicationForm(instance=self.get_object())
-        return context
+        return render(request, 'members/member_profile.html', {'member': member})
 
 @login_required
 def apply_membership(request):
@@ -178,40 +182,21 @@ def review_application(request, application_id):
         already_approved = application.status == 'APPROVED'
         already_rejected = application.status == 'REJECTED'
         if action == 'approve':
-            verified_payment_types = list(
-                PaymentVerification.objects.filter(application=application, verified=False)
-                .values_list('payment_type', flat=True)
-            )
-
-            # Verify any payment proofs still awaiting verification (e.g.
-            # entered via the admin inline) before approving.
-            for payment in PaymentVerification.objects.filter(application=application, verified=False):
-                payment.verified = True
-                payment.verified_by = request.user
-                payment.verification_date = timezone.now()
-                payment.verification_notes = payment.verification_notes or 'Verified during application approval'
-                payment.save()
-
-            # Each payment.save() above may have updated payment_completed
-            # via the post_save signal; reload before overwriting the row.
-            application.refresh_from_db()
-
-            # Update application status
+            from apps.hlp_contributions.models import EnrollmentCharge
+            if not EnrollmentCharge.objects.filter(user=application.user, application_key=application.application_number, status=EnrollmentCharge.Status.CONFIRMED, ledger__isnull=False).exists():
+                messages.error(request, 'A verified programme payment is required before approval.')
+                return redirect('members:review_application', application_id=application.id)
             application.status = 'APPROVED'
             application.approval_date = timezone.now()
             application.save()
-
-            # The Member object will be created by the signal handler
-            # No need to create it here
-
             description = f'Membership application {application.application_number} for {application.full_name}'
-            if verified_payment_types:
-                description += f'; {len(verified_payment_types)} payment(s) verified: ' + ', '.join(verified_payment_types)
             if not already_approved:
                 log_action(request.user, 'membership_application_approved', application, description=description)
-
-            messages.success(request, 'Application approved, payments verified, and member profile created.')
+            messages.success(request, 'Application approved; verified programme payment remains on record.')
         elif action == 'reject':
+            if application.payment_completed:
+                messages.error(request, 'Paid membership must be handled through the dispute or reversal process.')
+                return redirect('members:review_application', application_id=application.id)
             application.status = 'REJECTED'
             application.rejection_reason = request.POST.get('rejection_reason', '')
             application.save()
@@ -252,19 +237,29 @@ class PaystackMembershipPaymentView(LoginRequiredMixin, View):
 
     def post(self, request):
         try:
+            if not settings.HELP_LIFEPLUS_ENABLED:
+                raise ValueError('HELP-LIFEPLUS must be enabled for programme enrollment')
+            from apps.hlp_contributions.models import EnrollmentCharge
+            from apps.hlp_contributions.services.funding import ADMIN_SHARE, ENROLLMENT_FEE, PROGRAMME_SHARE, validate_programme_policy
+            validate_programme_policy()
             application = get_object_or_404(MembershipApplication, user=request.user)
 
-            if application.payment_completed:
+            if application.payment_completed or Member.objects.filter(user=request.user).exists():
                 return JsonResponse({
                     'status': 'error',
                     'message': 'Payment has already been completed'
                 }, status=400)
 
-            reference = f"MEM-{application.application_number}-{timezone.now().strftime('%Y%m%d%H%M%S')}"
+            reference = f"MEM-{application.application_number}-{uuid4().hex}"
+            EnrollmentCharge.objects.create(
+                user=request.user, application_key=application.application_number,
+                reference=reference, amount=ENROLLMENT_FEE, admin_amount=ADMIN_SHARE,
+                programme_amount=PROGRAMME_SHARE,
+            )
 
             authorization_url = initialize_transaction(
                 email=request.user.email,
-                amount_naira=settings.MEMBERSHIP_FEE,
+                amount_naira=ENROLLMENT_FEE,
                 callback_url=request.build_absolute_uri(reverse('members:payment_callback')),
                 reference=reference,
                 metadata={
@@ -295,40 +290,69 @@ class PaystackMembershipPaymentView(LoginRequiredMixin, View):
 class PaystackCallbackView(LoginRequiredMixin, View):
     def get(self, request):
         reference = request.GET.get('reference')
-        logger.info(f"Received Paystack callback for membership payment: {reference}")
-
+        if not reference:
+            messages.error(request, 'Missing payment reference.')
+            return redirect('members:payment_initiate')
         try:
+            from apps.hlp_contributions.models import EnrollmentCharge
+            from apps.hlp_contributions.services.funding import ENROLLMENT_FEE, create_reserved_credits, drain_pending_credits, validate_programme_policy
+            from apps.hlp_ledgers.models import Ledger
+            from apps.hlp_ledgers.services import create_ledger
             verified = verify_transaction(reference)
-            logger.info(f"Paystack verification response: {verified}")
-
-            if verified.get('status') == 'success':
-                # Get application from metadata
-                application_id = verified['metadata']['application_id']
-                application = MembershipApplication.objects.get(id=application_id)
-
-                # Update application status. Online payment is treated as
-                # sufficient for auto-approval; the post_save signal on
-                # MembershipApplication (handle_application_approval) creates
-                # the Member profile once status='APPROVED' and
-                # payment_completed=True are both set here.
+            if verified.get('status') != 'success':
+                raise ValueError('Payment has not succeeded')
+            with transaction.atomic():
+                charge = EnrollmentCharge.objects.select_for_update().get(reference=reference, user=request.user)
+                application = MembershipApplication.objects.select_for_update().get(user=request.user)
+                metadata = verified.get('metadata') or {}
+                if (charge.application_key != application.application_number
+                        or verified.get('reference') != reference
+                        or verified.get('currency') != 'NGN'
+                        or verified.get('amount') != int(ENROLLMENT_FEE * 100)
+                        or str(metadata.get('application_id')) != str(application.pk)
+                        or str(metadata.get('user_id')) != str(request.user.pk)):
+                    raise ValueError('Payment details do not match this application')
+                if charge.status == EnrollmentCharge.Status.CONFIRMED:
+                    return redirect('members:memberDashboard')
+                if charge.status == EnrollmentCharge.Status.DUPLICATE:
+                    messages.warning(request, 'Duplicate payment is awaiting refund review.')
+                    return redirect('members:memberDashboard')
+                if charge.status != EnrollmentCharge.Status.INITIATED:
+                    raise ValueError('Payment requires manual reconciliation')
+                if (EnrollmentCharge.objects.filter(user=request.user, status=EnrollmentCharge.Status.CONFIRMED).exclude(pk=charge.pk).exists()
+                        or application.payment_completed or Member.objects.filter(user=request.user).exists()):
+                    charge.status = EnrollmentCharge.Status.DUPLICATE
+                    charge.confirmed_at = timezone.now()
+                    charge.save(update_fields=('status', 'confirmed_at'))
+                    messages.warning(request, 'Duplicate payment recorded for refund review; no second ledger was created.')
+                    return redirect('members:memberDashboard')
+                validate_programme_policy()
+                fee_kobo = verified.get('fees')
+                if isinstance(fee_kobo, bool) or not isinstance(fee_kobo, int) or fee_kobo < 0:
+                    raise ValueError('Provider fee requires reconciliation')
+                charge.provider_fee = Decimal(str(fee_kobo)) / 100
+                charge.status = EnrollmentCharge.Status.CONFIRMED
+                charge.confirmed_at = timezone.now()
+                charge.save(update_fields=('provider_fee', 'status', 'confirmed_at'))
                 application.payment_completed = True
                 application.payment_reference = reference
                 application.payment_date = timezone.now()
                 application.status = 'APPROVED'
                 application.approval_date = timezone.now()
                 application.save()
-
-                messages.success(request, 'Payment successful! Your membership has been approved.')
-                return redirect('members:memberDashboard')
-
-            else:
-                logger.error(f"Payment verification failed. Status: {verified.get('status')}")
-                messages.error(request, 'Payment verification failed. Please try again or contact support.')
-                return redirect('members:payment_initiate')
-
-        except Exception as e:
-            logger.error(f"Error in PaystackCallbackView: {str(e)}")
-            messages.error(request, f'Error processing payment: {str(e)}')
+                member = Member.objects.get(user=request.user)
+                if Ledger.objects.filter(member=member).exists():
+                    raise ValueError('Existing ledger requires manual reconciliation')
+                ledger = create_ledger(member, funding_charge=charge)
+                charge.ledger = ledger
+                charge.save(update_fields=('ledger',))
+                create_reserved_credits(ledger, charge)
+                drain_pending_credits()
+            messages.success(request, 'Payment confirmed. Membership and your first ledger are active.')
+            return redirect('members:memberDashboard')
+        except Exception:
+            logger.exception('Could not reconcile programme payment')
+            messages.error(request, 'Payment could not be reconciled. Please contact support with your reference.')
             return redirect('members:payment_initiate')
 
 

@@ -4,6 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponse
 from django.views import View
 
+from apps.hlp_core.conf import currency
 from apps.hlp_core.services import has_management_permission
 from .selectors import contribution_report, ledger_report, payout_report
 
@@ -29,11 +30,11 @@ class CSVReportView(ManagementReportMixin, View):
                 )
                 writer.writerow((item.ledger_number, item.member, item.current_stage, f"{progress.current_count}/{progress.required_count}" if progress else "", item.status, item.created_at))
         elif self.report_type == "contributions":
-            writer.writerow(("Reference", "Source Ledger", "Beneficiary Ledger", "Stage", "Amount", "Status", "Date"))
+            writer.writerow(("Reference", "Source Ledger", "Beneficiary Ledger", "Stage", f"Amount ({currency()})", "Status", "Date"))
             for item in contribution_report(request.GET):
                 writer.writerow((item.reference, item.source_ledger, item.beneficiary_ledger, item.stage, item.amount, item.status, item.created_at))
         else:
-            writer.writerow(("Reference", "Member", "Ledger", "Stage", "Gross", "Deduction", "Net", "Status", "Date"))
+            writer.writerow(("Reference", "Member", "Ledger", "Stage", f"Gross ({currency()})", f"Deduction ({currency()})", f"Net ({currency()})", "Status", "Date"))
             for item in payout_report(request.GET):
                 writer.writerow((item.reference, item.ledger.member, item.ledger, item.stage, item.gross_amount, item.programme_deduction, item.net_amount, item.status, item.created_at))
         return response

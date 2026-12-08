@@ -1,6 +1,7 @@
 from itertools import islice
 
 from django.contrib import messages
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
@@ -33,6 +34,9 @@ class ManagementRequiredMixin(UserPassesTestMixin):
 
     def test_func(self):
         return has_management_permission(self.request.user, action="view_management")
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "manual_enrollment_enabled": not getattr(settings, "HELP_LIFEPLUS_ENROLLMENT_REQUIRED", True)}
 
 
 class LedgerListView(MemberPageMixin, ListView):
@@ -91,10 +95,16 @@ class ManagementDashboardView(ManagementRequiredMixin, TemplateView):
     template_name = "help_lifeplus/management/dashboard.html"
 
     def get_context_data(self, **kwargs):
+        from apps.hlp_contributions.models import EnrollmentCharge, ReservedCredit
+        from apps.hlp_contributions.services.liquidity import admin_balances, programme_balances
         context = super().get_context_data(**kwargs)
         context["analytics"] = management_analytics()
         context["queue_count"] = eligible_fifo_queue().count()
         context["recent_contributions"] = Contribution.objects.select_related("source_ledger", "beneficiary_ledger")[:5]
+        context["programme_balances"] = programme_balances()
+        context["admin_balances"] = admin_balances()
+        context["pending_credits"] = ReservedCredit.objects.filter(status=ReservedCredit.Status.PENDING).count()
+        context["duplicate_charges"] = EnrollmentCharge.objects.filter(status=EnrollmentCharge.Status.DUPLICATE).count()
         return context
 
 
@@ -140,6 +150,11 @@ class CreateLedgerView(ManagementRequiredMixin, FormView):
     template_name = "help_lifeplus/management/create_ledger.html"
     form_class = CreateLedgerForm
 
+    def dispatch(self, request, *args, **kwargs):
+        if getattr(settings, "HELP_LIFEPLUS_ENROLLMENT_REQUIRED", True):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
     def form_valid(self, form):
         if not has_management_permission(self.request.user, action="create_ledger"):
             raise PermissionDenied
@@ -164,6 +179,11 @@ class ManagementContributionListView(ManagementRequiredMixin, ListView):
 class RecordContributionView(ManagementRequiredMixin, FormView):
     template_name = "help_lifeplus/management/record_contribution.html"
     form_class = RecordContributionForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if getattr(settings, "HELP_LIFEPLUS_ENROLLMENT_REQUIRED", True):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

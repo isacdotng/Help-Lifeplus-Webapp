@@ -2,7 +2,7 @@
 {% block title %}HELP-LIFEPLUS Ledgers{% endblock %}
 {% block hlp_heading %}Ledgers{% endblock %}
 {% block hlp_subtitle %}Find member ledgers and inspect their stage history.{% endblock %}
-{% block hlp_actions %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_ledger_create' %}">Create ledger</a>{% endblock %}
+{% block hlp_actions %}{% if manual_enrollment_enabled %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_ledger_create' %}">Create ledger</a>{% endif %}{% endblock %}
 {% block hlp_content %}
 <form method="get" class="d-flex gap-2 mb-3" role="search">
   <label class="visually-hidden" for="ledger-search">Ledger or membership number</label>

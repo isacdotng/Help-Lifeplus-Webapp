@@ -26,10 +26,10 @@ Run the dev server:
 python manage.py runserver
 ```
 
-Tests use an isolated database and explicitly disable production HTTPS redirects:
+Tests use Django's temporary SQLite test database. Explicitly clear `DATABASE_URL` so a local `.env` cannot point tests at a remote PostgreSQL server:
 ```bash
-DATABASE_URL='' DJANGO_DEBUG=True python manage.py test --settings=help_lifeplus.test_settings
-DATABASE_URL='' DJANGO_DEBUG=True python manage.py test accounts --settings=help_lifeplus.test_settings
+DATABASE_URL='' DJANGO_DEBUG=True python manage.py test
+DATABASE_URL='' DJANGO_DEBUG=True python manage.py test accounts
 ```
 
 Static files: `staticfiles/` is the committed `collectstatic` output served by WhiteNoise; the `static/` source directory is git-ignored and auto-created by settings.py if missing.
@@ -38,7 +38,6 @@ Static files: `staticfiles/` is the committed `collectstatic` output served by W
 python manage.py collectstatic --no-input
 ```
 
-Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → apply committed migrations → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 Deploy: Render.com, driven by `build.sh` (install deps → collectstatic → apply committed migrations → sync the `django.contrib.sites` row to `SITE_DOMAIN`) and `render.yaml` (a `web` service running `gunicorn help_lifeplus.wsgi:application`, plus a `send-due-reminders` `cron` service that runs `python manage.py send_due_reminders` daily at 07:00 UTC). The cron only `pip install`s — the web service owns collectstatic/migrate — but it needs its **own** `DATABASE_URL` env var (Render does not share vars between services) pointing at the same DB. The sites row (pk=`SITE_ID`, default domain `app.help-lifeplus.org`, override via `SITE_DOMAIN`) is what `herald` uses to build absolute links in reminder emails.
 
 HELP-LIFEPLUS plugin: install all seven `apps.hlp_*` apps as one unit. `HELP_LIFEPLUS_ENABLED=False` removes app registration, routes and host dashboard content without deleting records. See `docs/help_lifeplus_installation.md` for the payment adapter contracts, durable notification delivery, concurrency guarantees and package installation. A positive `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT` is required before ledger creation or new allocations.
@@ -74,4 +73,3 @@ Several modules exist in the codebase but are not actually connected to anything
 ## Notes
 
 - All secrets (`PAYSTACK_*`, `MONO_*`, `EMAIL_HOST_USER`/`EMAIL_HOST_PASSWORD`, `DJANGO_SECRET_KEY`) are sourced via `decouple.config()` from environment variables / `.env` — don't hardcode credentials directly in `help_lifeplus/settings.py`.
-- There is a stray `txt` file at the repo root that looks like an older/aspirational `requirements.txt` (unpinned versions, references packages like `django-comments-xtd`, `celery`, `channels`, `cloudinary` that aren't in the real `requirements.txt`). It is not used by tooling — `requirements.txt` is the source of truth.

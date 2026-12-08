@@ -570,10 +570,10 @@ class TemplateTests(TestCase):
         self.assertIn("textContent", panel)
 
     def test_nav_bank_data_link_is_flag_guarded(self):
-        """BLOCKING 3: the 'Bank Data' nav item only renders when the flag is on."""
+        """BLOCKING 3: Bank Data requires both legacy navigation and Mono."""
         src = self._read("includes/admin_nav.html")
         i = src.index("mono:accounts")
-        guard = src.rindex("{% if MONO_RECONCILIATION_ENABLED %}", 0, i)
+        guard = src.rindex("{% if LEGACY_FINANCE_NAV_ENABLED and MONO_RECONCILIATION_ENABLED %}", 0, i)
         endif = src.index("{% endif %}", i)
         self.assertLess(guard, i)
         self.assertLess(i, endif)

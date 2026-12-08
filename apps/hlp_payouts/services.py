@@ -4,6 +4,7 @@ from django.utils import timezone
 from apps.hlp_core.services import audit_event, has_management_permission, notify_member, record_external_payment
 from apps.hlp_core.utils import generate_reference
 from apps.hlp_core.conf import get_setting, payment_reference as validate_payment_reference
+from apps.hlp_ledgers.locking import lock_workflow
 from .models import Payout
 
 
@@ -32,12 +33,15 @@ def _authorize(actor, action, payout):
 
 @transaction.atomic
 def approve_payout(payout, actor):
+    lock_workflow()
     payout = Payout.objects.select_for_update().get(pk=payout.pk)
     _authorize(actor, "approve", payout)
     if payout.status == Payout.Status.APPROVED:
         return payout
     if payout.status != Payout.Status.PENDING:
         raise ValueError("Only pending payouts can be approved")
+    from apps.hlp_contributions.services.liquidity import require_payout_liquidity
+    require_payout_liquidity(payout)
     payout.status = Payout.Status.APPROVED
     payout.approved_by = actor
     payout.approved_at = timezone.now()
@@ -65,6 +69,7 @@ def reject_payout(payout, actor):
 def mark_payout_paid(payout, actor, *, payment_reference=""):
     if not isinstance(payment_reference, str):
         raise ValueError("Payment reference must be text")
+    lock_workflow()
     payout = Payout.objects.select_for_update(of=("self",)).select_related("ledger__member").get(pk=payout.pk)
     _authorize(actor, "mark_paid", payout)
     if payout.status == Payout.Status.PAID:
@@ -73,6 +78,8 @@ def mark_payout_paid(payout, actor, *, payment_reference=""):
         return payout
     if payout.status != Payout.Status.APPROVED:
         raise ValueError("Only approved payouts can be marked paid")
+    from apps.hlp_contributions.services.liquidity import require_payout_liquidity
+    require_payout_liquidity(payout)
     if payment_reference:
         payment_reference = validate_payment_reference(payment_reference)
     if get_setting("PAYMENT_HANDLER"):

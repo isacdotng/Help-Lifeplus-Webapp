@@ -5,11 +5,16 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms.models import model_to_dict
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
 from .models import Member, MembershipApplication, PaymentVerification
+from apps.hlp_contributions.models import EnrollmentCharge, ReservedCredit
+from apps.hlp_ledgers.models import Ledger
+from apps.hlp_core.checks import check_configuration
+from help_lifeplus.paystack import PaystackError, initialize_transaction
+from django.core.management import call_command
 
 User = get_user_model()
 
@@ -66,6 +71,77 @@ def make_application(user, **overrides):
     return MembershipApplication.objects.create(**defaults)
 
 
+class MemberProfileViewTests(TestCase):
+    def test_member_without_application_sees_membership_details(self):
+        user = make_user('member-no-application@example.com')
+        member = Member.objects.create(user=user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('members:profile'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, member.membership_number)
+        self.assertContains(response, 'No membership application on file')
+        self.assertNotContains(response, 'Submit Application')
+
+    def test_member_with_application_sees_application_details(self):
+        user = make_user('member-with-application@example.com')
+        application = make_application(user)
+        Member.objects.create(user=user, application=application)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('members:profile'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, application.application_number)
+        self.assertNotContains(response, 'No membership application on file')
+
+    def test_user_without_member_or_application_is_sent_to_apply(self):
+        user = make_user('applicant-without-application@example.com')
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('members:profile'))
+
+        self.assertRedirects(response, reverse('members:apply_membership'), fetch_redirect_response=False)
+
+
+class SingleEnrollmentPaymentPageTests(TestCase):
+    def test_checkout_and_status_show_one_fee_without_legacy_payment_types(self):
+        user = make_user('single-fee@example.com')
+        make_application(user)
+        self.client.force_login(user)
+
+        checkout = self.client.get(reverse('members:payment_initiate'))
+        status = self.client.get(reverse('members:application_status'))
+
+        self.assertContains(checkout, 'Amount to Pay: ₦2800.00')
+        self.assertContains(checkout, 'only payment required')
+        self.assertNotContains(checkout, '₦200')
+        self.assertContains(status, 'One-time fee: ₦2,800.00')
+        self.assertNotContains(status, 'Registration Fee')
+        self.assertNotContains(status, 'Welfare Fee')
+
+
+class TestPaymentSafetyTests(SimpleTestCase):
+    @override_settings(HELP_LIFEPLUS_TEST_PAYMENTS_ONLY=True, PAYSTACK_PUBLIC_KEY='pk_live_invalid', PAYSTACK_SECRET_KEY='sk_live_invalid')
+    def test_test_deployment_rejects_live_keys_before_payment_api_call(self):
+        self.assertIn('hlp.E004', [issue.id for issue in check_configuration(None)])
+        with patch('help_lifeplus.paystack.requests.post') as post:
+            with self.assertRaises(PaystackError):
+                initialize_transaction(email='test@example.test', amount_naira=Decimal('2800.00'), callback_url='https://example.test/callback', reference='TEST-1')
+            post.assert_not_called()
+
+    @override_settings(HELP_LIFEPLUS_TEST_PAYMENTS_ONLY=True, PAYSTACK_PUBLIC_KEY='pk_test_example', PAYSTACK_SECRET_KEY='sk_test_example')
+    def test_test_deployment_accepts_test_keys_and_single_fee_amount(self):
+        self.assertNotIn('hlp.E004', [issue.id for issue in check_configuration(None)])
+        with patch('help_lifeplus.paystack.requests.post') as post:
+            post.return_value.ok = True
+            post.return_value.json.return_value = {'status': True, 'data': {'authorization_url': 'https://checkout.example.test'}}
+            url = initialize_transaction(email='test@example.test', amount_naira=Decimal('2800.00'), callback_url='https://example.test/callback', reference='TEST-2')
+            self.assertEqual(url, 'https://checkout.example.test')
+            self.assertEqual(post.call_args.kwargs['json']['amount'], 280000)
+
+
 class PaymentVerificationSignalTests(TestCase):
     """Bug: signals.py referenced registration_fee_paid/welfare_fee_paid,
     fields that don't exist on MembershipApplication -> AttributeError on
@@ -75,7 +151,7 @@ class PaymentVerificationSignalTests(TestCase):
         self.user = make_user('jane@example.com')
         self.application = make_application(self.user)
 
-    def test_payment_completed_only_after_both_fee_types_verified(self):
+    def test_verified_legacy_proofs_cannot_complete_programme_payment(self):
         PaymentVerification.objects.create(
             application=self.application,
             payment_type='REGISTRATION',
@@ -94,7 +170,7 @@ class PaymentVerificationSignalTests(TestCase):
             verified=True,
         )
         self.application.refresh_from_db()
-        self.assertTrue(self.application.payment_completed)
+        self.assertFalse(self.application.payment_completed)
 
     def test_unverified_payment_does_not_mark_completed(self):
         PaymentVerification.objects.create(
@@ -135,7 +211,7 @@ class ReviewApplicationApprovalTests(TestCase):
             verified=False,
         )
 
-    def test_approve_verifies_pending_payments_and_creates_member(self):
+    def test_approve_does_not_verify_pending_proofs_or_create_member(self):
         self.client.force_login(self.admin)
         url = reverse('members:review_application', args=[self.application.id])
 
@@ -143,17 +219,14 @@ class ReviewApplicationApprovalTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.application.refresh_from_db()
-        self.assertEqual(self.application.status, 'APPROVED')
-        self.assertTrue(self.application.payment_completed)
-        self.assertTrue(
-            PaymentVerification.objects.filter(application=self.application, verified=False).count() == 0
-        )
-        self.assertTrue(Member.objects.filter(user=self.applicant).exists())
+        self.assertEqual(self.application.status, 'PENDING')
+        self.assertFalse(self.application.payment_completed)
+        self.assertEqual(PaymentVerification.objects.filter(application=self.application, verified=False).count(), 2)
+        self.assertFalse(Member.objects.filter(user=self.applicant).exists())
 
-    def test_approve_with_already_completed_payment_still_creates_member(self):
-        # Paystack combined-payment path: payment_completed already True,
-        # no PaymentVerification rows pending.
+    def test_approve_with_confirmed_charge_without_ledger_is_blocked(self):
         PaymentVerification.objects.filter(application=self.application).delete()
+        EnrollmentCharge.objects.create(user=self.applicant, application_key=self.application.application_number, reference='MEM-MANUAL-1', amount=2800, admin_amount=1000, programme_amount=1800, status=EnrollmentCharge.Status.CONFIRMED)
         self.application.payment_completed = True
         self.application.save()
 
@@ -162,7 +235,9 @@ class ReviewApplicationApprovalTests(TestCase):
         response = self.client.post(url, {'action': 'approve'})
 
         self.assertEqual(response.status_code, 302)
-        self.assertTrue(Member.objects.filter(user=self.applicant).exists())
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.status, 'PENDING')
+        self.assertFalse(Member.objects.filter(user=self.applicant).exists())
 
 
 class AdminAjaxViewTests(TestCase):
@@ -239,23 +314,69 @@ class PaystackCallbackApprovalTests(TestCase):
     def setUp(self):
         self.user = make_user('payer@example.com')
         self.application = make_application(self.user)
+        call_command('hlp_seed_stages', verbosity=0)
 
+    @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
     @patch('members.views.verify_transaction')
-    def test_successful_payment_approves_application_and_creates_single_member(self, mock_verify):
+    def test_successful_payment_approves_application_and_creates_single_member(self, mock_verify, mock_initialize):
+        self.client.force_login(self.user)
+        initiated = self.client.post(reverse('members:payment_initiate')).json()
+        reference = initiated['reference']
         mock_verify.return_value = {
             'status': 'success',
-            'metadata': {'application_id': str(self.application.id)},
+            'reference': reference, 'amount': 280000, 'currency': 'NGN', 'fees': 14200,
+            'metadata': {'application_id': str(self.application.id), 'user_id': str(self.user.pk)},
         }
 
-        self.client.force_login(self.user)
         url = reverse('members:payment_callback')
-        response = self.client.get(url, {'reference': 'MEM-TEST-REF'})
+        response = self.client.get(url, {'reference': reference})
 
         self.assertEqual(response.status_code, 302)
+        self.assertEqual(mock_initialize.call_args.kwargs['amount_naira'], Decimal('2800.00'))
         self.application.refresh_from_db()
         self.assertEqual(self.application.status, 'APPROVED')
         self.assertTrue(self.application.payment_completed)
+        self.assertEqual(EnrollmentCharge.objects.filter(user=self.user, status=EnrollmentCharge.Status.CONFIRMED).count(), 1)
         self.assertEqual(Member.objects.filter(user=self.user).count(), 1)
+        self.assertEqual(Ledger.objects.filter(member__user=self.user).count(), 1)
+        self.assertEqual(ReservedCredit.objects.filter(ledger__member__user=self.user).count(), 9)
+        self.assertEqual(ReservedCredit.objects.filter(ledger__member__user=self.user, status=ReservedCredit.Status.PENDING).count(), 1)
+        self.assertEqual(EnrollmentCharge.objects.get(reference=reference).provider_fee, Decimal('142.00'))
+        self.client.get(url, {'reference': reference})
+        self.assertEqual(Ledger.objects.filter(member__user=self.user).count(), 1)
+
+    @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
+    @patch('members.views.verify_transaction')
+    def test_mismatched_amount_cannot_approve_membership(self, mock_verify, mock_initialize):
+        self.client.force_login(self.user)
+        reference = self.client.post(reverse('members:payment_initiate')).json()['reference']
+        mock_verify.return_value = {
+            'status': 'success', 'reference': reference, 'amount': 10000, 'currency': 'NGN',
+            'metadata': {'application_id': str(self.application.pk), 'user_id': str(self.user.pk)},
+        }
+        self.client.get(reverse('members:payment_callback'), {'reference': reference})
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.status, 'PENDING')
+        self.assertFalse(self.application.payment_completed)
+        self.assertEqual(EnrollmentCharge.objects.get(reference=reference).status, EnrollmentCharge.Status.INITIATED)
+        self.assertFalse(Ledger.objects.exists())
+
+    @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
+    @patch('members.views.verify_transaction')
+    def test_two_paid_attempts_create_one_ledger_and_flag_duplicate(self, mock_verify, mock_initialize):
+        self.client.force_login(self.user)
+        first = self.client.post(reverse('members:payment_initiate')).json()['reference']
+        second = self.client.post(reverse('members:payment_initiate')).json()['reference']
+        mock_verify.side_effect = lambda reference: {
+            'status': 'success', 'reference': reference, 'amount': 280000, 'currency': 'NGN', 'fees': 14200,
+            'metadata': {'application_id': str(self.application.pk), 'user_id': str(self.user.pk)},
+        }
+        self.client.get(reverse('members:payment_callback'), {'reference': first})
+        self.client.get(reverse('members:payment_callback'), {'reference': second})
+        self.assertEqual(EnrollmentCharge.objects.get(reference=first).status, EnrollmentCharge.Status.CONFIRMED)
+        self.assertEqual(EnrollmentCharge.objects.get(reference=second).status, EnrollmentCharge.Status.DUPLICATE)
+        self.assertEqual(Ledger.objects.filter(member__user=self.user).count(), 1)
+        self.assertEqual(ReservedCredit.objects.count(), 9)
 
 
 from audit.models import AuditLog
@@ -266,6 +387,11 @@ class ReviewApplicationAuditLogTests(TestCase):
         self.admin = make_user('audit_review_admin@example.com', role=User.ADMIN, is_staff=True)
         self.applicant = make_user('audit_review_applicant@example.com')
         self.application = make_application(self.applicant)
+        member = Member.objects.create(user=self.applicant, application=self.application)
+        ledger = Ledger.objects.create(member=member, ledger_number='AUDIT-LEDGER')
+        EnrollmentCharge.objects.create(user=self.applicant, application_key=self.application.application_number, reference='AUDIT-CHARGE', amount=2800, admin_amount=1000, programme_amount=1800, status=EnrollmentCharge.Status.CONFIRMED, ledger=ledger)
+        self.application.payment_completed = True
+        self.application.save()
         PaymentVerification.objects.create(
             application=self.application, payment_type='REGISTRATION', amount=Decimal('1000'),
             payment_proof=make_image('reg.png'), verified=False,
@@ -275,7 +401,7 @@ class ReviewApplicationAuditLogTests(TestCase):
             payment_proof=make_image('welfare.png'), verified=False,
         )
 
-    def test_approving_logs_action_with_payment_verification_summary(self):
+    def test_approving_logs_action_without_verifying_proofs(self):
         self.client.force_login(self.admin)
         url = reverse('members:review_application', args=[self.application.id])
         self.client.post(url, {'action': 'approve'})
@@ -283,11 +409,11 @@ class ReviewApplicationAuditLogTests(TestCase):
         entry = AuditLog.objects.get(action='membership_application_approved')
         self.assertEqual(entry.actor, self.admin)
         self.assertIn(self.application.application_number, entry.target_repr)
-        self.assertIn('2 payment(s) verified', entry.description)
-        self.assertIn('REGISTRATION', entry.description)
-        self.assertIn('WELFARE', entry.description)
+        self.assertEqual(PaymentVerification.objects.filter(application=self.application, verified=False).count(), 2)
 
     def test_rejecting_logs_action_with_reason(self):
+        self.application.payment_completed = False
+        self.application.save(update_fields=('payment_completed',))
         self.client.force_login(self.admin)
         url = reverse('members:review_application', args=[self.application.id])
         self.client.post(url, {'action': 'reject', 'rejection_reason': 'Incomplete documents'})

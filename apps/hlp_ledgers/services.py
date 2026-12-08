@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.conf import settings
 from django.utils import timezone
 
 from apps.hlp_core.exceptions import NoActiveStage
@@ -10,9 +11,15 @@ from .locking import lock_workflow
 
 
 @transaction.atomic
-def create_ledger(member, actor=None, *, activate=True):
+def create_ledger(member, actor=None, *, activate=True, funding_charge=None):
     lock_workflow()
     member = require_eligible_member(member)
+    if getattr(settings, "HELP_LIFEPLUS_ENROLLMENT_REQUIRED", True):
+        from apps.hlp_contributions.models import EnrollmentCharge
+        if (funding_charge is None or funding_charge.status != EnrollmentCharge.Status.CONFIRMED
+                or funding_charge.user_id != member.user_id or funding_charge.ledger_id is not None
+                or Ledger.objects.filter(member=member).exists()):
+            raise ValueError("One verified enrollment payment may create only one ledger per member")
     contribution_amount()
     first_stage = Stage.objects.filter(is_active=True, required_contributions__gt=0).order_by("number").first()
     if not first_stage:

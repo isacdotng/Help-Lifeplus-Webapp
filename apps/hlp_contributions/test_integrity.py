@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.hlp_core.checks import check_configuration
+from apps.hlp_core.conf import currency
 from apps.hlp_core.exceptions import ConfigurationError, IdempotencyConflict, MemberIneligible
 from apps.hlp_ledgers.admin import LedgerAdmin
 from apps.hlp_ledgers.models import Ledger, Stage
@@ -39,7 +40,7 @@ def successful_notification(**kwargs):
     pass
 
 
-@override_settings(HELP_LIFEPLUS=CONFIG)
+@override_settings(HELP_LIFEPLUS=CONFIG, HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False)
 class FinancialIntegrityTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -213,6 +214,14 @@ class FinancialIntegrityTests(TestCase):
     def test_configuration_check_reports_invalid_handler_and_member_field(self):
         with override_settings(HELP_LIFEPLUS={**CONFIG, 'PAYMENT_HANDLER': 'missing.function', 'MEMBER_USER_FIELD': 'missing'}):
             self.assertEqual({issue.id for issue in check_configuration(None)}, {'hlp.E001', 'hlp.E002'})
+
+    def test_non_naira_currency_blocks_new_ledgers(self):
+        with override_settings(HELP_LIFEPLUS={**CONFIG, 'CURRENCY': 'USD'}):
+            self.assertEqual({issue.id for issue in check_configuration(None)}, {'hlp.E003'})
+            with self.assertRaises(ConfigurationError):
+                currency()
+            with self.assertRaises(ConfigurationError):
+                create_ledger(self.members[0])
 
     def test_notification_rollback_retry_and_deduplication(self):
         from apps.hlp_core.services import notify_member

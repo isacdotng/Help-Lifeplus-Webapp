@@ -13,6 +13,8 @@ eggs/
 lib/
 lib64/
 parts/
+!templates/admin/parts/
+!templates/admin/parts/navbar.html
 sdist/
 var/
 wheels/
@@ -65,6 +67,7 @@ migrations/
 # Environment variables
 .env
 .env.*
+!.env.example
 .venv
 ENV/
 env/

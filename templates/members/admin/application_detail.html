@@ -149,32 +149,18 @@
                                 </div>
                             </div>
                             <div class="card-body">
-                                {% if application.payment_proof %}
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Payment Proof</h6>
-                                    <a href="{{ application.payment_proof.url }}" target="_blank" class="btn btn-sm btn-gray-100">
-                                        <i class="fas fa-file-alt me-2"></i>View Document
-                                    </a>
-                                </div>
-                                {% endif %}
                                 <div class="mb-4">
                                     <h6 class="text-muted mb-2">Payment Amount</h6>
-                                    <p class="mb-0">₦{{ application.payment_amount|intcomma }}</p>
+                                    <p class="mb-0">{% if application.payment_completed %}₦2,800.00{% else %}Not paid{% endif %}</p>
                                 </div>
                                 <div class="mb-4">
                                     <h6 class="text-muted mb-2">Payment Date</h6>
                                     <p class="mb-0">{{ application.payment_date|default:"-"|date:"M d, Y" }}</p>
                                 </div>
-                                {% if application.payment_verified_by %}
                                 <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Verified By</h6>
-                                    <p class="mb-0">{{ application.payment_verified_by.get_full_name }}</p>
+                                    <h6 class="text-muted mb-2">Payment Reference</h6>
+                                    <p class="mb-0">{{ application.payment_reference|default:"-" }}</p>
                                 </div>
-                                <div class="mb-4">
-                                    <h6 class="text-muted mb-2">Verification Date</h6>
-                                    <p class="mb-0">{{ application.payment_verified_date|date:"M d, Y" }}</p>
-                                </div>
-                                {% endif %}
                             </div>
                         </div>
 

@@ -54,6 +54,7 @@
                 </a>
             </li>
             {% endif %}
+            {% if LEGACY_FINANCE_NAV_ENABLED %}
             <li class="nav-item {% if section == 'savings' %} active {% endif %}">
                 <a href="{% url 'savings:admin_transaction_list' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-piggy-bank"></span></span> <span>Savings</span>
@@ -70,6 +71,7 @@
                     <a class="dropdown-item" href="{% url 'loans:admin_loan_transaction_list' %}">Transactions</a>
                 </div>
             </li>
+            {% endif %}
 
             <li class="nav-item dropdown {% if section == 'members' %} active {% endif %}">
                 <a class="nav-link dropdown-toggle" href="#" id="membershipDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -89,7 +91,7 @@
                     <span class="sidebar-icon"><span class="fas fa-clipboard-list"></span></span> <span>Audit Log</span>
                 </a>
             </li>
-            {% if MONO_RECONCILIATION_ENABLED %}
+            {% if LEGACY_FINANCE_NAV_ENABLED and MONO_RECONCILIATION_ENABLED %}
             <li class="nav-item {% if section == 'payments' %} active {% endif %}">
                 <a href="{% url 'mono:accounts' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-credit-card"></span></span> <span>Bank Data</span>

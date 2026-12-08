@@ -13,7 +13,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 import os
 from decimal import Decimal
-from decouple import config
+from decouple import Csv, config
 from dotenv import load_dotenv
 from urllib.parse import urlparse
 
@@ -34,7 +34,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # ALLOWED_HOSTS = []
 SECRET_KEY = config('DJANGO_SECRET_KEY', default='1dxpr)p0!=ldc1(!*a8zy$#&3%-@3rl$=aic$n()@y37)quudw')
 DEBUG = config('DJANGO_DEBUG', default=False, cast=bool)
-ALLOWED_HOSTS = ['app.help-lifeplus.org', 'www.app.help-lifeplus.org', 'localhost', '127.0.0.1']
+ALLOWED_HOSTS = config(
+    'ALLOWED_HOSTS',
+    default='app.help-lifeplus.org,www.app.help-lifeplus.org,localhost,127.0.0.1',
+    cast=Csv(),
+)
 
 # Cooperative branding -- set these per-deployment (e.g. in .env) to
 # relabel and recolor the site for a different cooperative organisation
@@ -48,6 +52,8 @@ BRAND_ACCENT_COLOR = config('BRAND_ACCENT_COLOR', default='#E7B84B')
 # Application definition
 
 HELP_LIFEPLUS_ENABLED = config('HELP_LIFEPLUS_ENABLED', default=True, cast=bool)
+HELP_LIFEPLUS_ENROLLMENT_REQUIRED = config('HELP_LIFEPLUS_ENROLLMENT_REQUIRED', default=True, cast=bool)
+LEGACY_FINANCE_NAV_ENABLED = config('LEGACY_FINANCE_NAV_ENABLED', default=False, cast=bool)
 
 INSTALLED_APPS = [
     'django_daisy',
@@ -193,8 +199,14 @@ if not DEBUG:
 
 
 # Security
-CSRF_TRUSTED_ORIGINS = ['https://*.help-lifeplus.org']
+CSRF_TRUSTED_ORIGINS = config(
+    'CSRF_TRUSTED_ORIGINS',
+    default='https://app.help-lifeplus.org,https://www.app.help-lifeplus.org',
+    cast=Csv(),
+)
 X_FRAME_OPTIONS = 'DENY'
+if config('DJANGO_TRUST_X_FORWARDED_PROTO', default=False, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # These were set in .env but never actually read here, so they had no
 # effect. Gated on `not DEBUG` so local development (plain HTTP) isn't
@@ -303,7 +315,8 @@ if DEBUG:
 
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
 PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY')
-MEMBERSHIP_FEE = 100
+HELP_LIFEPLUS_TEST_PAYMENTS_ONLY = config('HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', default=False, cast=bool)
+MEMBERSHIP_FEE = Decimal('2800.00')
 
 # HELP-LIFEPLUS is a removable domain plugin. Optional integration handlers
 # can be supplied by deployments without changing plugin code.
@@ -312,11 +325,14 @@ HELP_LIFEPLUS = {
     "MEMBER_ELIGIBILITY_HANDLER": "help_lifeplus.help_lifeplus_integrations.is_eligible_member",
     "MEMBER_USER_FIELD": "user",
     "AUDIT_HANDLER": "help_lifeplus.help_lifeplus_integrations.record_audit_event",
-    "NOTIFICATION_HANDLER": None,
-    "PAYMENT_HANDLER": None,
+    "NOTIFICATION_HANDLER": config('HELP_LIFEPLUS_NOTIFICATION_HANDLER', default='') or None,
+    "PAYMENT_HANDLER": config('HELP_LIFEPLUS_PAYMENT_HANDLER', default='') or None,
     "MANAGEMENT_PERMISSION_HANDLER": "help_lifeplus.help_lifeplus_integrations.can_manage_help_lifeplus",
     "CONTRIBUTION_AMOUNT": config('HELP_LIFEPLUS_CONTRIBUTION_AMOUNT', default='0.00'),
-    "CONTRIBUTION_VERIFICATION_HANDLER": None,
+    "CURRENCY": config('HELP_LIFEPLUS_CURRENCY', default='NGN'),
+    "CONTRIBUTION_VERIFICATION_HANDLER": config(
+        'HELP_LIFEPLUS_CONTRIBUTION_VERIFICATION_HANDLER', default=''
+    ) or None,
 }
 
 # Django migration serialization needs a top-level swappable model setting.
@@ -337,9 +353,6 @@ MONO_MATCH_AMOUNT_TOLERANCE = config('MONO_MATCH_AMOUNT_TOLERANCE', default='0.0
 MONO_MATCH_LOOKBACK_DAYS = config('MONO_MATCH_LOOKBACK_DAYS', default=3, cast=int)
 MONO_MATCH_LOOKAHEAD_DAYS = config('MONO_MATCH_LOOKAHEAD_DAYS', default=2, cast=int)
 MONO_RAW_RETENTION_DAYS = config('MONO_RAW_RETENTION_DAYS', default=90, cast=int)
-
-CSRF_TRUSTED_ORIGINS = ['https://app.help-lifeplus.org', 'https://www.app.help-lifeplus.org']
-
 
 # CSP: intentionally not configured; enabling it is a separate hardening task.
 

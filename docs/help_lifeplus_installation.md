@@ -1,6 +1,14 @@
 # HELP-LIFEPLUS plugin installation
 
+For this host's current one-payment enrollment policy, stage amounts, fund operations and release checks, see `help_lifeplus_funding.md`. Manual ledger and contribution instructions below apply only with `HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False`.
+
 HELP-LIFEPLUS is one optional domain package composed of seven Django apps. It reuses the host user, member, audit, permissions and UI shell. PostgreSQL is required for concurrent financial writes.
+
+## Environment setup
+
+Use `.env.example` as a checklist and put real credentials only in the ignored `.env` file or the deployment environment. `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` accept comma-separated lists; `SITE_DOMAIN` should match the public host used in reminder links. An existing `DATABASE_URL` takes precedence over the local SQLite fallback, so check the target before running migrations or tests.
+
+Set `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT` only after the amount is approved. Set `HELP_LIFEPLUS_CURRENCY=NGN` for Nigerian naira; this plugin supports only NGN because historical monetary records have no per-record currency. The optional `HELP_LIFEPLUS_NOTIFICATION_HANDLER`, `HELP_LIFEPLUS_PAYMENT_HANDLER`, and `HELP_LIFEPLUS_CONTRIBUTION_VERIFICATION_HANDLER` values must be import paths to implemented, reviewed adapters; leaving them blank keeps the current manual or queued behavior. Environment values do not establish stage/payout policy or schedule notification delivery. On Render, configure each service's environment separately; the web service and cron jobs must use the same database.
 
 ## Install and enable
 
@@ -20,6 +28,7 @@ HELP_LIFEPLUS = {
     "AUDIT_HANDLER": "audit.services.record_event",
     "MANAGEMENT_PERMISSION_HANDLER": "accounts.permissions.can_manage_help_lifeplus",
     "CONTRIBUTION_AMOUNT": "0.00",
+    "CURRENCY": "NGN",
     "CONTRIBUTION_VERIFICATION_HANDLER": None,
     "PAYMENT_HANDLER": None,
     "NOTIFICATION_HANDLER": None,
@@ -29,7 +38,7 @@ HELP_LIFEPLUS_MEMBER_MODEL = HELP_LIFEPLUS["MEMBER_MODEL"]
 
 Replace example handler paths with actual callables. Install the host member app and its committed migrations first. Keep all seven plugin apps together. Enable `django.contrib.humanize` for the packaged templates, and define a host `base.html` with `title` and `content` blocks for full-page views, or override the namespaced templates.
 
-The member/user mapping and handler imports are checked by `manage.py check`. A missing/zero contribution amount produces `hlp.W001` and blocks new ledgers and allocations. In this host, set the approved amount through `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT`; no live amount is assumed by the implementation.
+The member/user mapping, handler imports, and NGN-only currency are checked by `manage.py check`. A missing/zero contribution amount produces `hlp.W001` and blocks new ledgers and allocations. In this host, set the approved amount through `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT`; no live amount is assumed by the implementation. An invalid currency produces `hlp.E003` and blocks new ledgers and allocations.
 
 ## Database setup and upgrades
 
@@ -43,7 +52,7 @@ Both host and plugin migrations are committed. Deployments only apply migrations
 
 Existing deployments previously generated host migrations during builds. Before adopting these files, compare their applied migration names and schema with this committed history. Resolve mismatches against a database backup; do not blindly fake migrations. No existing database is changed by the test commands below.
 
-The new contribution payment-reference field is nullable solely to preserve historical rows. New service calls require it. Historical records must not be given invented payment evidence. Seeding stages preserves existing configuration; review each stage's gross amount, deduction, net payout and contribution count before operation.
+The contribution payment-reference field is nullable for historical rows and internally allocated reserved credits. Legacy manual service calls still require an external reference. Historical records must not be given invented payment evidence. Seeding creates missing stages with approved values but preserves existing configuration unless `--apply-approved-policy` is explicitly used before any stage progress exists; review all amounts and counts before operation.
 
 ## Public mutation services and payment contracts
 
@@ -115,6 +124,8 @@ Member reads are restricted to their own ledgers and payouts. Dashboard componen
 
 The host member and admin sidebars show HELP-LIFEPLUS when enabled. Member pages live under `/help-lifeplus/`; management pages live under `/help-lifeplus/manage/`. Management forms use the same domain services as the API, require CSRF-protected POSTs, and never accept a manually selected FIFO recipient. The contribution form uses the confirmed payment reference as its idempotency key. A configured payment handler may initiate payment when an operator marks a payout paid; operators should review stage amounts and confirm the transaction reference before taking that action.
 
+For the current UI focus, Savings, Loans and Mono links are hidden from the member and admin sidebars by default. Set `LEGACY_FINANCE_NAV_ENABLED=True` and restart to restore them. This setting only changes navigation; it does not uninstall the apps, remove routes, or delete data. Mono's link also requires `MONO_RECONCILIATION_ENABLED=True`.
+
 ## Disable, remove and retain records
 
 Set `HELP_LIFEPLUS_ENABLED=False` and restart. Routes, app registration and optional dashboard content disappear. Host login and dashboard code operate without importing any plugin modules. Disabling does not delete tables, payment history or pending notifications.
@@ -126,13 +137,13 @@ Deleting plugin data/tables is a separate, explicit data-retention operation, no
 ## Verification
 
 ```bash
-DATABASE_URL='' DJANGO_DEBUG=True python manage.py test --settings=help_lifeplus.test_settings
+DATABASE_URL='' DJANGO_DEBUG=True python manage.py test
 ```
 
-For a disposable local PostgreSQL server, supply its port explicitly:
+For a disposable local PostgreSQL server, replace `USER` and `PORT` with its actual credentials. Never run this against a shared or production cluster; Django creates and drops a test database there:
 
 ```bash
-DATABASE_URL='' DJANGO_DEBUG=True HLP_TEST_PG_PORT=55439 python manage.py test --settings=help_lifeplus.postgres_test_settings --noinput
+DATABASE_URL='postgresql://USER@127.0.0.1:PORT/postgres' DJANGO_DEBUG=True python manage.py test --noinput
 ```
 
-These settings use localhost and a disposable `test_help_lifeplus` database. Never point this test configuration at a shared production cluster. Regression coverage includes admin ownership, exact contribution amounts, evidence and conflicting replays, blacklist changes, payout confirmation, notification rollback/retry, fresh migrations, physical plugin import removal, reciprocal allocations and last-slot contention.
+With `DATABASE_URL=''`, Django uses a temporary SQLite test database. The PostgreSQL command instead creates and drops a test database on the explicitly supplied local cluster. Regression coverage includes admin ownership, exact contribution amounts, evidence and conflicting replays, blacklist changes, payout confirmation, notification rollback/retry, fresh migrations, physical plugin import removal, reciprocal allocations and last-slot contention.

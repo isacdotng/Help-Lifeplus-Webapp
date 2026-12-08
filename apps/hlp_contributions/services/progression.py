@@ -76,6 +76,9 @@ def advance_ledger(ledger, actor=None):
         stage=next_stage,
         defaults={"required_count": next_stage.required_contributions, "current_count": 0, "status": StageProgress.Status.ACTIVE, "entered_at": now},
     )
+    if hasattr(ledger, "enrollment_charge"):
+        from .funding import release_credit_for_stage
+        release_credit_for_stage(ledger, next_stage)
     audit_event(actor, "ledger_advanced", ledger, {"stage": next_stage.name})
     notify_member(ledger.member, "stage_advanced", {"stage": next_stage.name})
     return progress

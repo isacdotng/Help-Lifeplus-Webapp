@@ -3,7 +3,7 @@
 {% block title %}HELP-LIFEPLUS Management{% endblock %}
 {% block hlp_heading %}HELP-LIFEPLUS Management{% endblock %}
 {% block hlp_subtitle %}Monitor the global queue, contributions and payout work.{% endblock %}
-{% block hlp_actions %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record contribution</a>{% endblock %}
+{% block hlp_actions %}{% if manual_enrollment_enabled %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record contribution</a>{% endif %}{% endblock %}
 {% block hlp_content %}
 <div class="grid-stats mb-section">
   <div class="card"><div class="stat stat--info"><p class="stat__label">Active ledgers</p><p class="stat__value">{{ analytics.active_ledgers|intcomma }}</p></div></div>
@@ -11,12 +11,24 @@
   <div class="card"><div class="stat stat--neg"><p class="stat__label">Pending payouts</p><p class="stat__value">{{ analytics.pending_payouts|intcomma }}</p><div class="stat__meta"><a href="{% url 'hlp_ledgers:manage_payouts' %}?status=pending">Review payouts</a></div></div></div>
   <div class="card"><div class="stat stat--pos"><p class="stat__label">Paid value</p><p class="stat__value">₦{{ analytics.total_payout_value|floatformat:0|intcomma }}</p></div></div>
 </div>
+<div class="card mb-section"><div class="card-body">
+  <h2 class="h5">Recorded funds and exceptions</h2>
+  <div class="row g-3">
+    <div class="col-md-3"><span class="d-block text-muted">Programme cash</span><strong>₦{{ programme_balances.cash|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-3"><span class="d-block text-muted">Unused credit reserve</span><strong>₦{{ programme_balances.unused_credits|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-3"><span class="d-block text-muted">Unpaid payouts</span><strong>₦{{ programme_balances.unpaid_payouts|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-3"><span class="d-block text-muted">Programme surplus</span><strong>₦{{ programme_balances.surplus|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-4"><span class="d-block text-muted">Admin net before other costs</span><strong>₦{{ admin_balances.net_before_other_costs|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-4"><span class="d-block text-muted">Pending credits</span><strong>{{ pending_credits|intcomma }}</strong></div>
+    <div class="col-md-4"><span class="d-block text-muted">Duplicate payments needing review</span><strong>{{ duplicate_charges|intcomma }}</strong></div>
+  </div>
+</div></div>
 <div class="row g-4">
   <div class="col-lg-6"><div class="card h-100"><div class="card-body">
     <h2 class="h5">Operations</h2>
     <div class="list-group list-group-flush">
-      <a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:manage_ledger_create' %}">Create a member ledger</a>
-      <a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record a confirmed contribution</a>
+      {% if manual_enrollment_enabled %}<a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:manage_ledger_create' %}">Create a member ledger</a>
+      <a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record a confirmed contribution</a>{% endif %}
       <a class="list-group-item list-group-item-action" href="{% url 'hlp_ledgers:manage_payouts' %}">Review and pay payouts</a>
     </div>
   </div></div></div>

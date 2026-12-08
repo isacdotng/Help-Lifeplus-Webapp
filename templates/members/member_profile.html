@@ -23,6 +23,7 @@
                     </div>
                 </div>
 
+                {% if application %}
                 <div class="row">
                     <div class="col-12 col-xl-8">
                         <div class="card border-0 shadow mb-4">
@@ -220,6 +221,20 @@
                         </div>
                     </div>
                 </div>
+                {% else %}
+                <div class="card border-0 shadow mb-4">
+                    <div class="card-header">
+                        <h2 class="fs-5 fw-bold mb-0">Membership Details</h2>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Name:</strong> {{ member.user.get_full_name }}</p>
+                        <p><strong>Email:</strong> {{ member.user.email }}</p>
+                        <p><strong>Membership Number:</strong> {{ member.membership_number }}</p>
+                        <p><strong>Joined:</strong> {{ member.join_date|date:"F d, Y" }}</p>
+                        <p class="mb-0 text-muted">No membership application on file. Application, payment, and bank details are unavailable.</p>
+                    </div>
+                </div>
+                {% endif %}
             </main>
         </div>
     </div>

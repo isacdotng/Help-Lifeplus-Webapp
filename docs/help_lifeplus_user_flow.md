@@ -1,5 +1,7 @@
 # HELP-LIFEPLUS: member and administrator flow
 
+> This page describes legacy manual-payment mode. New enrollments use `help_lifeplus_funding.md` when `HELP_LIFEPLUS_ENROLLMENT_REQUIRED=True` (the default). Multiple ledgers and separate contributions do not apply in that mode.
+
 HELP-LIFEPLUS adds a contribution programme to the cooperative's existing membership system. A member can have several independent ledgers. Each ledger moves through configured stages by receiving contributions from other ledgers through a shared FIFO queue.
 
 ## 1. Administrator configures the programme
@@ -63,7 +65,7 @@ The default seed configuration is:
 | White Diamond | 65,536 |
 | Crown Diamond | 262,144 |
 
-These are configurable stage counts. Seeding does not supply live payout amounts and does not overwrite an administrator's existing configuration.
+The seed command now supplies the approved gross, deduction and net payout for missing stages and preserves existing configuration unless `--apply-approved-policy` is explicitly used before any progress exists.
 
 ## 8. Administrator reviews and pays the payout
 

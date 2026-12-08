@@ -17,7 +17,7 @@ def view_only_permission(*, user, action=None, obj=None):
     return bool(user and user.is_authenticated and action == "view_management")
 
 
-@override_settings(HELP_LIFEPLUS={**settings.HELP_LIFEPLUS, "CONTRIBUTION_AMOUNT": "1.00"})
+@override_settings(HELP_LIFEPLUS={**settings.HELP_LIFEPLUS, "CONTRIBUTION_AMOUNT": "1.00"}, HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False)
 class HelpLifePlusPagesTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -85,6 +85,15 @@ class HelpLifePlusPagesTests(TestCase):
         self.assertEqual(ledger.stage_progress.get().stage, self.stage)
         self.assertEqual(response.url, reverse("hlp_ledgers:manage_ledger_detail", args=[ledger.pk]))
         self.assertContains(self.client.get(response.url), self.third_member.membership_number)
+
+    def test_csv_reports_identify_naira_amounts(self):
+        self.client.force_login(self.operator)
+        contributions = self.client.get(reverse("hlp_reports:contributions_csv"))
+        payouts = self.client.get(reverse("hlp_reports:payouts_csv"))
+        self.assertEqual(contributions.status_code, 200)
+        self.assertEqual(payouts.status_code, 200)
+        self.assertIn("Amount (NGN)", contributions.content.decode())
+        self.assertIn("Gross (NGN),Deduction (NGN),Net (NGN)", payouts.content.decode())
 
     @override_settings(HELP_LIFEPLUS={
         **settings.HELP_LIFEPLUS,

@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.template.loader import render_to_string
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from decimal import Decimal
 
 from members.tests import make_application, make_user
-from members.models import MembershipApplication
+from members.models import Member, MembershipApplication
 from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
 from .models import SiteBranding, User as AccountsUser
 from .utils import detectUser
@@ -69,6 +70,69 @@ class UserConvenienceMethodTests(TestCase):
         user = make_user('noprofile@example.com')
         user.userprofile.delete()
         self.assertEqual(user.phone_number, '')
+
+
+class DjangoAdminLogoutTests(TestCase):
+    def test_super_admin_logout_button_clears_session(self):
+        admin = User.objects.create_superuser(
+            first_name='Super', last_name='Admin', username='super-admin',
+            email='super-admin@example.com', password='pw12345',
+        )
+        admin.role = User.ADMIN
+        admin.save(update_fields=['role'])
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(admin)
+
+        response = client.get(reverse('admin:index'))
+
+        self.assertContains(response, f'<form method="post" action="{reverse("admin:logout")}">')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
+        logout_response = client.post(
+            reverse('admin:logout'),
+            {'csrfmiddlewaretoken': client.cookies['csrftoken'].value},
+        )
+
+        self.assertEqual(logout_response.status_code, 200)
+        self.assertNotIn('_auth_user_id', client.session)
+
+
+class LegacyFinanceNavigationTests(TestCase):
+    def setUp(self):
+        self.member = make_user('nav-member@example.com')
+        Member.objects.create(user=self.member)
+        self.admin = make_user('nav-admin@example.com', role=User.ADMIN, is_staff=True)
+
+    def render_navigation(self, template, user):
+        from .context_processors import get_branding_values
+
+        return render_to_string(template, {'user': user, **get_branding_values()})
+
+    @override_settings(LEGACY_FINANCE_NAV_ENABLED=False, MONO_RECONCILIATION_ENABLED=True)
+    def test_legacy_links_are_hidden_without_hiding_membership_or_help_lifeplus(self):
+        member_nav = self.render_navigation('includes/member_nav.html', self.member)
+        admin_nav = self.render_navigation('includes/admin_nav.html', self.admin)
+
+        self.assertNotIn(reverse('savings:plans_list'), member_nav)
+        self.assertNotIn(reverse('loans:plans_list'), member_nav)
+        self.assertNotIn(reverse('savings:admin_transaction_list'), admin_nav)
+        self.assertNotIn(reverse('loans:admin_loan_list'), admin_nav)
+        self.assertNotIn(reverse('mono:accounts'), admin_nav)
+        self.assertIn(reverse('hlp_ledgers:dashboard'), member_nav)
+        self.assertIn(reverse('hlp_ledgers:manage_dashboard'), admin_nav)
+        self.assertIn(reverse('members:profile'), member_nav)
+        self.assertIn(reverse('members:admin_member_list'), admin_nav)
+
+    @override_settings(LEGACY_FINANCE_NAV_ENABLED=True, MONO_RECONCILIATION_ENABLED=True)
+    def test_legacy_links_can_be_restored(self):
+        member_nav = self.render_navigation('includes/member_nav.html', self.member)
+        admin_nav = self.render_navigation('includes/admin_nav.html', self.admin)
+
+        self.assertIn(reverse('savings:plans_list'), member_nav)
+        self.assertIn(reverse('loans:plans_list'), member_nav)
+        self.assertIn(reverse('savings:admin_transaction_list'), admin_nav)
+        self.assertIn(reverse('loans:admin_loan_list'), admin_nav)
+        self.assertIn(reverse('mono:accounts'), admin_nav)
 
 
 class AdminDashboardRecentActivityTests(TestCase):

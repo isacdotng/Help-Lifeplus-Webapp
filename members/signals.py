@@ -4,41 +4,12 @@ from django.db import transaction
 from django.utils import timezone
 import logging
 
-from .models import MembershipApplication, Member, PaymentVerification
+from .models import MembershipApplication, Member
 from loans.models import LoanPlan, LoanTenure
 from savings.models import SavingsPlan, PaymentAccount
 
 # Set up logger
 logger = logging.getLogger(__name__)
-
-@receiver(post_save, sender=PaymentVerification)
-def update_application_payment_status(sender, instance, created, **kwargs):
-    """
-    When a payment is verified, update the corresponding payment status in the application
-    """
-    try:
-        with transaction.atomic():
-            application = instance.application
-
-            if instance.verified:
-                logger.info(f"{instance.get_payment_type_display()} marked as verified for application {application.application_number}")
-
-            # Check if all required payments are completed
-            registration_verified = PaymentVerification.objects.filter(
-                application=application, payment_type='REGISTRATION', verified=True
-            ).exists()
-            welfare_verified = PaymentVerification.objects.filter(
-                application=application, payment_type='WELFARE', verified=True
-            ).exists()
-
-            if registration_verified and welfare_verified and not application.payment_completed:
-                application.payment_completed = True
-                application.save()
-                logger.info(f"All payments completed for application {application.application_number}")
-
-    except Exception as e:
-        logger.error(f"Error updating payment status for application {instance.application.application_number}: {str(e)}")
-        raise
 
 @receiver(post_save, sender=MembershipApplication)
 def handle_application_approval(sender, instance, created, **kwargs):
@@ -148,7 +119,6 @@ def handle_member_creation(sender, instance, created, **kwargs):
     except Exception as e:
         logger.error(f"Error handling member creation for {instance.membership_number}: {str(e)}")
         logger.exception(e)
-
 
 
 

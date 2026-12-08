@@ -8,6 +8,35 @@ from django.test import SimpleTestCase
 
 
 class PluginInstallationTests(SimpleTestCase):
+    def test_environment_overrides_host_and_plugin_settings(self):
+        env = {
+            **os.environ,
+            'DATABASE_URL': '',
+            'DJANGO_DEBUG': 'True',
+            'ALLOWED_HOSTS': 'example.test,localhost',
+            'CSRF_TRUSTED_ORIGINS': 'https://example.test,https://www.example.test',
+            'HELP_LIFEPLUS_CONTRIBUTION_AMOUNT': '25.00',
+            'HELP_LIFEPLUS_CURRENCY': 'NGN',
+            'HELP_LIFEPLUS_NOTIFICATION_HANDLER': 'example.notify',
+            'HELP_LIFEPLUS_PAYMENT_HANDLER': '',
+            'HELP_LIFEPLUS_CONTRIBUTION_VERIFICATION_HANDLER': '',
+        }
+        code = '''
+from help_lifeplus.settings import ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, HELP_LIFEPLUS
+assert ALLOWED_HOSTS == ['example.test', 'localhost']
+assert CSRF_TRUSTED_ORIGINS == ['https://example.test', 'https://www.example.test']
+assert HELP_LIFEPLUS['CONTRIBUTION_AMOUNT'] == '25.00'
+assert HELP_LIFEPLUS['CURRENCY'] == 'NGN'
+assert HELP_LIFEPLUS['NOTIFICATION_HANDLER'] == 'example.notify'
+assert HELP_LIFEPLUS['PAYMENT_HANDLER'] is None
+assert HELP_LIFEPLUS['CONTRIBUTION_VERIFICATION_HANDLER'] is None
+'''
+        result = subprocess.run(
+            [sys.executable, '-c', code], cwd=settings.BASE_DIR,
+            env=env, text=True, capture_output=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_database_url_port_is_used(self):
         code = 'from help_lifeplus.settings import DATABASES; print(DATABASES["default"]["PORT"])'
         for url, expected_port in (
@@ -30,10 +59,15 @@ class PluginInstallationTests(SimpleTestCase):
 
     def run_isolated(self, code, *, enabled):
         env = {**os.environ, 'DATABASE_URL': '', 'DJANGO_DEBUG': 'True',
-               'DJANGO_SETTINGS_MODULE': 'help_lifeplus.test_settings',
+               'DJANGO_SETTINGS_MODULE': 'help_lifeplus.settings',
                'HELP_LIFEPLUS_ENABLED': str(enabled),
                'HELP_LIFEPLUS_CONTRIBUTION_AMOUNT': '25.00'}
-        result = subprocess.run([sys.executable, '-c', code], cwd=settings.BASE_DIR,
+        isolated_code = (
+            "from django.conf import settings\n"
+            "settings.DATABASES['default']['NAME'] = ':memory:'\n"
+            + code
+        )
+        result = subprocess.run([sys.executable, '-c', isolated_code], cwd=settings.BASE_DIR,
                                 env=env, text=True, capture_output=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

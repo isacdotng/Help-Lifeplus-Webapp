@@ -57,6 +57,7 @@
                 </a>
             </li>
             {% endif %}
+            {% if LEGACY_FINANCE_NAV_ENABLED %}
             <li class="nav-item {% if section == 'savings' %} active {% endif %}">
                 <a href="{% url 'savings:plans_list' %}" class="nav-link">
                     <span class="sidebar-icon"><span class="fas fa-piggy-bank"></span></span> <span>Savings</span>
@@ -67,6 +68,7 @@
                     <span class="sidebar-icon"><span class="fas fa-money-bill-wave"></span></span> <span>Loans</span>
                 </a>
             </li>
+            {% endif %}
             {% endif %}
         </ul>
 

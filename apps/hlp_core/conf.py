@@ -13,6 +13,7 @@ DEFAULTS = {
     "NOTIFICATION_HANDLER": None,
     "MANAGEMENT_PERMISSION_HANDLER": None,
     "CONTRIBUTION_AMOUNT": "0.00",
+    "CURRENCY": "NGN",
     "CONTRIBUTION_VERIFICATION_HANDLER": None,
 }
 
@@ -35,7 +36,15 @@ def money(value):
         raise ValueError("Invalid monetary amount") from exc
 
 
+def currency():
+    value = get_setting("CURRENCY")
+    if not isinstance(value, str) or value.strip().upper() != "NGN":
+        raise ConfigurationError("HELP-LIFEPLUS currency must be NGN (Nigerian naira)")
+    return "NGN"
+
+
 def contribution_amount():
+    currency()
     try:
         return money(get_setting("CONTRIBUTION_AMOUNT"))
     except ValueError as exc:

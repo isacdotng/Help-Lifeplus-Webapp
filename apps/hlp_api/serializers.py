@@ -1,5 +1,8 @@
+from apps.hlp_core.conf import currency
+
+
 def stage_data(stage):
-    return {"id": stage.pk, "number": stage.number, "name": stage.name, "required_contributions": stage.required_contributions, "gross_amount": str(stage.gross_amount), "programme_deduction": str(stage.programme_deduction), "net_payout": str(stage.net_payout)}
+    return {"id": stage.pk, "number": stage.number, "name": stage.name, "required_contributions": stage.required_contributions, "gross_amount": str(stage.gross_amount), "programme_deduction": str(stage.programme_deduction), "net_payout": str(stage.net_payout), "currency": currency()}
 
 
 def progress_data(progress):
@@ -14,8 +17,8 @@ def ledger_data(ledger, *, detail=False):
 
 
 def contribution_data(item):
-    return {"id": item.pk, "reference": item.reference, "source_ledger": item.source_ledger.ledger_number, "beneficiary_ledger": item.beneficiary_ledger.ledger_number, "stage": item.stage.name, "amount": str(item.amount), "status": item.status, "created_at": item.created_at.isoformat()}
+    return {"id": item.pk, "reference": item.reference, "source_ledger": item.source_ledger.ledger_number, "beneficiary_ledger": item.beneficiary_ledger.ledger_number, "stage": item.stage.name, "amount": str(item.amount), "currency": currency(), "status": item.status, "created_at": item.created_at.isoformat()}
 
 
 def payout_data(item):
-    return {"id": item.pk, "reference": item.reference, "ledger": item.ledger.ledger_number, "stage": item.stage.name, "gross_amount": str(item.gross_amount), "programme_deduction": str(item.programme_deduction), "net_amount": str(item.net_amount), "status": item.status, "payment_reference": item.payment_reference, "created_at": item.created_at.isoformat()}
+    return {"id": item.pk, "reference": item.reference, "ledger": item.ledger.ledger_number, "stage": item.stage.name, "gross_amount": str(item.gross_amount), "programme_deduction": str(item.programme_deduction), "net_amount": str(item.net_amount), "currency": currency(), "status": item.status, "payment_reference": item.payment_reference, "created_at": item.created_at.isoformat()}

@@ -14,6 +14,7 @@
                         <h5>Application Details</h5>
                         <p>Application Number: {{ application.application_number }}</p>
                         <p>Amount to Pay: ₦{{ amount|floatformat:2 }}</p>
+                        <p class="mb-0">This is the only payment required. There are no later membership or stage contribution fees.</p>
                     </div>
 
                     <div id="errorMessage" class="alert alert-danger d-none"></div>
@@ -31,42 +32,6 @@
 </div>
 
 {% block extra_js %}
-<!-- <script>
-function payWithMonnify() {
-
-    MonnifySDK.initialize({
-      amount: 100,
-      currency: "NGN",
-      reference: new String(new Date().getTime()),
-      customerFullName: "Damilare Ogunnaike",
-      customerEmail: "ogunnaike.damilare@gmail.com",
-      apiKey: "MK_TEST_FA25GM45T3",
-      contractCode: "626609763141",
-      paymentDescription: "Lahray World",
-      metadata: {
-        name: "Damilare",
-        age: 45,
-      },
-
-      onLoadStart: () => {
-        console.log("loading has started")
-      },
-      onLoadComplete: () => {
-        console.log("SDK is UP")
-      },
-      onComplete: function (response) {
-        //Implement what happens when the transaction is completed.
-        console.log(response)
-      },
-      onClose: function (data) {
-        //Implement what should happen when the modal is closed here
-        console.log(data)
-      },
-    })
-  }
-</script>
-<script src="https://sandbox.monnify.com/monnify.js"></script> -->
-
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const paymentButton = document.getElementById('paymentButton');
@@ -126,28 +91,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     throw new Error('Invalid response from server');
                 }
 
-                // Initialize Paystack
-                const handler = PaystackPop.setup({
-                    key: '{{ PAYSTACK_PUBLIC_KEY }}',
-                    email: '{{ email }}',
-                    amount: {{ amount }} * 100,
-                    currency: 'NGN',
-                    ref: data.reference,
-                    metadata: {
-                        application_id: '{{ application.id }}',
-                        user_id: '{{ user.id }}',
-                        application_number: '{{ application.application_number }}'
-                    },
-                    callback: function(response) {
-                        window.location.href = "{% url 'members:payment_callback' %}?reference=" + response.reference;
-                    },
-                    onClose: function() {
-                        paymentButton.disabled = false;
-                        paymentButton.textContent = 'Pay with Paystack';
-                    }
-                });
-
-                handler.openIframe();
+                window.location.assign(data.authorization_url);
             } catch (error) {
                 showError(error.message || 'Error initializing payment. Please try again.');
             }

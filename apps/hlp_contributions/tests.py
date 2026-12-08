@@ -35,7 +35,7 @@ def capture_notification(**payload):
     EVENTS.append(("notification", payload["event"]))
 
 
-@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS, HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False)
 class HELPDomainTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -64,7 +64,8 @@ class HELPDomainTests(TestCase):
         self.assertEqual(member.help_lifeplus_ledgers.count(), 2)
         self.assertEqual(find_next_fifo_target().ledger, first)
         for index in range(4):
-            self.allocate(second, amount="1.00", idempotency_key=f"manager-{index}")
+            source = create_ledger(self.make_member(f"manager-source-{index}"))
+            self.allocate(source, amount="1.00", idempotency_key=f"manager-{index}")
         first.refresh_from_db()
         manager_progress = first.stage_progress.get(stage=self.manager)
         self.assertEqual(manager_progress.current_count, 4)
@@ -139,8 +140,8 @@ class HELPDomainTests(TestCase):
 
     def test_automatic_completion_events_are_attributed_to_the_system(self):
         beneficiary = create_ledger(self.make_member("audit-beneficiary"))
-        source = create_ledger(self.make_member("audit-source"))
         for index in range(4):
+            source = create_ledger(self.make_member(f"audit-source-{index}"))
             self.allocate(
                 source,
                 amount="1.00",
@@ -175,8 +176,8 @@ class HELPDomainTests(TestCase):
     def test_payout_requires_management_permission_and_explicit_approval(self):
         member = self.make_member("payout-member")
         beneficiary = create_ledger(member)
-        source = create_ledger(self.make_member("payout-source"))
         for index in range(4):
+            source = create_ledger(self.make_member(f"payout-source-{index}"))
             self.allocate(source, amount="1.00", idempotency_key=f"payout-{index}")
         payout = Payout.objects.get(ledger=beneficiary, stage=self.manager)
         self.assertEqual(payout.status, Payout.Status.PENDING)
@@ -194,7 +195,7 @@ class HELPDomainTests(TestCase):
             reject_payout(payout, admin)
 
 
-@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS, HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False)
 class HELPAPIOwnershipTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -214,6 +215,7 @@ class HELPAPIOwnershipTests(TestCase):
         self.assertEqual(response.status_code, 200)
         ids = {item["id"] for item in response.json()["results"]}
         self.assertEqual(ids, {self.ledger_a.pk})
+        self.assertEqual(response.json()["results"][0]["current_stage"]["currency"], "NGN")
         self.assertEqual(self.client.get(reverse("hlp_api:ledger_detail", args=(self.ledger_b.pk,)), secure=True).status_code, 404)
 
     def test_unauthenticated_api_request_returns_json_401(self):
@@ -249,7 +251,7 @@ class HELPCommandTests(TestCase):
         self.assertEqual(Stage.objects.count(), 10)
 
 
-@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS)
+@override_settings(HELP_LIFEPLUS=TEST_HLP_SETTINGS, HELP_LIFEPLUS_ENROLLMENT_REQUIRED=False)
 class PostgreSQLFIFOConcurrencyTests(TransactionTestCase):
     reset_sequences = True
 

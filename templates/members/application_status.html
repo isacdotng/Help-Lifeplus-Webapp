@@ -16,7 +16,7 @@
                     {% if application.status != 'APPROVED' and not application.payment_completed %}
                         <div class="alert alert-info mb-4">
                             <i class="fas fa-info-circle me-2"></i>
-                            Kindly wait for admin to verify your payments
+                            Pay the one-time, non-refundable ₦2,800 fee to activate your membership and Help-LifePlus ledger.
                         </div>
                     {% endif %}
 
@@ -36,29 +36,22 @@
                     <div class="row mb-4">
                         <div class="col-12">
                             <h5>Payment Status</h5>
-                            {% for payment in payments %}
-                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                    <span>{{ payment.get_payment_type_display }}</span>
-                                    {% if payment.verified %}
-                                        <span class="badge bg-success">Verified</span>
-                                    {% else %}
-                                        <span class="badge bg-warning">Verification Pending</span>
-                                    {% endif %}
-                                </div>
-                            {% empty %}
-                                <div class="alert alert-warning">
-                                    No payments recorded yet.
-                                </div>
-                            {% endfor %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span>One-time fee: ₦2,800.00</span>
+                                {% if application.payment_completed %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Not paid</span>
+                                {% endif %}
+                            </div>
+                            {% if application.payment_reference %}
+                                <p class="text-muted mb-0">Reference: {{ application.payment_reference }}</p>
+                            {% endif %}
 
                             {% if not application.payment_completed %}
                                 <div class="mt-3">
                                     <a href="{% url 'members:payment_initiate' %}" class="btn btn-primary btn-sm">
-                                        {% if payments %}
-                                            Complete Payment
-                                        {% else %}
-                                            Make Payment
-                                        {% endif %}
+                                        Pay ₦2,800
                                     </a>
                                 </div>
                             {% endif %}
@@ -82,7 +75,7 @@
                     {% if application.status == 'PENDING' and application.payment_completed %}
                     <div class="alert alert-info">
                         <h6>Application Complete</h6>
-                        Your application is under review. We will notify you once it has been processed.
+                        Your payment was recorded, but membership activation needs reconciliation. Please contact support with your payment reference.
                     </div>
                     {% endif %}
                 </div>

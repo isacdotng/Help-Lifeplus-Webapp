@@ -13,7 +13,7 @@ class MembershipApplicationAdmin(admin.ModelAdmin):
                     'application_date','bank_name', 'account_number', 'account_name']
     list_filter = ['status', 'payment_completed', 'application_date']
     search_fields = ['application_number', 'full_name', 'email', 'phone_number']
-    readonly_fields = ['application_number', 'application_date', 'payment_reference', 'payment_date']
+    readonly_fields = ['application_number', 'application_date', 'payment_completed', 'payment_reference', 'payment_date', 'status', 'approval_date']
 
     fieldsets = (
         ('Basic Information', {

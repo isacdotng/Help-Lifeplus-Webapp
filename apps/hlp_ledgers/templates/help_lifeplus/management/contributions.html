@@ -3,7 +3,7 @@
 {% block title %}HELP-LIFEPLUS Contributions{% endblock %}
 {% block hlp_heading %}Contributions{% endblock %}
 {% block hlp_subtitle %}Confirmed payments and their FIFO beneficiaries.{% endblock %}
-{% block hlp_actions %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record contribution</a>{% endblock %}
+{% block hlp_actions %}{% if manual_enrollment_enabled %}<a class="btn btn-sm btn-primary" href="{% url 'hlp_ledgers:manage_contribution_record' %}">Record contribution</a>{% endif %}{% endblock %}
 {% block hlp_content %}
 <div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
   <thead><tr><th scope="col">Reference</th><th scope="col">Payment reference</th><th scope="col">Source</th><th scope="col">Beneficiary</th><th scope="col">Stage</th><th scope="col">Amount</th><th scope="col">Date</th></tr></thead><tbody>

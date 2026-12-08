@@ -43,6 +43,7 @@ def get_branding_values():
         'brand_accent_color': settings.BRAND_ACCENT_COLOR,
         'MONO_RECONCILIATION_ENABLED': settings.MONO_RECONCILIATION_ENABLED,
         'HELP_LIFEPLUS_ENABLED': settings.HELP_LIFEPLUS_ENABLED and apps.is_installed('apps.hlp_ledgers'),
+        'LEGACY_FINANCE_NAV_ENABLED': settings.LEGACY_FINANCE_NAV_ENABLED,
     }
 
 

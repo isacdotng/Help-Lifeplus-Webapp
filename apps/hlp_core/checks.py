@@ -4,7 +4,7 @@ from django.core.checks import Error, Warning, register
 from django.core.exceptions import FieldDoesNotExist
 from django.utils.module_loading import import_string
 
-from .conf import DEFAULTS, contribution_amount, get_setting
+from .conf import DEFAULTS, currency, get_setting, money
 from .exceptions import ConfigurationError
 
 
@@ -27,7 +27,14 @@ def check_configuration(app_configs, **kwargs):
     except (LookupError, AttributeError, ValueError, TypeError, FieldDoesNotExist):
         issues.append(Error('HELP_LIFEPLUS member/user mapping is invalid.', id='hlp.E002'))
     try:
-        contribution_amount()
-    except ConfigurationError:
+        currency()
+    except ConfigurationError as exc:
+        issues.append(Error(str(exc), id='hlp.E003'))
+    try:
+        money(get_setting('CONTRIBUTION_AMOUNT'))
+    except ValueError:
         issues.append(Warning('HELP_LIFEPLUS contribution amount is not configured; ledger creation and new contributions are blocked.', id='hlp.W001'))
+    if getattr(settings, 'HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', False):
+        if not (settings.PAYSTACK_PUBLIC_KEY.startswith('pk_test_') and settings.PAYSTACK_SECRET_KEY.startswith('sk_test_')):
+            issues.append(Error('Test deployment requires Paystack test public and secret keys.', id='hlp.E004'))
     return issues
