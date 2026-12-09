@@ -17,12 +17,14 @@
                 <div class="d-flex justify-content-between flex-wrap align-items-start page-head">
                     <div>
                         <h1 class="page-head__title">Dashboard</h1>
-                        <p class="page-head__sub">Your savings and loans at a glance</p>
+                        <p class="page-head__sub">{% if LEGACY_FINANCE_NAV_ENABLED %}Your savings and loans at a glance{% else %}Your membership and Help-LifePlus progress at a glance{% endif %}</p>
                     </div>
                     <div class="d-flex align-items-center gap-2 page-head__actions">
-                        <a href="{% url 'members:application_status' %}" class="btn btn-sm btn-secondary">
-                            <span class="fas fa-plus me-1"></span>Become a Member
-                        </a>
+                        {% if user.is_member and HELP_LIFEPLUS_ENABLED %}
+                        <a href="{% url 'hlp_ledgers:dashboard' %}" class="btn btn-sm btn-primary">View my Help-LifePlus</a>
+                        {% else %}
+                        <a href="{% url 'members:application_status' %}" class="btn btn-sm btn-secondary">Application status</a>
+                        {% endif %}
                         <div class="dropdown">
                             <a class="dropdown-toggle text-decoration-none" href="#" role="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--d-text-muted);">
                                 <span class="fas fa-bell" style="font-size: 18px;"></span>
@@ -35,6 +37,7 @@
                     </div>
                 </div>
 
+                {% if LEGACY_FINANCE_NAV_ENABLED %}
                 <div class="grid-stats mb-section">
                     <div class="card">
                         <div class="stat stat--pos stat--feature">
@@ -92,9 +95,11 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
                 {% if hlp %}
-                  {% include "help_lifeplus/components/ledger_summary.html" with active_ledgers=hlp.active_ledgers pending_payout=hlp.pending_payout total_payouts=hlp.total_payouts only %}
+                  {% include "help_lifeplus/components/ledger_summary.html" with active_ledgers=hlp.active_ledgers pending_payout=hlp.pending_payout total_payouts=hlp.total_payouts credit_counts=hlp.credit_counts only %}
                   {% include "help_lifeplus/components/stage_progress.html" with progress_records=hlp.progress_records only %}
+                  <p><a href="{% url 'hlp_ledgers:ledger_list' %}">View my prepaid credit status and stage history</a></p>
                 {% endif %}
             </main>
         </div>
@@ -138,6 +143,7 @@
 {% endblock content %}
 
 {% block script %}
+{% if LEGACY_FINANCE_NAV_ENABLED %}
 <script>
 const dv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const cPos = dv('--d-pos') || '#2f7a55';
@@ -213,4 +219,5 @@ mountChart('loanProgressChart', loanSplit, {
     options: doughnutOpts
 }, 'No active loan');
 </script>
+{% endif %}
 {% endblock script %}

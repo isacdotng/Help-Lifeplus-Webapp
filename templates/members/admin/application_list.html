@@ -27,7 +27,7 @@
                 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center py-4">
                     <div class="d-block mb-4 mb-md-0">
                         <h2 class="h4">Membership Applications</h2>
-                        <p class="mb-0">Review and manage membership applications</p>
+                        <p class="mb-0">Payment verification approves membership automatically. Inspect applications and add internal notes here.</p>
                     </div>
                     <div>
                         <a href="{% url 'members:admin_application_export' %}?{{ request.GET.urlencode }}" class="btn btn-outline-secondary">
@@ -110,7 +110,7 @@
                                                 data-bs-toggle="modal"
                                                 data-bs-target="#editApplicationModal"
                                                 data-url="{% url 'members:admin_application_update' application.pk %}"
-                                                title="Review Application">
+                                                title="Add internal notes">
                                             <i class="fas fa-edit"></i>
                                         </button>
                                         {% if application.status == 'REJECTED' %}
@@ -177,18 +177,18 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Review Application</h5>
+                <h5 class="modal-title">Application notes</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editApplicationForm" method="post">
                 <div class="modal-body">
                     {% csrf_token %}
                     <div id="editFormErrors" class="alert alert-danger d-none"></div>
-                    <!-- Form will be loaded here via AJAX -->
+                    <div id="editApplicationFields"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary">Save Decision</button>
+                    <button type="submit" class="btn btn-primary">Save notes</button>
                 </div>
             </form>
         </div>
@@ -231,7 +231,8 @@ $(document).ready(function() {
         var url = $(this).data('url');
         $.get(url, function(data) {
             $('#editApplicationForm').attr('action', url);
-            $('#editApplicationModal .modal-body').html(data);
+            $('#editFormErrors').addClass('d-none').text('');
+            $('#editApplicationFields').html(data);
         });
     });
 

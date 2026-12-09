@@ -60,6 +60,22 @@ class HelpLifePlusPagesTests(TestCase):
         self.assertNotContains(self.client.get(reverse("hlp_ledgers:ledger_list")), self.second_ledger.ledger_number)
         self.assertEqual(self.client.get(reverse("hlp_ledgers:ledger_detail", args=[self.second_ledger.pk])).status_code, 404)
 
+    @override_settings(LEGACY_FINANCE_NAV_ENABLED=False)
+    def test_host_dashboards_focus_on_membership_and_help_lifeplus(self):
+        self.client.force_login(self.first_user)
+        member_dashboard = self.client.get(reverse("members:memberDashboard"))
+        self.assertEqual(member_dashboard.status_code, 200)
+        self.assertContains(member_dashboard, "View my Help-LifePlus")
+        self.assertNotContains(member_dashboard, "Total Savings")
+
+        self.operator.role = get_user_model().ADMIN
+        self.operator.save(update_fields=("role",))
+        self.client.force_login(self.operator)
+        admin_dashboard = self.client.get(reverse("members:adminDashboard"))
+        self.assertEqual(admin_dashboard.status_code, 200)
+        self.assertContains(admin_dashboard, "Total Members")
+        self.assertNotContains(admin_dashboard, "Total Savings")
+
     def test_management_pages_and_mutations_require_management_permission(self):
         self.client.force_login(self.first_user)
         for name in ("manage_dashboard", "manage_queue", "manage_ledgers", "manage_contributions", "manage_payouts", "manage_ledger_create", "manage_contribution_record"):

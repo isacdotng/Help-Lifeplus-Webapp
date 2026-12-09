@@ -2,7 +2,7 @@ from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate
 
 from apps.hlp_core.services import member_for_user
-from apps.hlp_contributions.models import Contribution
+from apps.hlp_contributions.models import Contribution, ReservedCredit
 from apps.hlp_payouts.models import Payout
 from .models import Ledger, StageProgress
 
@@ -19,14 +19,21 @@ def member_dashboard_data(user):
     payouts = Payout.objects.filter(ledger__in=ledgers)
     progress = StageProgress.objects.filter(ledger__in=ledgers, status=StageProgress.Status.ACTIVE).select_related("ledger", "stage")
     contributions = Contribution.objects.filter(Q(source_ledger__in=ledgers) | Q(beneficiary_ledger__in=ledgers)).distinct()
+    credit_counts = ReservedCredit.objects.filter(ledger__in=ledgers).aggregate(
+        reserved=Count("pk", filter=Q(status=ReservedCredit.Status.RESERVED)),
+        pending=Count("pk", filter=Q(status=ReservedCredit.Status.PENDING)),
+        allocated=Count("pk", filter=Q(status=ReservedCredit.Status.ALLOCATED)),
+        cancelled=Count("pk", filter=Q(status=ReservedCredit.Status.CANCELLED)),
+    )
     return {
         "ledgers": ledgers,
         "active_ledgers": ledgers.filter(status=Ledger.Status.ACTIVE).count(),
         "progress_records": progress,
+        "credit_counts": credit_counts,
         "total_contribution_events": contributions.count(),
         "pending_payout": payouts.filter(status=Payout.Status.PENDING).aggregate(total=Sum("net_amount"))["total"] or 0,
         "total_payouts": payouts.filter(status=Payout.Status.PAID).aggregate(total=Sum("net_amount"))["total"] or 0,
-        "recent_activity": contributions.select_related("source_ledger", "beneficiary_ledger", "stage")[:10],
+        "recent_activity": contributions.select_related("source_ledger", "beneficiary_ledger__member", "stage")[:10],
     }
 
 

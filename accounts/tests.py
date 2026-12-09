@@ -29,6 +29,15 @@ class DetectUserTests(TestCase):
         self.assertEqual(redirect_url, 'members:application_status')
 
 
+class MemberRegistrationPageTests(TestCase):
+    def test_invalid_signup_explains_errors_and_next_steps(self):
+        response = self.client.post(reverse('registerMember'), {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Please correct the highlighted registration details')
+        self.assertContains(response, 'Registration alone does not create a Help-LifePlus ledger')
+
+
 class AdminDashboardPendingCountTests(TestCase):
     """Bug: adminDashboard filtered MembershipApplication by status='pending'
     (lowercase), but STATUS_CHOICES/all writers use 'PENDING' -> the pending

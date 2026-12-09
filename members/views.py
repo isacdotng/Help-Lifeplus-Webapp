@@ -20,9 +20,11 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from help_lifeplus.paystack import initialize_transaction, verify_transaction
+from help_lifeplus.paystack import initialize_transaction
 from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from help_lifeplus.paystack import verify_webhook_signature
 import logging
 import time
 from uuid import uuid4
@@ -87,7 +89,7 @@ class MemberProfileView(LoginRequiredMixin, View):
         if application:
             return render(request, 'members/member_profile.html', {
                 'application': application,
-                'form': MembershipApplicationForm(instance=application),
+                'member': Member.objects.filter(user=request.user).first(),
             })
 
         member = Member.objects.filter(user=request.user).first()
@@ -289,71 +291,61 @@ class PaystackMembershipPaymentView(LoginRequiredMixin, View):
 
 class PaystackCallbackView(LoginRequiredMixin, View):
     def get(self, request):
+        if not settings.HELP_LIFEPLUS_ENABLED:
+            return HttpResponse(status=404)
         reference = request.GET.get('reference')
         if not reference:
             messages.error(request, 'Missing payment reference.')
             return redirect('members:payment_initiate')
         try:
             from apps.hlp_contributions.models import EnrollmentCharge
-            from apps.hlp_contributions.services.funding import ENROLLMENT_FEE, create_reserved_credits, drain_pending_credits, validate_programme_policy
-            from apps.hlp_ledgers.models import Ledger
-            from apps.hlp_ledgers.services import create_ledger
-            verified = verify_transaction(reference)
-            if verified.get('status') != 'success':
-                raise ValueError('Payment has not succeeded')
-            with transaction.atomic():
-                charge = EnrollmentCharge.objects.select_for_update().get(reference=reference, user=request.user)
-                application = MembershipApplication.objects.select_for_update().get(user=request.user)
-                metadata = verified.get('metadata') or {}
-                if (charge.application_key != application.application_number
-                        or verified.get('reference') != reference
-                        or verified.get('currency') != 'NGN'
-                        or verified.get('amount') != int(ENROLLMENT_FEE * 100)
-                        or str(metadata.get('application_id')) != str(application.pk)
-                        or str(metadata.get('user_id')) != str(request.user.pk)):
-                    raise ValueError('Payment details do not match this application')
-                if charge.status == EnrollmentCharge.Status.CONFIRMED:
-                    return redirect('members:memberDashboard')
-                if charge.status == EnrollmentCharge.Status.DUPLICATE:
-                    messages.warning(request, 'Duplicate payment is awaiting refund review.')
-                    return redirect('members:memberDashboard')
-                if charge.status != EnrollmentCharge.Status.INITIATED:
-                    raise ValueError('Payment requires manual reconciliation')
-                if (EnrollmentCharge.objects.filter(user=request.user, status=EnrollmentCharge.Status.CONFIRMED).exclude(pk=charge.pk).exists()
-                        or application.payment_completed or Member.objects.filter(user=request.user).exists()):
-                    charge.status = EnrollmentCharge.Status.DUPLICATE
-                    charge.confirmed_at = timezone.now()
-                    charge.save(update_fields=('status', 'confirmed_at'))
-                    messages.warning(request, 'Duplicate payment recorded for refund review; no second ledger was created.')
-                    return redirect('members:memberDashboard')
-                validate_programme_policy()
-                fee_kobo = verified.get('fees')
-                if isinstance(fee_kobo, bool) or not isinstance(fee_kobo, int) or fee_kobo < 0:
-                    raise ValueError('Provider fee requires reconciliation')
-                charge.provider_fee = Decimal(str(fee_kobo)) / 100
-                charge.status = EnrollmentCharge.Status.CONFIRMED
-                charge.confirmed_at = timezone.now()
-                charge.save(update_fields=('provider_fee', 'status', 'confirmed_at'))
-                application.payment_completed = True
-                application.payment_reference = reference
-                application.payment_date = timezone.now()
-                application.status = 'APPROVED'
-                application.approval_date = timezone.now()
-                application.save()
-                member = Member.objects.get(user=request.user)
-                if Ledger.objects.filter(member=member).exists():
-                    raise ValueError('Existing ledger requires manual reconciliation')
-                ledger = create_ledger(member, funding_charge=charge)
-                charge.ledger = ledger
-                charge.save(update_fields=('ledger',))
-                create_reserved_credits(ledger, charge)
-                drain_pending_credits()
+            from .enrollment import reconcile_enrollment
+            if not EnrollmentCharge.objects.filter(reference=reference, user=request.user).exists():
+                raise ValueError('Payment does not belong to this account')
+            result = reconcile_enrollment(reference)
+            if result == 'pending':
+                messages.warning(request, 'Payment is not confirmed yet. We will check it again automatically.')
+                return redirect('members:payment_initiate')
+            if result == 'duplicate':
+                messages.warning(request, 'Duplicate payment is awaiting refund review.')
+                return redirect('members:memberDashboard')
             messages.success(request, 'Payment confirmed. Membership and your first ledger are active.')
             return redirect('members:memberDashboard')
         except Exception:
             logger.exception('Could not reconcile programme payment')
             messages.error(request, 'Payment could not be reconciled. Please contact support with your reference.')
             return redirect('members:payment_initiate')
+
+
+@csrf_exempt
+@require_POST
+def paystack_enrollment_webhook(request):
+    if not settings.HELP_LIFEPLUS_ENABLED:
+        return HttpResponse(status=404)
+    if not verify_webhook_signature(request.body, request.headers):
+        return HttpResponse(status=401)
+    try:
+        event = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return HttpResponse(status=400)
+    if not isinstance(event, dict) or event.get('event') != 'charge.success':
+        return HttpResponse(status=200)
+    data = event.get('data')
+    reference = data.get('reference') if isinstance(data, dict) else None
+    if not isinstance(reference, str) or not reference:
+        return HttpResponse(status=400)
+    from apps.hlp_contributions.models import EnrollmentCharge
+    from .enrollment import reconcile_enrollment
+    if not EnrollmentCharge.objects.filter(reference=reference).exists():
+        return HttpResponse(status=200)
+    try:
+        result = reconcile_enrollment(reference, drain=False)
+        if result == 'pending':
+            return HttpResponse(status=503)
+    except Exception:
+        logger.exception('Could not reconcile Paystack webhook for reference %s', reference)
+        return HttpResponse(status=503)
+    return HttpResponse(status=200)
 
 
 
@@ -535,10 +527,8 @@ class AdminMembershipApplicationUpdateView(AdminRequiredMixin, UpdateView):
     def form_valid(self, form):
         self.object = form.save()
         if is_ajax_request(self.request):
-            # editApplicationForm's submit handler only checks
-            # response.success and reloads the page.
             return JsonResponse({'success': True})
-        return super().form_valid(form)
+        return redirect('members:admin_application_detail', pk=self.object.pk)
 
     def form_invalid(self, form):
         if is_ajax_request(self.request):

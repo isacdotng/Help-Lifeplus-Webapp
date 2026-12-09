@@ -7,6 +7,10 @@ to Paystack; app-specific views stay responsible for what happens to
 their own models before/after the call.
 """
 import requests
+import hashlib
+import hmac
+import re
+import time
 from decimal import Decimal
 from django.conf import settings
 
@@ -64,3 +68,29 @@ def verify_transaction(reference):
     if not response.ok or not data.get('status'):
         raise PaystackError(data.get('message', 'Could not verify transaction'))
     return data['data']
+
+
+def verify_webhook_signature(body, headers):
+    secret = getattr(settings, 'PAYSTACK_WEBHOOK_SECRET', '')
+    if secret:
+        header = headers.get('Paystack-Signature', '')
+        parts = [part.strip() for part in header.split(',')]
+        timestamps = [part[2:] for part in parts if part.startswith('t=')]
+        signatures = [part[3:].split(':', 1) for part in parts if part.startswith('v1=')]
+        if len(timestamps) != 1 or not timestamps[0].isdigit():
+            return False
+        timestamp = int(timestamps[0])
+        if abs(time.time() - timestamp) > 300:
+            return False
+        expected = hmac.new(secret.encode(), timestamps[0].encode() + b'.' + body, hashlib.sha512).hexdigest()
+        return any(
+            len(signature) == 2 and signature[0].startswith('whk_')
+            and re.fullmatch(r'[0-9a-f]{128}', signature[1])
+            and hmac.compare_digest(expected, signature[1])
+            for signature in signatures
+        )
+    signature = headers.get('X-Paystack-Signature', '')
+    if not settings.PAYSTACK_SECRET_KEY:
+        return False
+    expected = hmac.new(settings.PAYSTACK_SECRET_KEY.encode(), body, hashlib.sha512).hexdigest()
+    return bool(re.fullmatch(r'[0-9a-f]{128}', signature) and hmac.compare_digest(expected, signature))

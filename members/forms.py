@@ -212,13 +212,9 @@ class MemberProfileForm(forms.ModelForm):
 class AdminMembershipApplicationForm(forms.ModelForm):
     class Meta:
         model = MembershipApplication
-        fields = '__all__'
+        fields = ('admin_notes',)
         widgets = {
-            'application_date': forms.DateInput(attrs={'type': 'date'}),
-            'approval_date': forms.DateInput(attrs={'type': 'date'}),
-            'payment_date': forms.DateInput(attrs={'type': 'date'}),
-            'rejection_reason': forms.Textarea(attrs={'rows': 3}),
-            'admin_notes': forms.Textarea(attrs={'rows': 3}),
+            'admin_notes': forms.Textarea(attrs={'rows': 3, 'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):

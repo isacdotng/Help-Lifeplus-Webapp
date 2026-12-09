@@ -21,3 +21,6 @@ class Command(BaseCommand):
                    .order_by('next_attempt_at', 'pk').values_list('pk', flat=True)[:options['limit']])
         sent = sum(deliver_notification(pk) for pk in ids)
         self.stdout.write(f'Delivered {sent} of {len(ids)} due notifications.')
+        failed = NotificationDelivery.objects.filter(pk__in=ids, sent_at__isnull=True, attempts__gt=0).count()
+        if failed:
+            raise CommandError(f'{failed} notifications await retry')

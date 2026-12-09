@@ -7,21 +7,25 @@
         <div class="col-12 col-lg-8">
             <div class="card border-0 shadow">
                 <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">Membership Payment</h4>
+                    <h1 class="h4 mb-0">Complete your membership</h1>
                 </div>
                 <div class="card-body">
                     <div class="alert alert-info">
-                        <h5>Application Details</h5>
-                        <p>Application Number: {{ application.application_number }}</p>
-                        <p>Amount to Pay: ₦{{ amount|floatformat:2 }}</p>
-                        <p class="mb-0">This is the only payment required. There are no later membership or stage contribution fees.</p>
+                        <h2 class="h5">One payment: ₦{{ amount|floatformat:2 }}</h2>
+                        <p class="mb-2">Application {{ application.application_number }}</p>
+                        <p class="mb-2">₦1,000 is recorded for administration. ₦1,800 funds nine internal ₦200 credits, released one at a time as your ledger enters each contributory stage.</p>
+                        <p class="mb-0">After Paystack confirms payment, your membership is approved and one ledger starts at Manager. No later membership or stage payment is required.</p>
                     </div>
 
-                    <div id="errorMessage" class="alert alert-danger d-none"></div>
+                    <p class="text-muted small">The fee is non-refundable under the programme rules. Stage progress depends on credits from other eligible members; paying does not complete a stage or trigger an immediate payout.</p>
+                    <p class="text-muted small">Already paid but not activated? Do not pay again. <a href="{% url 'contact' %}">Contact support</a> with your Paystack reference so the payment can be reconciled.</p>
+                    <noscript><div class="alert alert-warning" role="alert">JavaScript is required to open Paystack checkout. Please enable it and reload this page.</div></noscript>
+
+                    <div id="errorMessage" class="alert alert-danger d-none" role="alert"></div>
 
                     <div class="text-center">
-                        <button id="paymentButton" class="btn btn-primary btn-lg">
-                            Pay with Paystack
+                        <button id="paymentButton" class="btn btn-primary btn-lg" data-csrf-token="{{ csrf_token }}">
+                            Pay ₦{{ amount|floatformat:2 }} with Paystack
                         </button>
                     </div>
 
@@ -30,33 +34,19 @@
         </div>
     </div>
 </div>
+{% endblock content %}
 
-{% block extra_js %}
+{% block include_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const paymentButton = document.getElementById('paymentButton');
     const errorMessage = document.getElementById('errorMessage');
 
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
-
     function showError(message) {
         errorMessage.textContent = message;
         errorMessage.classList.remove('d-none');
         paymentButton.disabled = false;
-        paymentButton.textContent = 'Pay with Paystack';
+        paymentButton.textContent = 'Pay ₦{{ amount|floatformat:2 }} with Paystack';
     }
 
     if (paymentButton) {
@@ -70,7 +60,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 errorMessage.classList.add('d-none');
 
                 // Get CSRF token
-                const csrftoken = getCookie('csrftoken');
+                const csrftoken = paymentButton.dataset.csrfToken;
 
                 // Initialize payment
                 const response = await fetch("{% url 'members:payment_initiate' %}", {
@@ -99,5 +89,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
-{% endblock extra_js %}
-{% endblock %}
+{% endblock include_js %}

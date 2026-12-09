@@ -3,9 +3,12 @@
   <div class="card-header bg-white"><h2 id="hlp-summary-heading" class="h5 mb-0">HELP-LIFEPLUS</h2></div>
   <div class="card-body">
     <div class="row g-3">
-      <div class="col-md-4"><span class="text-muted d-block">Active Ledgers</span><strong>{{ active_ledgers|default:0 }}</strong></div>
+      <div class="col-md-4"><span class="text-muted d-block">Active ledger</span><strong>{{ active_ledgers|default:0 }}</strong></div>
       <div class="col-md-4"><span class="text-muted d-block">Pending Payout</span><strong>₦{{ pending_payout|default:0|floatformat:2|intcomma }}</strong></div>
       <div class="col-md-4"><span class="text-muted d-block">Total Paid</span><strong>₦{{ total_payouts|default:0|floatformat:2|intcomma }}</strong></div>
     </div>
+    {% if credit_counts.reserved or credit_counts.pending or credit_counts.allocated or credit_counts.cancelled %}
+    <p class="small text-muted mt-3 mb-0">My prepaid ₦200 credits: {{ credit_counts.reserved }} reserved · {{ credit_counts.pending }} released and waiting · {{ credit_counts.allocated }} allocated{% if credit_counts.cancelled %} · {{ credit_counts.cancelled }} cancelled{% endif %}.</p>
+    {% endif %}
   </div>
 </section>

@@ -17,6 +17,7 @@
                     <p class="page-head__sub">What needs your attention today</p>
                 </div>
 
+                {% if LEGACY_FINANCE_NAV_ENABLED %}
                 <!-- Financial overview -->
                 <div class="overview">
                     <div class="overview__head">
@@ -42,6 +43,7 @@
                     </div>
                 </div>
 
+                {% endif %}
                 <!-- Membership -->
                 <div class="grid-stats mb-section">
                     <div class="card">
@@ -70,6 +72,7 @@
                     </div>
                 </div>
 
+                {% if LEGACY_FINANCE_NAV_ENABLED %}
                 <!-- Queues -->
                 <div class="row g-4 mb-section">
                     <div class="col-12 col-sm-6">
@@ -98,10 +101,13 @@
                     </div>
                 </div>
 
+                {% endif %}
                 {% if hlp_management %}
                   {% include "help_lifeplus/components/management_summary.html" with analytics=hlp_management only %}
+                  <p><a href="{% url 'hlp_ledgers:manage_dashboard' %}">Review Help-LifePlus credits, FIFO queue and payouts</a></p>
                 {% endif %}
 
+                {% if LEGACY_FINANCE_NAV_ENABLED %}
                 <!-- Charts -->
                 <div class="row g-4 mb-section align-items-start">
                     <div class="col-12 col-lg-8">
@@ -134,6 +140,7 @@
                     </div>
                 </div>
 
+                {% endif %}
                 <!-- Recent activity -->
                 <div class="card">
                     <div class="card-header d-flex justify-content-between align-items-center">
@@ -183,6 +190,7 @@
 {% endblock content %}
 
 {% block script %}
+{% if LEGACY_FINANCE_NAV_ENABLED %}
 <script>
 const dv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const cPos = dv('--d-pos') || '#2f7a55';
@@ -257,4 +265,5 @@ mountChart('loanProgressChart', loanSplit, {
     options: doughnutOpts
 }, 'No loan repayments yet');
 </script>
+{% endif %}
 {% endblock script %}

@@ -188,7 +188,10 @@ else:
 
 
 # Configure whitenoise for better static file handling
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'  # Changed from CompressedManifestStaticFilesStorage
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 # Add these lines for Render deployment
 if not DEBUG:
@@ -265,6 +268,13 @@ USE_TZ = True
 # Media files
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+CLOUDINARY_URL = config('CLOUDINARY_URL', default='')
+if CLOUDINARY_URL:
+    STORAGES['default'] = {'BACKEND': 'help_lifeplus.cloudinary_storage.CloudinaryMediaStorage'}
+elif not DEBUG:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured('CLOUDINARY_URL is required when DJANGO_DEBUG=False')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -315,6 +325,7 @@ if DEBUG:
 
 PAYSTACK_SECRET_KEY = config('PAYSTACK_SECRET_KEY')
 PAYSTACK_PUBLIC_KEY = config('PAYSTACK_PUBLIC_KEY')
+PAYSTACK_WEBHOOK_SECRET = config('PAYSTACK_WEBHOOK_SECRET', default='')
 HELP_LIFEPLUS_TEST_PAYMENTS_ONLY = config('HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', default=False, cast=bool)
 MEMBERSHIP_FEE = Decimal('2800.00')
 
@@ -325,7 +336,10 @@ HELP_LIFEPLUS = {
     "MEMBER_ELIGIBILITY_HANDLER": "help_lifeplus.help_lifeplus_integrations.is_eligible_member",
     "MEMBER_USER_FIELD": "user",
     "AUDIT_HANDLER": "help_lifeplus.help_lifeplus_integrations.record_audit_event",
-    "NOTIFICATION_HANDLER": config('HELP_LIFEPLUS_NOTIFICATION_HANDLER', default='') or None,
+    "NOTIFICATION_HANDLER": config(
+        'HELP_LIFEPLUS_NOTIFICATION_HANDLER',
+        default='help_lifeplus.notification_email.send_member_notification',
+    ) or None,
     "PAYMENT_HANDLER": config('HELP_LIFEPLUS_PAYMENT_HANDLER', default='') or None,
     "MANAGEMENT_PERMISSION_HANDLER": "help_lifeplus.help_lifeplus_integrations.can_manage_help_lifeplus",
     "CONTRIBUTION_AMOUNT": config('HELP_LIFEPLUS_CONTRIBUTION_AMOUNT', default='0.00'),

@@ -23,6 +23,14 @@ services:
         sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: HELP_LIFEPLUS_CONTRIBUTION_AMOUNT
+        value: '200.00'
+      - key: HELP_LIFEPLUS_CURRENCY
+        value: NGN
       - key: EMAIL_HOST_USER
         sync: false
       - key: EMAIL_HOST_PASSWORD
@@ -61,6 +69,76 @@ services:
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
+      - key: CLOUDINARY_URL
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: CLOUDINARY_URL
+  - type: cron
+    name: help-lifeplus-maintenance
+    env: python
+    schedule: '*/15 * * * *'
+    buildCommand: pip install -r requirements.txt
+    startCommand: python manage.py hlp_maintenance
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: DATABASE_URL
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: DJANGO_SECRET_KEY
+      - key: DJANGO_DEBUG
+        value: false
+      - key: CLOUDINARY_URL
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: CLOUDINARY_URL
+      - key: PAYSTACK_PUBLIC_KEY
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: PAYSTACK_PUBLIC_KEY
+      - key: PAYSTACK_SECRET_KEY
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: PAYSTACK_SECRET_KEY
+      - key: MONO_PUBLIC_KEY
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: MONO_PUBLIC_KEY
+      - key: MONO_SECRET_KEY
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: MONO_SECRET_KEY
+      - key: EMAIL_HOST_USER
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: EMAIL_HOST_USER
+      - key: EMAIL_HOST_PASSWORD
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: EMAIL_HOST_PASSWORD
+      - key: SITE_DOMAIN
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: SITE_DOMAIN
+      - key: HELP_LIFEPLUS_CONTRIBUTION_AMOUNT
+        value: '200.00'
+      - key: HELP_LIFEPLUS_CURRENCY
+        value: NGN
   - type: cron
     name: mono-purge-snapshots
     env: python
@@ -94,6 +172,11 @@ services:
         sync: false
       - key: EMAIL_HOST_PASSWORD
         sync: false
+      - key: CLOUDINARY_URL
+        fromService:
+          type: web
+          name: help-lifeplus
+          envVarKey: CLOUDINARY_URL
 # databases:
 #   - name: help_lifeplus_db
 #     databaseName: help_lifeplus

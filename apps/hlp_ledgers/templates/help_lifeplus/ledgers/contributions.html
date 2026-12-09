@@ -2,12 +2,13 @@
 {% load humanize %}
 {% block title %}My HELP-LIFEPLUS Contributions{% endblock %}
 {% block hlp_heading %}Contributions{% endblock %}
-{% block hlp_subtitle %}Confirmed payments made from or allocated to your ledgers.{% endblock %}
+{% block hlp_subtitle %}Internal credit allocations sent from or received by your ledger. These are not extra payments.{% endblock %}
 {% block hlp_content %}
+<p class="text-muted small">Received credits count toward your stage. Credits sent from your ledger help other members and do not increase your own stage count.</p>
 <div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
-  <thead><tr><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Beneficiary</th><th scope="col">Stage</th><th scope="col">Amount</th><th scope="col">Date</th></tr></thead><tbody>
-  {% for contribution in contributions %}<tr><td>{{ contribution.reference }}</td><td>{{ contribution.source_ledger.ledger_number }}</td><td>{{ contribution.beneficiary_ledger.ledger_number }}</td><td>{{ contribution.stage.name }}</td><td>₦{{ contribution.amount|floatformat:2|intcomma }}</td><td>{{ contribution.created_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
-  {% empty %}<tr><td colspan="6" class="text-muted">No contributions yet.</td></tr>{% endfor %}
+  <thead><tr><th scope="col">Direction</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Beneficiary</th><th scope="col">Recipient stage</th><th scope="col">Amount</th><th scope="col">Date</th></tr></thead><tbody>
+  {% for contribution in contributions %}<tr><td>{% if contribution.beneficiary_ledger.member.user_id == user.pk %}<span class="badge bg-success">Received</span>{% else %}<span class="badge bg-info">My credit sent</span>{% endif %}</td><td>{{ contribution.reference }}</td><td>{{ contribution.source_ledger.ledger_number }}</td><td>{{ contribution.beneficiary_ledger.ledger_number }}</td><td>{{ contribution.stage.name }}</td><td>₦{{ contribution.amount|floatformat:2|intcomma }}</td><td>{{ contribution.created_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
+  {% empty %}<tr><td colspan="7" class="text-muted">No credits allocated yet.</td></tr>{% endfor %}
   </tbody></table></div></div>
 {% include "help_lifeplus/components/pagination.html" %}
 {% endblock %}

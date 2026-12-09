@@ -59,6 +59,10 @@ services:
         sync: false
       - key: PAYSTACK_SECRET_KEY
         sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
       - key: MONO_PUBLIC_KEY
         sync: false
       - key: MONO_SECRET_KEY
@@ -69,12 +73,12 @@ services:
         sync: false
 
   - type: cron
-    name: help-lifeplus-test-drain
+    name: help-lifeplus-test-maintenance
     runtime: python
     plan: 0.5c-512mb
     schedule: '*/15 * * * *'
     buildCommand: pip install -r requirements.txt
-    startCommand: python manage.py hlp_drain_credits
+    startCommand: python manage.py hlp_maintenance
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
@@ -109,6 +113,26 @@ services:
           type: web
           name: help-lifeplus-test
           envVarKey: PAYSTACK_SECRET_KEY
+      - key: CLOUDINARY_URL
+        fromService:
+          type: web
+          name: help-lifeplus-test
+          envVarKey: CLOUDINARY_URL
+      - key: EMAIL_HOST_USER
+        fromService:
+          type: web
+          name: help-lifeplus-test
+          envVarKey: EMAIL_HOST_USER
+      - key: EMAIL_HOST_PASSWORD
+        fromService:
+          type: web
+          name: help-lifeplus-test
+          envVarKey: EMAIL_HOST_PASSWORD
+      - key: SITE_DOMAIN
+        fromService:
+          type: web
+          name: help-lifeplus-test
+          envVarKey: SITE_DOMAIN
       - key: MONO_PUBLIC_KEY
         fromService:
           type: web

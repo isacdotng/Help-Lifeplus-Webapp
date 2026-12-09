@@ -1,10 +1,15 @@
 {% extends "help_lifeplus/layout.html" %}
 {% block title %}HELP-LIFEPLUS{% endblock %}
 {% block hlp_heading %}HELP-LIFEPLUS{% endblock %}
-{% block hlp_subtitle %}Track your ledgers, stage progress, contributions and payouts.{% endblock %}
+{% block hlp_subtitle %}Track your stage progress, prepaid credits and payouts.{% endblock %}
 {% block hlp_content %}
+  <div class="alert alert-info" role="note">
+    Your one-time ₦2,800 payment funds one ledger and nine internal ₦200 credits. Your outgoing credits help other members; credits received from different members advance your own stage. If no recipient is eligible, a released credit waits safely as pending.
+  </div>
   {% include "help_lifeplus/components/ledger_summary.html" %}
   <h2 class="h5 mt-4">Active stage progress</h2>
   {% include "help_lifeplus/components/stage_progress.html" %}
+  <p class="small text-muted">Stage progress counts credits received from other distinct members, not the credits released from your own ledger. Completing a stage creates a pending payout for manual review.</p>
+  {% for ledger in ledgers %}<p><a href="{% url 'hlp_ledgers:ledger_detail' ledger.pk %}">See credit status and stage history for {{ ledger.ledger_number }}</a></p>{% endfor %}
   <div class="row g-3"><div class="col-md-6">{% include "help_lifeplus/components/payout_summary.html" %}</div><div class="col-md-6">{% include "help_lifeplus/components/recent_activity.html" %}</div></div>
 {% endblock %}

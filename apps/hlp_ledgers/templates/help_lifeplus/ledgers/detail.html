@@ -5,11 +5,20 @@
 {% block hlp_subtitle %}{{ ledger.current_stage.name|default:"No current stage" }} · {{ ledger.get_status_display }}{% endblock %}
 {% block hlp_content %}
 {% if hlp_management_page %}<p>Member: {{ ledger.member }}</p>{% endif %}
+<div class="alert alert-info" role="note">Your prepaid credits are outgoing allocations to other members. The stage count below increases only when credits from other distinct members reach this ledger.</div>
 <div class="card mb-4"><div class="card-body">
   <h2 class="h5">Stage history</h2>
   <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">Stage</th><th scope="col">Progress</th><th scope="col">Entered FIFO</th><th scope="col">Status</th></tr></thead><tbody>
     {% for progress in ledger.stage_progress.all %}<tr><td>{{ progress.stage.name }}</td><td>{{ progress.current_count }} / {{ progress.required_count }}</td><td>{{ progress.entered_at|date:"SHORT_DATETIME_FORMAT" }} · ID {{ progress.pk }}</td><td>{{ progress.get_status_display }}</td></tr>
     {% empty %}<tr><td colspan="4" class="text-muted">No stage progress yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5">Prepaid ₦200 credits</h2>
+  <p class="small text-muted">One credit is released when this ledger enters each contributory stage. It may help an eligible member at any stage under global FIFO.</p>
+  <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th scope="col">Credit</th><th scope="col">Released on entering</th><th scope="col">Status</th><th scope="col">Released at</th><th scope="col">Allocation</th></tr></thead><tbody>
+    {% for credit in credits %}<tr><td>{{ credit.ordinal }} of 9</td><td>{{ credit.stage.name }}</td><td>{{ credit.get_status_display }}</td><td>{{ credit.released_at|date:"SHORT_DATETIME_FORMAT"|default:"—" }}</td><td>{% if credit.contribution %}{{ credit.contribution.reference }}{% else %}—{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-muted">No prepaid credits are recorded for this ledger.</td></tr>{% endfor %}
   </tbody></table></div>
 </div></div>
 <div class="card mb-4"><div class="card-body">

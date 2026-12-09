@@ -60,6 +60,7 @@ class LedgerDetailView(MemberPageMixin, DetailView):
         context["contributions"] = Contribution.objects.filter(
             Q(source_ledger=self.object) | Q(beneficiary_ledger=self.object)
         ).select_related("source_ledger", "beneficiary_ledger", "stage")[:10]
+        context["credits"] = self.object.reserved_credits.select_related("stage", "contribution").order_by("ordinal")
         return context
 
 
@@ -79,7 +80,7 @@ class MemberContributionListView(MemberPageMixin, ListView):
         ledgers = ledgers_for_user(self.request.user)
         return Contribution.objects.filter(
             Q(source_ledger__in=ledgers) | Q(beneficiary_ledger__in=ledgers)
-        ).select_related("source_ledger", "beneficiary_ledger", "stage").distinct()
+        ).select_related("source_ledger", "beneficiary_ledger__member", "stage").distinct()
 
 
 class MemberPayoutListView(MemberPageMixin, ListView):
@@ -142,7 +143,7 @@ class ManagementLedgerListView(ManagementRequiredMixin, ListView):
 class ManagementLedgerDetailView(ManagementRequiredMixin, LedgerDetailView):
     def get_queryset(self):
         return Ledger.objects.select_related("member__user", "current_stage").prefetch_related(
-            "stage_progress__stage", "payouts__stage"
+            "stage_progress__stage", "payouts__stage",
         )
 
 
@@ -173,7 +174,7 @@ class ManagementContributionListView(ManagementRequiredMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        return Contribution.objects.select_related("source_ledger", "beneficiary_ledger", "stage")
+        return Contribution.objects.select_related("source_ledger", "beneficiary_ledger", "stage", "reserved_credit")
 
 
 class RecordContributionView(ManagementRequiredMixin, FormView):

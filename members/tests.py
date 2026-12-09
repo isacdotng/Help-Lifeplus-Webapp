@@ -81,7 +81,7 @@ class MemberProfileViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, member.membership_number)
-        self.assertContains(response, 'No membership application on file')
+        self.assertContains(response, 'No membership application is linked')
         self.assertNotContains(response, 'Submit Application')
 
     def test_member_with_application_sees_application_details(self):
@@ -94,7 +94,8 @@ class MemberProfileViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, application.application_number)
-        self.assertNotContains(response, 'No membership application on file')
+        self.assertNotContains(response, 'No membership application is linked')
+        self.assertContains(response, 'These details are read-only')
 
     def test_user_without_member_or_application_is_sent_to_apply(self):
         user = make_user('applicant-without-application@example.com')
@@ -114,9 +115,10 @@ class SingleEnrollmentPaymentPageTests(TestCase):
         checkout = self.client.get(reverse('members:payment_initiate'))
         status = self.client.get(reverse('members:application_status'))
 
-        self.assertContains(checkout, 'Amount to Pay: ₦2800.00')
-        self.assertContains(checkout, 'only payment required')
-        self.assertNotContains(checkout, '₦200')
+        self.assertContains(checkout, 'One payment: ₦2800.00')
+        self.assertContains(checkout, 'nine internal ₦200 credits')
+        self.assertContains(checkout, 'window.location.assign(data.authorization_url)')
+        self.assertIn('csrftoken', self.client.cookies)
         self.assertContains(status, 'One-time fee: ₦2,800.00')
         self.assertNotContains(status, 'Registration Fee')
         self.assertNotContains(status, 'Welfare Fee')
@@ -274,6 +276,30 @@ class AdminAjaxViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['success'], True)
 
+    def test_application_notes_cannot_override_payment_or_approval(self):
+        url = reverse('members:admin_application_update', args=[self.application.pk])
+        response = self.client.post(url, {
+            'admin_notes': 'Check the supplied bank details',
+            'status': 'APPROVED',
+            'payment_completed': 'on',
+            'payment_reference': 'FORGED-REF',
+        }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['success'])
+        self.application.refresh_from_db()
+        self.assertEqual(self.application.admin_notes, 'Check the supplied bank details')
+        self.assertEqual(self.application.status, 'PENDING')
+        self.assertFalse(self.application.payment_completed)
+        self.assertFalse(self.application.payment_reference)
+
+    def test_application_note_form_script_is_rendered(self):
+        response = self.client.get(reverse('members:admin_application_list'))
+        self.assertContains(response, "$('.edit-application').on('click'")
+        self.assertContains(response, 'id="editApplicationFields"')
+        form_response = self.client.get(reverse('members:admin_application_update', args=[self.application.pk]))
+        self.assertContains(form_response, 'Internal notes')
+        self.assertNotContains(form_response, 'id_payment_completed')
+
     def test_application_delete_ajax(self):
         # Detach the member first, application FK is SET_NULL on delete.
         another_app = make_application(make_user('applicant3@example.com'))
@@ -317,7 +343,7 @@ class PaystackCallbackApprovalTests(TestCase):
         call_command('hlp_seed_stages', verbosity=0)
 
     @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
-    @patch('members.views.verify_transaction')
+    @patch('members.enrollment.verify_transaction')
     def test_successful_payment_approves_application_and_creates_single_member(self, mock_verify, mock_initialize):
         self.client.force_login(self.user)
         initiated = self.client.post(reverse('members:payment_initiate')).json()
@@ -346,7 +372,7 @@ class PaystackCallbackApprovalTests(TestCase):
         self.assertEqual(Ledger.objects.filter(member__user=self.user).count(), 1)
 
     @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
-    @patch('members.views.verify_transaction')
+    @patch('members.enrollment.verify_transaction')
     def test_mismatched_amount_cannot_approve_membership(self, mock_verify, mock_initialize):
         self.client.force_login(self.user)
         reference = self.client.post(reverse('members:payment_initiate')).json()['reference']
@@ -362,7 +388,7 @@ class PaystackCallbackApprovalTests(TestCase):
         self.assertFalse(Ledger.objects.exists())
 
     @patch('members.views.initialize_transaction', return_value='https://checkout.example.test/authorized')
-    @patch('members.views.verify_transaction')
+    @patch('members.enrollment.verify_transaction')
     def test_two_paid_attempts_create_one_ledger_and_flag_duplicate(self, mock_verify, mock_initialize):
         self.client.force_login(self.user)
         first = self.client.post(reverse('members:payment_initiate')).json()['reference']

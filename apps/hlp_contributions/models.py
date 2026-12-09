@@ -56,9 +56,11 @@ class EnrollmentCharge(models.Model):
     ledger = models.OneToOneField(Ledger, null=True, blank=True, on_delete=models.PROTECT, related_name="enrollment_charge")
     created_at = models.DateTimeField(auto_now_add=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "hlp_enrollment_charge"
+        indexes = [models.Index(fields=('status', 'last_checked_at', 'created_at'), name='hlp_charge_recovery_idx')]
         constraints = [
             models.UniqueConstraint(fields=("user",), condition=Q(status="confirmed"), name="hlp_one_confirmed_charge_per_user"),
             models.CheckConstraint(condition=Q(amount__gte=0, admin_amount__gte=0, programme_amount__gte=0, provider_fee__gte=0), name="hlp_charge_amounts_nonnegative"),

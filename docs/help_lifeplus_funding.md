@@ -13,10 +13,10 @@ This document describes automated enrollment when `HELP_LIFEPLUS_ENROLLMENT_REQU
 ## Enrollment and allocation
 
 1. The server stores a unique initiated charge and initializes one Paystack checkout URL. The browser follows that URL instead of opening a second inline transaction.
-2. The callback verifies status, reference, NGN currency, 280,000 kobo amount, application and user metadata. A successful callback records the processing fee, approves membership, creates one ledger, reserves nine credits and releases the first in a database transaction. Replaying it creates nothing new. A second successful payment is flagged for refund review.
+2. The callback, signed Paystack `charge.success` webhook, and scheduled recovery command share one verifier. They check status, reference, NGN currency, 280,000 kobo amount, application and user metadata. A successful verification records the processing fee, approves membership, creates one ledger, reserves nine credits and releases the first in a database transaction. Replaying it creates nothing new. A second successful payment is flagged for refund review. Configure `PAYSTACK_WEBHOOK_SECRET` and the HTTPS `/members/payment/webhook/` URL in the matching Paystack test/live mode.
 3. Released credits go to the oldest eligible active progress record across all stages, ordered by `(entered_at, id)`. A source cannot fund itself or contribute twice to one beneficiary at the same stage. With no eligible recipient, the credit remains pending and its cash remains reserved.
 4. A stage completes after its required number of contributions from distinct members. A pending payout is created and the ledger advances immediately. Approval and payment remain manual.
-5. The callback drains up to 100 pending credits. Run `python manage.py hlp_drain_credits` regularly, including after reinstating a member. Monitor duration as enrollment scales because global FIFO uses one workflow lock.
+5. The callback drains up to 100 pending credits. Run `python manage.py hlp_maintenance` every 15 minutes to recover missed payments, drain credits and send due notification emails. The recovery command checks initiated charges between five minutes and seven days old in fair retry order; unresolved charges remain initiated for later checks. Investigate older charges manually. Monitor duration as enrollment scales because global FIFO uses one workflow lock.
 
 ## Internal liquidity and exceptions
 
@@ -27,8 +27,8 @@ Open disputes freeze the affected ledger and exclude its charge from available p
 ## Release checks
 
 - Apply migrations and check the deployment's actual migration history before accepting payments.
-- Review stage values in Django admin. Confirm Paystack live authorization, callback delivery, fee reporting, settlement account, refund handling and bank reconciliation in staging. A missed callback leaves an initiated charge requiring investigation.
-- Schedule pending-credit draining and notification delivery, with monitoring and retry alerts.
+- Review stage values in Django admin. Confirm Paystack live authorization, webhook delivery, missed-callback recovery, fee reporting, settlement account, refund handling and bank reconciliation in staging. An initiated charge that repeatedly fails verification still requires investigation.
+- Verify the maintenance cron, SMTP notification handler and retry alerts in the actual deployment. `CLOUDINARY_URL` is required when `DJANGO_DEBUG=False`; check a real Cloudinary upload and move any existing local media separately.
 - Set `HELP_LIFEPLUS_CONTRIBUTION_AMOUNT=200.00` and NGN in every deployed service.
 - Distinct membership is enforced by account/member ID, not government identity or KYC; multiple accounts for one real person remain a fraud risk.
 - Zero-growth, five-member slow-growth and 40-member cohort tests check accounting and FIFO safety, not economic viability or production throughput.

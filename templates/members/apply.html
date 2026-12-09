@@ -40,7 +40,7 @@
                         <div class="row mb-4">
                             <div class="col-12">
                                 <div class="alert alert-info">
-                                    <p class="mb-0"><strong>Important:</strong> Complete this application before paying the one-time, non-refundable ₦2,800 membership and Help-LifePlus fee.</p>
+                                    <p class="mb-0"><strong>Next step:</strong> Submit this application, then pay the one-time, non-refundable ₦2,800 fee through Paystack. After payment is verified, membership is approved and one Help-LifePlus ledger starts at Manager. No later stage payment is required.</p>
                                 </div>
                             </div>
                         </div>
@@ -80,7 +80,8 @@
                                 </div>
                             </div>
 
-                            <h5 class="mb-4 mt-4">Savings Information</h5>
+                            <h5 class="mb-2 mt-4">Savings preference</h5>
+                            <p class="text-muted small">This is an application detail only; savings features are not currently part of the Help-LifePlus payment.</p>
                             <div class="row mb-3">
                                 <div class="col-md-6">
                                     {{ form.savings_type|as_crispy_field }}
@@ -134,7 +135,7 @@
 
                             <div class="row mt-4">
                                 <div class="col-12">
-                                    <button type="submit" class="btn btn-primary">Submit Application</button>
+                                    <button type="submit" class="btn btn-primary">Submit application and continue to payment</button>
                                 </div>
                             </div>
                         </div>
@@ -144,9 +145,9 @@
         </div>
     </div>
 </div>
-{% endblock %}
+{% endblock content %}
 
-
+{% block include_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('membershipForm');
@@ -191,3 +192,4 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 </script>
+{% endblock include_js %}

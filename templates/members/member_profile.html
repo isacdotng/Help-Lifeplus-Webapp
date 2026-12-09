@@ -1,259 +1,68 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load crispy_forms_tags %}
 
+{% block title %}Member Profile{% endblock %}
 {% block content %}
-<div class="container-fluid bg-soft">
-    <div class="row">
-        <div class="col-12">
-            {% include 'includes/alerts.html' %}
-            {% include 'includes/member_nav.html' %}
-
-            <main class="content">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center py-4">
-                    <div>
-                        <nav aria-label="breadcrumb" class="d-none d-md-inline-block">
-                            <ol class="breadcrumb breadcrumb-dark breadcrumb-transparent">
-                                <li class="breadcrumb-item"><a href="#"><span class="fas fa-home"></span></a></li>
-                                <li class="breadcrumb-item active" aria-current="page">Profile</li>
-                            </ol>
-                        </nav>
-                        <h2 class="h4">Member Profile</h2>
-                        <p class="mb-0">View your membership information</p>
-                    </div>
+<div class="container-fluid bg-soft min-vh-100">
+    <div class="row"><div class="col-12">
+        {% include 'includes/alerts.html' %}
+        {% include 'includes/member_nav.html' %}
+        <main class="content">
+            <div class="page-head">
+                <h1 class="page-head__title">Member profile</h1>
+                <p class="page-head__sub">Your application, membership and payment details</p>
+            </div>
+            {% if application %}
+            <div class="row g-4">
+                <div class="col-12 col-lg-7">
+                    <section class="card h-100"><div class="card-body">
+                        <h2 class="h5">Application</h2>
+                        <dl class="row mb-0">
+                            <dt class="col-sm-5">Application number</dt><dd class="col-sm-7">{{ application.application_number }}</dd>
+                            <dt class="col-sm-5">Name</dt><dd class="col-sm-7">{{ application.full_name }}</dd>
+                            <dt class="col-sm-5">Email</dt><dd class="col-sm-7">{{ application.email }}</dd>
+                            <dt class="col-sm-5">Phone</dt><dd class="col-sm-7">{{ application.phone_number }}</dd>
+                            <dt class="col-sm-5">Status</dt><dd class="col-sm-7">{{ application.get_status_display }}</dd>
+                            {% if member %}<dt class="col-sm-5">Membership number</dt><dd class="col-sm-7">{{ member.membership_number }}</dd>{% endif %}
+                        </dl>
+                    </div></section>
                 </div>
-
-                {% if application %}
-                <div class="row">
-                    <div class="col-12 col-xl-8">
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Professional Information</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <!-- Basic Info -->
-                                <div class="row mb-4">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Email</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-envelope"></i>
-                                                </span>
-                                                <input type="email" class="form-control" value="{{ application.email }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Application Number</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-hashtag"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.application_number }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Crispy Form Fields -->
-                                {% crispy form %}
-                            </div>
-                        </div>
-
-                        <!-- Next of Kin Card -->
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Next of Kin Details</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Full Name</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-user"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.next_of_kin_name }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Relationship</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-users"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.next_of_kin_relationship }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Phone Number</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-phone"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.next_of_kin_phone }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Email</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-envelope"></i>
-                                                </span>
-                                                <input type="email" class="form-control" value="{{ application.next_of_kin_email }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Bank Details Card -->
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <div class="row align-items-center">
-                                    <div class="col">
-                                        <h2 class="fs-5 fw-bold mb-0">Bank Details</h2>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Bank Name</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-university"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.bank_name }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6 mb-3">
-                                        <div class="form-group">
-                                            <label class="form-label">Account Name</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-user"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.account_name }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label class="form-label">Account Number</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text">
-                                                    <i class="fas fa-hashtag"></i>
-                                                </span>
-                                                <input type="text" class="form-control" value="{{ application.account_number }}" readonly>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Profile Summary Card -->
-                    <div class="col-12 col-xl-4">
-                        <div class="card border-0 shadow mb-4">
-                            <div class="card-header">
-                                <h2 class="fs-5 fw-bold mb-0">Application Summary</h2>
-                            </div>
-                            <div class="card-body">
-                                <div class="d-flex align-items-center justify-content-center mb-4">
-                                    {% if application.profile_picture %}
-                                        <img src="{{ application.profile_picture.url }}" class="rounded-circle" width="100" height="100" alt="Profile Picture">
-                                    {% else %}
-                                        <div class="avatar-placeholder">
-                                            <i class="fas fa-user fa-3x"></i>
-                                        </div>
-                                    {% endif %}
-                                </div>
-                                <h3 class="h6 text-center mb-3">{{ application.full_name }}</h3>
-                                <div class="list-group list-group-flush">
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-map-marker-alt text-primary"></i></span>
-                                        State of Origin: {{ application.state_of_origin }}
-                                    </div>
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-home text-primary"></i></span>
-                                        State of Residence: {{ application.state_of_residence }}
-                                    </div>
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-briefcase text-primary"></i></span>
-                                        Profession: {{ application.profession }}
-                                    </div>
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-phone text-primary"></i></span>
-                                        {{ application.phone_number }}
-                                    </div>
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-calendar text-primary"></i></span>
-                                        Applied: {{ application.application_date|date:"F d, Y" }}
-                                    </div>
-                                    <div class="list-group-item px-0">
-                                        <span class="me-2"><i class="fas fa-info-circle text-primary"></i></span>
-                                        Status: <span class="badge bg-{{ application.status|lower }}">{{ application.status }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="col-12 col-lg-5">
+                    <section class="card h-100"><div class="card-body">
+                        <h2 class="h5">One-time payment</h2>
+                        <p class="mb-2">Amount: <strong>₦2,800.00</strong></p>
+                        <p class="mb-2">Status: <strong>{% if application.payment_completed %}Verified{% else %}Not verified{% endif %}</strong></p>
+                        {% if application.payment_reference %}<p class="mb-2">Reference: {{ application.payment_reference }}</p>{% endif %}
+                        {% if application.payment_date %}<p class="mb-2">Verified on: {{ application.payment_date|date:"SHORT_DATETIME_FORMAT" }}</p>{% endif %}
+                        {% if member and HELP_LIFEPLUS_ENABLED %}<a href="{% url 'hlp_ledgers:dashboard' %}" class="btn btn-primary btn-sm">View my Help-LifePlus ledger</a>
+                        {% elif not application.payment_completed and application.status == 'PENDING' %}<a href="{% url 'members:payment_initiate' %}" class="btn btn-primary btn-sm">Continue to payment</a>{% endif %}
+                    </div></section>
                 </div>
-                {% else %}
-                <div class="card border-0 shadow mb-4">
-                    <div class="card-header">
-                        <h2 class="fs-5 fw-bold mb-0">Membership Details</h2>
-                    </div>
-                    <div class="card-body">
-                        <p><strong>Name:</strong> {{ member.user.get_full_name }}</p>
-                        <p><strong>Email:</strong> {{ member.user.email }}</p>
-                        <p><strong>Membership Number:</strong> {{ member.membership_number }}</p>
-                        <p><strong>Joined:</strong> {{ member.join_date|date:"F d, Y" }}</p>
-                        <p class="mb-0 text-muted">No membership application on file. Application, payment, and bank details are unavailable.</p>
-                    </div>
+                <div class="col-12 col-lg-6">
+                    <section class="card h-100"><div class="card-body">
+                        <h2 class="h5">Bank details on application</h2>
+                        <p class="mb-1">{{ application.get_bank_name_display|default:"No bank selected" }}</p>
+                        <p class="mb-1">{{ application.account_name|default:"—" }}</p>
+                        <p class="mb-0">{{ application.account_number|default:"—" }}</p>
+                    </div></section>
                 </div>
-                {% endif %}
-            </main>
-        </div>
-    </div>
+                <div class="col-12 col-lg-6">
+                    <section class="card h-100"><div class="card-body">
+                        <h2 class="h5">Next of kin</h2>
+                        <p class="mb-1">{{ application.next_of_kin_name }}</p>
+                        <p class="mb-1">{{ application.next_of_kin_relationship }}</p>
+                        <p class="mb-0">{{ application.next_of_kin_phone }}</p>
+                    </div></section>
+                </div>
+            </div>
+            <p class="text-muted small mt-3">These details are read-only. <a href="{% url 'contact' %}">Contact support</a> if your application or bank information needs correction.</p>
+            {% else %}
+            <section class="card"><div class="card-body">
+                <h2 class="h5">Membership</h2>
+                <p class="mb-1">{{ member.user.get_full_name }} · {{ member.membership_number }}</p>
+                <p class="mb-0 text-muted">No membership application is linked to this profile.</p>
+            </div></section>
+            {% endif %}
+        </main>
+    </div></div>
 </div>
-
-<style>
-    .avatar-placeholder {
-        width: 100px;
-        height: 100px;
-        background-color: #e9ecef;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #6c757d;
-    }
-
-    .badge.bg-pending { background-color: #ffc107; }
-    .badge.bg-approved { background-color: #198754; }
-    .badge.bg-rejected { background-color: #dc3545; }
-</style>
 {% endblock %}

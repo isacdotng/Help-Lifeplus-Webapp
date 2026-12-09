@@ -59,6 +59,27 @@ class ReservedFundingTests(TestCase):
         with self.assertRaises(ValueError):
             create_ledger(ledger.member, funding_charge=charge)
 
+    def test_member_ui_shows_prepaid_credit_and_stage_progress_separately(self):
+        from django.urls import reverse
+
+        ledger, _ = self.enroll(1)
+        self.client.force_login(ledger.member.user)
+        overview = self.client.get(reverse('hlp_ledgers:dashboard'))
+        detail = self.client.get(reverse('hlp_ledgers:ledger_detail', args=[ledger.pk]))
+        self.assertContains(overview, '1 released and waiting')
+        self.assertContains(overview, '8 reserved')
+        self.assertContains(detail, '0 / 4')
+        self.assertContains(detail, 'Released, awaiting recipient')
+        self.assertContains(detail, 'Prepaid ₦200 credits')
+
+        self.enroll(2)
+        activity = self.client.get(reverse('hlp_ledgers:contribution_list'))
+        self.assertContains(activity, 'Received')
+        self.assertContains(activity, 'My credit sent')
+        self.client.force_login(self.operator)
+        management = self.client.get(reverse('hlp_ledgers:manage_contributions'))
+        self.assertContains(management, 'Prepaid credit 1')
+
     def test_slow_growth_requires_distinct_people_and_preserves_liquidity(self):
         ledgers = []
         for number in range(1, 5):

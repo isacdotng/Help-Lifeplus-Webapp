@@ -2,6 +2,7 @@ amqp==5.3.1
 asgiref==3.8.1
 billiard==4.2.1
 celery==5.4.0
+cloudinary==1.46.3
 certifi==2024.12.14
 cffi==1.17.1
 chardet==5.2.0

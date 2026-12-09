@@ -14,14 +14,15 @@
 <div class="card mb-section"><div class="card-body">
   <h2 class="h5">Recorded funds and exceptions</h2>
   <div class="row g-3">
-    <div class="col-md-3"><span class="d-block text-muted">Programme cash</span><strong>₦{{ programme_balances.cash|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-3"><span class="d-block text-muted">Recorded programme balance</span><strong>₦{{ programme_balances.cash|floatformat:2|intcomma }}</strong></div>
     <div class="col-md-3"><span class="d-block text-muted">Unused credit reserve</span><strong>₦{{ programme_balances.unused_credits|floatformat:2|intcomma }}</strong></div>
     <div class="col-md-3"><span class="d-block text-muted">Unpaid payouts</span><strong>₦{{ programme_balances.unpaid_payouts|floatformat:2|intcomma }}</strong></div>
-    <div class="col-md-3"><span class="d-block text-muted">Programme surplus</span><strong>₦{{ programme_balances.surplus|floatformat:2|intcomma }}</strong></div>
+    <div class="col-md-3"><span class="d-block text-muted">Book surplus</span><strong>₦{{ programme_balances.surplus|floatformat:2|intcomma }}</strong></div>
     <div class="col-md-4"><span class="d-block text-muted">Admin net before other costs</span><strong>₦{{ admin_balances.net_before_other_costs|floatformat:2|intcomma }}</strong></div>
     <div class="col-md-4"><span class="d-block text-muted">Pending credits</span><strong>{{ pending_credits|intcomma }}</strong></div>
     <div class="col-md-4"><span class="d-block text-muted">Duplicate payments needing review</span><strong>{{ duplicate_charges|intcomma }}</strong></div>
   </div>
+  <p class="small text-muted mb-0 mt-3">These are internal book figures, not proof of Paystack settlement or bank cash. Reconcile before paying. Allocated credits in unfinished stages are not shown as unpaid payouts yet.</p>
 </div></div>
 <div class="row g-4">
   <div class="col-lg-6"><div class="card h-100"><div class="card-body">

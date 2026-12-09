@@ -17,6 +17,7 @@ urlpatterns = [
 
     path('payment/initiate/', views.PaystackMembershipPaymentView.as_view(), name='payment_initiate'),
     path('payment/callback/', views.PaystackCallbackView.as_view(), name='payment_callback'),
+    path('payment/webhook/', views.paystack_enrollment_webhook, name='payment_webhook'),
 
     # Admin Application Review
     path('admin/review-applications/', views.review_applications, name='review_applications'),
