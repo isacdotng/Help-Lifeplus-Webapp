@@ -1,7 +1,8 @@
 services:
   - type: web
     name: help-lifeplus
-    env: python
+    runtime: python
+    plan: 0.5c-512mb
     buildCommand: chmod +x build.sh && ./build.sh
     startCommand: gunicorn help_lifeplus.wsgi:application
     envVars:
@@ -11,10 +12,20 @@ services:
       # raises ImproperlyConfigured when DEBUG is false and this is missing.
       - key: DATABASE_URL
         sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
       - key: DJANGO_SECRET_KEY
         generateValue: true
       - key: DJANGO_DEBUG
-        value: false
+        value: 'false'
+      - key: DJANGO_TRUST_X_FORWARDED_PROTO
+        value: 'true'
+      - key: SITE_DOMAIN
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
       - key: MONO_PUBLIC_KEY
         sync: false
       - key: MONO_SECRET_KEY
@@ -37,7 +48,8 @@ services:
         sync: false
   - type: cron
     name: help-lifeplus-maintenance
-    env: python
+    runtime: python
+    plan: 0.5c-512mb
     schedule: '*/15 * * * *'
     buildCommand: pip install -r requirements.txt
     startCommand: python manage.py hlp_maintenance
@@ -55,7 +67,7 @@ services:
           name: help-lifeplus
           envVarKey: DJANGO_SECRET_KEY
       - key: DJANGO_DEBUG
-        value: false
+        value: 'false'
       - key: CLOUDINARY_URL
         fromService:
           type: web
@@ -100,7 +112,3 @@ services:
         value: '200.00'
       - key: HELP_LIFEPLUS_CURRENCY
         value: NGN
-# databases:
-#   - name: help_lifeplus_db
-#     databaseName: help_lifeplus
-#     plan: free

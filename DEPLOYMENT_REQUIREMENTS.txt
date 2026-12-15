@@ -13,18 +13,24 @@ Supported deployment target: Render
 Accounts and external services
 ------------------------------
 [ ] Git repository hosted on GitHub, GitLab, or another supported provider.
-[ ] Production PostgreSQL database with a complete DATABASE_URL.
+[x] Neon PostgreSQL database help_lifeplus_prod in the existing Database Projects
+    project, with a database-scoped help_lifeplus_app role. No Render database.
 [ ] Production domain and DNS access.
 [ ] Paystack production or test credentials.
 [ ] Mono credentials if bank reconciliation will be enabled.
-[ ] Gmail SMTP credentials, or another configured SMTP provider.
+[ ] Gmail SMTP credentials, or another configured SMTP provider. The web
+    service must use paid compute for the current port-587 SMTP integration.
 [ ] Confirm that the cooperative's banks are supported by Mono before enabling it.
 
 Required environment variables
 ------------------------------
 [ ] DATABASE_URL
-    PostgreSQL URL, for example:
-    postgresql://USER:PASSWORD@HOST:5432/DATABASE
+    Neon pooled URL for normal web and maintenance traffic. Its host contains
+    -pooler and the URL retains sslmode=require. Do not commit the URL.
+
+[ ] DATABASE_URL_DIRECT
+    Neon direct URL for build-time Django migrations. Same database and role
+    as DATABASE_URL, but the host does not contain -pooler. Do not commit it.
 
 [ ] DJANGO_SECRET_KEY
     A long, unique production secret. Never reuse the fallback in settings.py.
@@ -33,12 +39,17 @@ Required environment variables
 
 [ ] PAYSTACK_PUBLIC_KEY
 [ ] PAYSTACK_SECRET_KEY
+[ ] PAYSTACK_WEBHOOK_SECRET (when configured in Paystack)
 
 [ ] MONO_PUBLIC_KEY
 [ ] MONO_SECRET_KEY
 
 [ ] EMAIL_HOST_USER
 [ ] EMAIL_HOST_PASSWORD
+[ ] CLOUDINARY_URL
+[ ] SITE_DOMAIN
+[ ] ALLOWED_HOSTS
+[ ] CSRF_TRUSTED_ORIGINS
 
 Recommended/conditional environment variables
 ---------------------------------------------
@@ -48,9 +59,8 @@ Recommended/conditional environment variables
 [ ] BRAND_PRIMARY_DARK_COLOR=#0E4934
 [ ] BRAND_ACCENT_COLOR=#E7B84B
 [ ] REMINDER_LEAD_DAYS=7
-[ ] SECURE_HSTS_SECONDS=31536000
-[ ] SECURE_HSTS_INCLUDE_SUBDOMAINS=True
-[ ] SECURE_HSTS_PRELOAD=True
+[ ] Review HSTS and preload only after the custom domain and all subdomains
+    are confirmed HTTPS-capable.
 
 [ ] MONO_RECONCILIATION_ENABLED=False
     Keep False until a real supported bank account and Mono response have been
@@ -69,7 +79,8 @@ Application prerequisites
 [ ] Install Python dependencies from requirements.txt.
 [ ] Confirm `python manage.py makemigrations --check --dry-run` reports no
     model changes without migrations.
-[ ] Apply all committed migrations to the production PostgreSQL database.
+[ ] Compare the actual Neon migration history with the committed graph before
+    deployment, then apply all committed migrations through build.sh.
 [ ] Run collectstatic where the hosting platform does not do it automatically.
 [ ] Configure durable media storage for admin-uploaded branding logos, member
     pictures, and payment evidence. Render's ephemeral filesystem must not be
@@ -82,8 +93,9 @@ Application prerequisites
 Migration policy
 ----------------
 Application migration files are committed and reviewed as source code.
-build.sh only runs `python manage.py migrate --noinput`; it must never generate
-new migrations during deployment.
+build.sh uses DATABASE_URL_DIRECT for `python manage.py migrate --noinput` and
+falls back to DATABASE_URL only when a direct URL is not configured. Production
+must set both Neon URLs. Never generate migrations during deployment.
 
 
 2. RENDER DEPLOYMENT
@@ -93,42 +105,49 @@ Current status
 --------------
 Render is already described by render.yaml and build.sh. It contains:
 
-- A Gunicorn web service: help-lifeplus
-- A daily reminder cron: send-due-reminders at 07:00 UTC
-- A weekly Mono retention cron: mono-purge-snapshots at 03:00 UTC Monday
+- A paid Gunicorn web service: help-lifeplus
+- A 15-minute programme maintenance cron: help-lifeplus-maintenance
+- No Render-managed database
+- No send-due-reminders or mono-purge-snapshots cron services
+
+The web service, maintenance cron and Blueprint have not yet been created in
+the selected Render workspace. The legacy crons were never created, so there
+is nothing to suspend or delete. This local Blueprint must be committed and
+pushed before Render can sync it.
 
 Render requirements
 -------------------
-[ ] Create or select a Render PostgreSQL database.
-[ ] Create the Blueprint from render.yaml, or configure equivalent services.
-[ ] Set DATABASE_URL separately on all three services:
-    - help-lifeplus
-    - send-due-reminders
-    - mono-purge-snapshots
-    Each must point to the same production database.
+[ ] Create the Blueprint from render.yaml in My Workspace after committing and
+    pushing it. Select the production branch and review paid service charges.
+[ ] Set the Neon pooled DATABASE_URL and direct DATABASE_URL_DIRECT on the web
+    service. The maintenance cron inherits the pooled URL from the web service.
 
-[ ] Configure all required secrets separately on every service that imports
-    Django settings. Render does not automatically share service variables.
+[ ] Set web service secrets and host settings in the Blueprint prompts. The
+    maintenance cron inherits the required values through fromService links.
 [ ] Confirm the web service uses:
     Build command: chmod +x build.sh && ./build.sh
     Start command: gunicorn help_lifeplus.wsgi:application
-[ ] Confirm the two cron services install requirements but do not run build.sh.
+[ ] Confirm the maintenance cron installs requirements but does not run build.sh.
 [ ] Attach the custom domain and update SITE_DOMAIN.
 [ ] Add the deployed/custom host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS if it
     differs from app.help-lifeplus.org.
-[ ] Confirm the Python version. render.yaml currently requests Python 3.11,
-    while local verification has used Python 3.12. Standardize before release.
+[ ] Confirm Python 3.11 and all pinned dependencies build on Render.
 
 Render release verification
 ---------------------------
 [ ] Build completes and all migrations apply once.
-[ ] /, /login/, /members/, /savings/, /loans/, /audit/ return expected results.
+[ ] /, /login/, /members/, /help-lifeplus/, /audit/ return expected results.
 [ ] Admin login and role checks work.
 [ ] Static assets load without 404 responses.
-[ ] Paystack sandbox payment and callback complete successfully.
+[ ] Seed the nine approved stages with `python manage.py hlp_seed_stages` on
+    the fresh database and review their counts, gross, deduction and net values.
+[ ] Paystack sandbox payment, callback, signed webhook, automatic membership
+    approval, ledger creation and first reserved credit complete successfully.
+[ ] Compare `python manage.py hlp_fund_status` to Paystack settlement and bank
+    cash before enabling live collections or payouts.
 [ ] SMTP sends a password-reset or controlled test message.
-[ ] send-due-reminders completes against the production database.
-[ ] mono-purge-snapshots completes against the production database.
+[ ] help-lifeplus-maintenance completes against the Neon database and its
+    notification queue is monitored.
 [ ] If Mono is enabled, link a controlled account, refresh its statement, and
     check known matched and unmatched transactions.
 
@@ -136,14 +155,14 @@ Render release verification
 3. FINAL END-TO-END ACCEPTANCE CHECKLIST
 ========================================
 
-[ ] Register and activate a new user.
-[ ] Submit and approve a membership application.
-[ ] Complete and verify membership payments through Paystack sandbox/live mode.
-[ ] Create savings plans; exercise deposit and withdrawal approval.
-[ ] Submit a loan with guarantor data; approve, disburse, and record repayment.
+[ ] Register a new user, complete one NGN 2,800 Paystack payment, and verify
+    automatic approval, one ledger, and nine reserved NGN 200 credits.
+[ ] Confirm global FIFO allocates credits only to eligible distinct members.
+[ ] Confirm stage completion creates a pending payout for manual approval and
+    payment, subject to book liquidity and external bank reconciliation.
 [ ] Confirm all important administrative actions appear in the audit log.
-[ ] Export member, savings, loan, application, and transaction CSV files.
-[ ] Deliver reminder emails and confirm duplicate prevention.
+[ ] Exercise duplicate, disputed and reversed payments in a safe test mode.
+[ ] Deliver programme notifications and confirm duplicate prevention.
 [ ] If enabled, test Mono account linking, refresh, match, no-match, stale data,
     expired authorization, malformed response, and provider outage behavior.
 [ ] Confirm backup, restore, rollback, log access, and administrator ownership.
@@ -153,8 +172,9 @@ Render release verification
 ===========================
 
 Render:
-READY FOR A CONTROLLED STAGING DEPLOYMENT after secrets, PostgreSQL, domains, and
-external-provider sandbox credentials are configured.
+NOT YET DEPLOYED. The Neon database is provisioned, but Render services,
+secrets, domain, stage policy and end-to-end payment/email verification are
+outstanding. Do not accept live payments until the release checks pass.
 
 Render is the sole supported deployment platform for this monolithic Django
 application. Alternative serverless deployment targets are outside the current

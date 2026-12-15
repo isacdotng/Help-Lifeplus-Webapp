@@ -21,7 +21,7 @@ python manage.py collectstatic --no-input
 # must be reviewed and committed before deployment, never generated at build
 # time.
 echo "Running migrations..."
-python manage.py migrate --noinput
+DATABASE_URL="${DATABASE_URL_DIRECT:-${DATABASE_URL:-}}" python manage.py migrate --noinput
 
 # Sync the django.contrib.sites row (pk=SITE_ID) to this deployment's domain so
 # herald builds correct absolute links in reminder emails. Idempotent; override

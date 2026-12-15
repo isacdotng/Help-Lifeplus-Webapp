@@ -13,9 +13,9 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 import os
 from decimal import Decimal
+import dj_database_url
 from decouple import Csv, config
 from dotenv import load_dotenv
-from urllib.parse import urlparse
 
 load_dotenv()
 
@@ -132,22 +132,12 @@ WSGI_APPLICATION = "help_lifeplus.wsgi.application"
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 if os.getenv("DATABASE_URL"):
-    tmpPostgres = urlparse(os.getenv("DATABASE_URL"))
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': tmpPostgres.path.replace('/', ''),
-            'USER': tmpPostgres.username,
-            'PASSWORD': tmpPostgres.password,
-            'HOST': tmpPostgres.hostname,
-            'PORT': tmpPostgres.port or 5432,
-        }
-    }
+    DATABASES = {'default': dj_database_url.parse(os.environ['DATABASE_URL'])}
 elif not DEBUG:
     # Production (DEBUG=False) must have a real database. Without this guard a
     # deploy target missing DATABASE_URL -- e.g. a Render service that doesn't
     # inherit it -- would silently fall back to an empty local SQLite file and
-    # "succeed" while doing nothing (see the send-due-reminders cron).
+    # "succeed" while doing nothing (including scheduled maintenance).
     from django.core.exceptions import ImproperlyConfigured
 
     raise ImproperlyConfigured(
