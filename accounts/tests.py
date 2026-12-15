@@ -320,6 +320,14 @@ class BrandingTests(TestCase):
                 with Image.open(path) as image:
                     self.assertEqual(image.size, (size, size))
 
+    def test_authenticated_django_admin_uses_the_site_favicon(self):
+        admin_user = make_user('favicon_admin@example.com', role=User.ADMIN, is_staff=True)
+        self.client.force_login(admin_user)
+
+        response = self.client.get(reverse('admin:index'))
+
+        self.assertContains(response, '/static/assets/img/favicon/favicon-32x32.png')
+
     def test_site_branding_is_a_singleton(self):
         SiteBranding.objects.create()
         SiteBranding.objects.create()

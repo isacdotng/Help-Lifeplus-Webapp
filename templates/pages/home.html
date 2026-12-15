@@ -77,10 +77,10 @@
                 <div class="col-12 col-md-4"><div class="mkt-card"><div class="mkt-icon"><i class="fas fa-file-alt"></i></div><h4>Digital records</h4><p>Keep your membership and contribution history together.</p></div></div>
                 <div class="col-12 col-md-4"><div class="mkt-card"><div class="mkt-icon"><i class="fas fa-headset"></i></div><h4>Member support</h4><p>Get assistance when you need it.</p></div></div>
             </div>
-            <div class="mkt-callout mkt-callout--accent mt-4" id="products">
-                <div class="mkt-callout__icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
-                <div><h3>Member product offers</h3><p>Access selected products and programme-specific discounts.</p></div>
-                <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-outline-primary btn-sm">{% if user.is_authenticated %}My account{% else %}Join to Explore{% endif %}</a>
+            <div class="mkt-callout mkt-callout--accent mt-4" id="credits">
+                <div class="mkt-callout__icon"><i class="fas fa-layer-group" aria-hidden="true"></i></div>
+                <div><h3>Credits reserved up front</h3><p>Your one-time payment includes nine internal ₦200 credits, released one per contributory stage.</p></div>
+                <a href="{% url 'faq' %}" class="btn btn-outline-primary btn-sm">Read the FAQ</a>
             </div>
         </div>
     </section>

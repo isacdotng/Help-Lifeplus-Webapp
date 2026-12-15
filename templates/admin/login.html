@@ -1,11 +1,6 @@
 {% extends "admin/base.html" %}
 {% load dash_tags i18n %}
 
-{% block extrahead %}
-    {{ block.super }}
-    <link rel="icon" href="{{ brand_favicon_url }}">
-{% endblock %}
-
 {% block bodyclass %}{{ block.super }} login{% endblock %}
 {% block usertools %}{% endblock %}
 {% block nav-global %}{% endblock %}
