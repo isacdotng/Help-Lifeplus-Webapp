@@ -21,10 +21,14 @@ class PaystackError(Exception):
     """Raised when Paystack rejects a request or the call itself fails."""
 
 
+class PaystackRejection(PaystackError):
+    """Raised when initialization is definitively rejected before checkout."""
+
+
 def _headers():
     if getattr(settings, 'HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', False):
         if not (settings.PAYSTACK_PUBLIC_KEY.startswith('pk_test_') and settings.PAYSTACK_SECRET_KEY.startswith('sk_test_')):
-            raise PaystackError('Test deployment requires Paystack test keys')
+            raise PaystackRejection('Test deployment requires Paystack test keys')
     return {
         'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
         'Content-Type': 'application/json',
@@ -35,7 +39,7 @@ def initialize_transaction(*, email, amount_naira, callback_url, reference, meta
     """Initialize a Paystack transaction. Returns the authorization_url."""
     amount_kobo = Decimal(str(amount_naira)) * 100
     if not amount_kobo.is_finite() or amount_kobo <= 0 or amount_kobo != amount_kobo.to_integral_value():
-        raise PaystackError('Amount must be a positive whole number of kobo')
+        raise PaystackRejection('Amount must be a positive whole number of kobo')
     payload = {
         'email': email,
         'amount': int(amount_kobo),
@@ -52,7 +56,8 @@ def initialize_transaction(*, email, amount_naira, callback_url, reference, meta
     )
     data = response.json()
     if not response.ok or not data.get('status'):
-        raise PaystackError(data.get('message', 'Could not initialize payment'))
+        error_type = PaystackRejection if 400 <= response.status_code < 500 else PaystackError
+        raise error_type(data.get('message', 'Could not initialize payment'))
     return data['data']['authorization_url']
 
 

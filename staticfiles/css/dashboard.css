@@ -505,10 +505,13 @@ hr { border-color: var(--d-border); opacity: 1; }
   font-weight: 600;
 }
 .header-global .navbar .navbar-toggler { border-color: var(--d-border); }
-/* The themed logo images point at assets that 404; the text wordmark stands in. */
-.header-global .navbar .navbar-brand img,
 .navbar-brand img.navbar-brand-dark,
-.navbar-brand img.navbar-brand-light { display: none; }
+.navbar-brand img.navbar-brand-light {
+  width: auto;
+  height: 42px;
+  max-width: min(100%, 140px);
+  object-fit: contain;
+}
 
 /* Hero band -- drop the saturated blue + wave for a quiet header */
 .section-header.bg-primary,

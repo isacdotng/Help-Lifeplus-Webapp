@@ -249,7 +249,20 @@ class BrandingTests(TestCase):
         for name in ('home', 'login', 'admin_login', 'registerMember'):
             with self.subTest(page=name):
                 response = self.client.get(reverse(name))
-                self.assertContains(response, '/static/assets/img/gv-logo.png')
+                self.assertContains(response, '/static/assets/img/help-lifeplus-logo.jpg')
+                self.assertContains(response, '/static/assets/img/favicon/favicon-32x32.png')
+                self.assertContains(response, '/static/assets/img/favicon/favicon-16x16.png')
+                self.assertContains(response, '/static/assets/img/favicon/apple-touch-icon.png')
+                self.assertContains(response, '/static/assets/img/favicon/site.webmanifest')
+
+        from django.contrib.staticfiles import finders
+        self.assertIsNotNone(finders.find('assets/img/help-lifeplus-logo.jpg'))
+        for filename in ('favicon-16x16.png', 'favicon-32x32.png', 'apple-touch-icon.png', 'android-chrome-192x192.png', 'android-chrome-512x512.png'):
+            with self.subTest(asset=filename):
+                self.assertIsNotNone(finders.find(f'assets/img/favicon/{filename}'))
+        admin_login_response = self.client.get(reverse('admin:login'))
+        self.assertContains(admin_login_response, '/static/assets/img/help-lifeplus-logo.jpg')
+        self.assertContains(admin_login_response, '/static/assets/img/favicon/favicon-32x32.png')
 
     def test_admin_uploaded_logo_and_favicon_replace_static_fallbacks(self):
         branding = SiteBranding.objects.create()
@@ -262,7 +275,25 @@ class BrandingTests(TestCase):
 
         self.assertContains(response, '/media/branding/logos/primary.png')
         self.assertContains(response, '/media/branding/favicons/favicon.png')
-        self.assertNotContains(response, '/static/assets/img/favicon/fav-logo.png')
+        self.assertNotContains(response, '/static/assets/img/favicon/favicon-32x32.png')
+        self.assertNotContains(response, '/static/assets/img/favicon/site.webmanifest')
+
+    def test_favicon_assets_match_their_declared_sizes(self):
+        from django.contrib.staticfiles import finders
+        from PIL import Image
+
+        for filename, size in (
+            ('favicon-16x16.png', 16),
+            ('favicon-32x32.png', 32),
+            ('apple-touch-icon.png', 180),
+            ('android-chrome-192x192.png', 192),
+            ('android-chrome-512x512.png', 512),
+        ):
+            with self.subTest(asset=filename):
+                path = finders.find(f'assets/img/favicon/{filename}')
+                self.assertIsNotNone(path)
+                with Image.open(path) as image:
+                    self.assertEqual(image.size, (size, size))
 
     def test_site_branding_is_a_singleton(self):
         SiteBranding.objects.create()

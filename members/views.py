@@ -20,7 +20,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from help_lifeplus.paystack import initialize_transaction
+from help_lifeplus.paystack import PaystackRejection, initialize_transaction
 from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -115,10 +115,12 @@ def apply_membership(request):
             try:
                 application = form.save(commit=False)
                 application.user = request.user
-                application.save()
+                with transaction.atomic():
+                    application.save()
                 messages.success(request, 'Application submitted successfully. Please proceed with payment.')
                 return redirect('members:payment_initiate')
-            except Exception as e:
+            except Exception:
+                logger.exception('Could not save membership application for user %s', request.user.pk)
                 messages.error(request, 'Error saving application. Please try again.')
         else:
             messages.error(request, 'Please correct the errors in the form.')
@@ -253,23 +255,28 @@ class PaystackMembershipPaymentView(LoginRequiredMixin, View):
                 }, status=400)
 
             reference = f"MEM-{application.application_number}-{uuid4().hex}"
-            EnrollmentCharge.objects.create(
+            charge = EnrollmentCharge.objects.create(
                 user=request.user, application_key=application.application_number,
                 reference=reference, amount=ENROLLMENT_FEE, admin_amount=ADMIN_SHARE,
                 programme_amount=PROGRAMME_SHARE,
             )
 
-            authorization_url = initialize_transaction(
-                email=request.user.email,
-                amount_naira=ENROLLMENT_FEE,
-                callback_url=request.build_absolute_uri(reverse('members:payment_callback')),
-                reference=reference,
-                metadata={
-                    'application_id': str(application.id),
-                    'user_id': request.user.id,
-                    'application_number': application.application_number
-                },
-            )
+            try:
+                authorization_url = initialize_transaction(
+                    email=request.user.email,
+                    amount_naira=ENROLLMENT_FEE,
+                    callback_url=request.build_absolute_uri(reverse('members:payment_callback')),
+                    reference=reference,
+                    metadata={
+                        'application_id': str(application.id),
+                        'user_id': request.user.id,
+                        'application_number': application.application_number
+                    },
+                )
+            except PaystackRejection:
+                charge.status = EnrollmentCharge.Status.FAILED
+                charge.save(update_fields=('status',))
+                raise
             return JsonResponse({
                 'status': 'success',
                 'authorization_url': authorization_url,

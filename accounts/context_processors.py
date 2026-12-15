@@ -11,7 +11,7 @@ def get_branding_values():
     primary_logo_url = (
         branding_settings.primary_logo.url
         if branding_settings and branding_settings.primary_logo
-        else static('assets/img/gv-logo.png')
+        else static('assets/img/help-lifeplus-logo.jpg')
     )
     inverse_logo_url = (
         branding_settings.inverse_logo.url
@@ -21,7 +21,12 @@ def get_branding_values():
     favicon_url = (
         branding_settings.favicon.url
         if branding_settings and branding_settings.favicon
-        else primary_logo_url
+        else static('assets/img/favicon/favicon-32x32.png')
+    )
+    apple_touch_icon_url = (
+        branding_settings.favicon.url
+        if branding_settings and branding_settings.favicon
+        else static('assets/img/favicon/apple-touch-icon.png')
     )
 
     return {
@@ -30,6 +35,7 @@ def get_branding_values():
         'brand_logo_url': primary_logo_url,
         'brand_logo_inverse_url': inverse_logo_url,
         'brand_favicon_url': favicon_url,
+        'brand_apple_touch_icon_url': apple_touch_icon_url,
         'contact_phone': branding_settings.contact_phone if branding_settings else '',
         'contact_address': branding_settings.contact_address if branding_settings else '',
         'facebook_url': branding_settings.facebook_url if branding_settings else '',

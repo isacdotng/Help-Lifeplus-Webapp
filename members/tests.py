@@ -13,7 +13,7 @@ from .models import Member, MembershipApplication, PaymentVerification
 from apps.hlp_contributions.models import EnrollmentCharge, ReservedCredit
 from apps.hlp_ledgers.models import Ledger
 from apps.hlp_core.checks import check_configuration
-from help_lifeplus.paystack import PaystackError, initialize_transaction
+from help_lifeplus.paystack import PaystackError, PaystackRejection, initialize_transaction
 from django.core.management import call_command
 
 User = get_user_model()
@@ -106,6 +106,64 @@ class MemberProfileViewTests(TestCase):
         self.assertRedirects(response, reverse('members:apply_membership'), fetch_redirect_response=False)
 
 
+class MembershipApplicationSubmissionTests(TestCase):
+    def setUp(self):
+        self.user = make_user('application-upload@example.test')
+        self.client.force_login(self.user)
+
+    def application_data(self):
+        return {
+            'full_name': 'Test User',
+            'date_of_birth': '1990-01-01',
+            'state_of_origin': 'Lagos',
+            'state_of_residence': 'Lagos',
+            'profession': 'Trader',
+            'phone_number': '+2348012345678',
+            'email': self.user.email,
+            'profile_picture': make_image(),
+            'bank_name': 'ACCESS',
+            'account_name': 'Test User',
+            'account_number': '1234567890',
+            'savings_type': 'MONTHLY',
+            'next_of_kin_name': 'Kin',
+            'next_of_kin_relationship': 'Sister',
+            'next_of_kin_phone': '+2348012345678',
+            'how_did_you_hear': 'Friend',
+        }
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'help_lifeplus.cloudinary_storage.CloudinaryMediaStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    @patch('help_lifeplus.cloudinary_storage.cloudinary.uploader.upload')
+    def test_application_upload_saves_and_advances_to_payment(self, upload):
+        upload.return_value = {
+            'resource_type': 'image', 'type': 'authenticated',
+            'public_id': 'help-lifeplus/member_pictures/test', 'format': 'png',
+        }
+
+        response = self.client.post(reverse('members:apply_membership'), self.application_data())
+
+        self.assertRedirects(response, reverse('members:payment_initiate'), fetch_redirect_response=False)
+        application = MembershipApplication.objects.get(user=self.user)
+        self.assertEqual(application.profile_picture.name, 'authenticated/image/help-lifeplus/member_pictures/test.png')
+        upload.assert_called_once()
+
+    @override_settings(STORAGES={
+        'default': {'BACKEND': 'help_lifeplus.cloudinary_storage.CloudinaryMediaStorage'},
+        'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+    })
+    @patch('help_lifeplus.cloudinary_storage.cloudinary.uploader.upload', side_effect=RuntimeError('upload failed'))
+    def test_application_upload_failure_is_logged_without_saving(self, upload):
+        with self.assertLogs('members.views', level='ERROR') as logs:
+            response = self.client.post(reverse('members:apply_membership'), self.application_data())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Error saving application. Please try again.')
+        self.assertIn('upload failed', logs.output[0])
+        self.assertFalse(MembershipApplication.objects.filter(user=self.user).exists())
+
+
 class SingleEnrollmentPaymentPageTests(TestCase):
     def test_checkout_and_status_show_one_fee_without_legacy_payment_types(self):
         user = make_user('single-fee@example.com')
@@ -122,6 +180,41 @@ class SingleEnrollmentPaymentPageTests(TestCase):
         self.assertContains(status, 'One-time fee: ₦2,800.00')
         self.assertNotContains(status, 'Registration Fee')
         self.assertNotContains(status, 'Welfare Fee')
+
+
+@override_settings(HELP_LIFEPLUS_CONTRIBUTION_AMOUNT='200.00')
+class PaymentInitializationFailureTests(TestCase):
+    def setUp(self):
+        self.user = make_user('payment-init@example.test')
+        make_application(self.user)
+        call_command('hlp_seed_stages', verbosity=0)
+        self.client.force_login(self.user)
+
+    @patch('members.views.initialize_transaction', side_effect=PaystackRejection('Invalid key'))
+    def test_provider_rejection_does_not_leave_a_recovery_candidate(self, initialize):
+        response = self.client.post(reverse('members:payment_initiate'))
+
+        self.assertEqual(response.status_code, 400)
+        charge = EnrollmentCharge.objects.get(user=self.user)
+        self.assertEqual(charge.status, EnrollmentCharge.Status.FAILED)
+        self.assertEqual(charge.amount, Decimal('2800.00'))
+        with patch('members.enrollment.verify_transaction') as verify:
+            call_command('hlp_reconcile_enrollments', verbosity=0)
+            verify.assert_not_called()
+
+    @patch('members.views.initialize_transaction', side_effect=TimeoutError('Connection timed out'))
+    def test_uncertain_transport_failure_remains_reconcilable(self, initialize):
+        response = self.client.post(reverse('members:payment_initiate'))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(EnrollmentCharge.objects.get(user=self.user).status, EnrollmentCharge.Status.INITIATED)
+
+    @patch('members.views.initialize_transaction', side_effect=PaystackError('Provider unavailable'))
+    def test_provider_server_failure_remains_reconcilable(self, initialize):
+        response = self.client.post(reverse('members:payment_initiate'))
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(EnrollmentCharge.objects.get(user=self.user).status, EnrollmentCharge.Status.INITIATED)
 
 
 class TestPaymentSafetyTests(SimpleTestCase):
@@ -142,6 +235,20 @@ class TestPaymentSafetyTests(SimpleTestCase):
             url = initialize_transaction(email='test@example.test', amount_naira=Decimal('2800.00'), callback_url='https://example.test/callback', reference='TEST-2')
             self.assertEqual(url, 'https://checkout.example.test')
             self.assertEqual(post.call_args.kwargs['json']['amount'], 280000)
+
+    @override_settings(HELP_LIFEPLUS_TEST_PAYMENTS_ONLY=True, PAYSTACK_PUBLIC_KEY='pk_test_example', PAYSTACK_SECRET_KEY='sk_test_example')
+    def test_provider_rejection_is_distinct_from_server_failure(self):
+        with patch('help_lifeplus.paystack.requests.post') as post:
+            post.return_value.ok = False
+            post.return_value.json.return_value = {'status': False, 'message': 'Invalid key'}
+            post.return_value.status_code = 401
+            with self.assertRaises(PaystackRejection):
+                initialize_transaction(email='test@example.test', amount_naira=2800, callback_url='https://example.test/callback', reference='TEST-3')
+
+            post.return_value.status_code = 503
+            with self.assertRaises(PaystackError) as error:
+                initialize_transaction(email='test@example.test', amount_naira=2800, callback_url='https://example.test/callback', reference='TEST-4')
+            self.assertNotIsInstance(error.exception, PaystackRejection)
 
 
 class PaymentVerificationSignalTests(TestCase):

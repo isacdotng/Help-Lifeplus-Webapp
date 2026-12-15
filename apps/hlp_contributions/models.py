@@ -39,6 +39,7 @@ class Contribution(models.Model):
 class EnrollmentCharge(models.Model):
     class Status(models.TextChoices):
         INITIATED = "initiated", "Initiated"
+        FAILED = "failed", "Initialization failed"
         CONFIRMED = "confirmed", "Confirmed"
         DUPLICATE = "duplicate", "Duplicate—refund review"
         DISPUTED = "disputed", "Disputed"

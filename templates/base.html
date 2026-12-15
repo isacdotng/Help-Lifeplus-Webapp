@@ -27,11 +27,14 @@
 
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.1/css/fontawesome.min.css" integrity="sha384-QYIZto+st3yW+o8+5OHfT6S482Zsvz2WfOzpFSXMF9zqeLcFV0/wlZpMtyFcZALm" crossorigin="anonymous">
 
-        <link rel="apple-touch-icon" sizes="120x120" href="{{ brand_favicon_url }}" />
+        <link rel="apple-touch-icon" href="{{ brand_apple_touch_icon_url }}" />
+        {% if site_branding.favicon %}
+        <link rel="icon" href="{{ brand_favicon_url }}" />
+        {% else %}
         <link rel="icon" type="image/png" sizes="32x32" href="{{ brand_favicon_url }}" />
-        <link rel="icon" type="image/png" sizes="16x16" href="{{ brand_favicon_url }}" />
+        <link rel="icon" type="image/png" sizes="16x16" href="{% static 'assets/img/favicon/favicon-16x16.png' %}" />
         <link rel="manifest" href="{% static 'assets/img/favicon/site.webmanifest' %}" />
-        <link rel="mask-icon" href="{% static 'assets/img/favicon/safari-pinned-tab.svg' %}" color="#ffffff" />
+        {% endif %}
         <meta name="msapplication-TileColor" content="#ffffff" />
         <meta name="theme-color" content="#ffffff" />
 
@@ -85,13 +88,14 @@
             .site-logo {
                 display: block;
                 width: auto;
+                height: auto;
                 max-width: 100%;
                 object-fit: contain;
             }
-            .site-logo-nav { height: 42px; }
-            .site-logo-sidebar { height: 52px; margin: 0 auto; }
-            .site-logo-auth { height: 76px; margin: 0 auto; }
-            .site-logo-footer { height: 56px; }
+            .navbar-brand img.site-logo-nav { height: 42px; max-width: min(100%, 140px); }
+            .site-logo-sidebar { height: 52px; max-width: min(100%, 180px); margin: 0 auto; }
+            .site-logo-auth { height: 76px; max-width: min(100%, 220px); margin: 0 auto; }
+            .site-logo-footer { height: 56px; max-width: min(100%, 180px); }
         </style>
 
     </head>
