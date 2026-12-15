@@ -25,15 +25,6 @@
                         {% else %}
                         <a href="{% url 'members:application_status' %}" class="btn btn-sm btn-secondary">Application status</a>
                         {% endif %}
-                        <div class="dropdown">
-                            <a class="dropdown-toggle text-decoration-none" href="#" role="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="color: var(--d-text-muted);">
-                                <span class="fas fa-bell" style="font-size: 18px;"></span>
-                                {% if latest_notifications.count > 0 %}
-                                <span class="chip chip--neg" style="padding: 0 0.4rem;" id="notification-badge">{{ latest_notifications.count }}</span>
-                                {% endif %}
-                            </a>
-                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationDropdown" id="notifications-dropdown"></ul>
-                        </div>
                     </div>
                 </div>
 
@@ -106,40 +97,6 @@
     </div>
 </div>
 
-{{ room_name|json_script:"room-name" }}
-    <script>
-        const roomName = JSON.parse(document.getElementById('room-name').textContent);
-
-        const ws_scheme = window.location.protocol == "https:" ? "wss" : "ws";
-        const notificationSocket = new WebSocket(
-            ws_scheme + '://'
-            + window.location.host
-            + '/ws/notification/'
-            + roomName
-            + '/'
-        );
-
-        notificationSocket.onmessage = function(e) {
-           const data = JSON.parse(e.data);
-            const notifier= data.data.message
-            console.log(notifier)
-            document.getElementById("notifications-dropdown").innerHTML = "<li class='dropdown-item'>" + notifier + "</li><hr class='dropdown-divider'>" + document.getElementById("notifications-dropdown").innerHTML;
-            const badge = document.getElementById("notification-badge");
-            if (badge) { badge.innerHTML = parseInt(badge.innerHTML || "0") + 1; }
-        };
-
-        notificationSocket.onclose = function(e) {
-            console.error('Chat socket closed unexpectedly');
-        };
-
-    const bell = document.getElementById("notification-bell")
-    if (bell) {
-        bell.addEventListener('click', function(event) {
-            const badge = document.getElementById("notification-badge");
-            if (badge && badge.innerHTML != 0) { badge.innerHTML = 0; }
-        });
-    }
-    </script>
 {% endblock content %}
 
 {% block script %}

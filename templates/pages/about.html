@@ -144,7 +144,7 @@
                         One person's contribution may seem small. But when individuals come together around a common
                         purpose, those contributions can create opportunities for collective progress.
                     </p>
-                    <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a Member</a>
+                    <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-primary">{% if user.is_authenticated %}My account{% else %}Become a Member{% endif %}</a>
                 </div>
             </div>
         </div>

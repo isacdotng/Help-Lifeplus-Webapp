@@ -15,7 +15,7 @@
                     <h1>Build a stronger financial future—together.</h1>
                     <p class="mkt-lead mx-0 mb-4">Join a transparent cooperative where members contribute, support one another and track their progress online.</p>
                     <div class="d-flex flex-wrap gap-2">
-                        <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a Member</a>
+                        <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-primary">{% if user.is_authenticated %}My account{% else %}Become a Member{% endif %}</a>
                         <a href="#how-it-works" class="btn btn-outline-primary">How It Works</a>
                     </div>
                 </div>
@@ -43,9 +43,9 @@
                 <div class="col-12 col-lg-8"><p class="mkt-eyebrow">How it works</p><h2 class="mkt-h2">Three simple steps</h2></div>
             </div>
             <div class="row g-4">
-                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">01</span><h4>Join</h4><p>Create your account and complete membership onboarding.</p></div></div>
-                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">02</span><h4>Participate</h4><p>Choose an available programme and make your contribution.</p></div></div>
-                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">03</span><h4>Progress</h4><p>Follow your records, stage and eligible benefits online.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">01</span><h4>Join</h4><p>Create an account, verify your email and submit your membership application.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">02</span><h4>Pay once</h4><p>Pay ₦2,800 through Paystack. Once verified, your membership is approved and one Help-LifePlus ledger is activated.</p></div></div>
+                <div class="col-12 col-md-4"><div class="mkt-card"><span class="mkt-step-num">03</span><h4>Track progress</h4><p>Follow your reserved credits, stage progress and any payout reviews online. No later stage payment is required.</p></div></div>
             </div>
         </div>
     </section>
@@ -80,7 +80,7 @@
             <div class="mkt-callout mkt-callout--accent mt-4" id="products">
                 <div class="mkt-callout__icon"><i class="fas fa-tags" aria-hidden="true"></i></div>
                 <div><h3>Member product offers</h3><p>Access selected products and programme-specific discounts.</p></div>
-                <a href="{% url 'registerMember' %}" class="btn btn-outline-primary btn-sm">Join to Explore</a>
+                <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-outline-primary btn-sm">{% if user.is_authenticated %}My account{% else %}Join to Explore{% endif %}</a>
             </div>
         </div>
     </section>
@@ -89,7 +89,7 @@
         <div class="container">
             <h2>Ready to join the community?</h2>
             <p class="mkt-sub mb-4">Create your account and take the first step.</p>
-            <a href="{% url 'registerMember' %}" class="btn btn-primary">Register Now</a>
+            <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-primary">{% if user.is_authenticated %}My account{% else %}Register Now{% endif %}</a>
         </div>
     </section>
 </main>

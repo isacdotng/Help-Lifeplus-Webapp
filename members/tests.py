@@ -431,11 +431,13 @@ class AdminSearchTests(TestCase):
         url = reverse('members:admin_member_list')
         response = self.client.get(url, {'search': 'Test'})
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode().count('id="sidebarMenu"'), 1)
 
     def test_application_list_search(self):
         url = reverse('members:admin_application_list')
         response = self.client.get(url, {'search': 'Test'})
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode().count('id="sidebarMenu"'), 1)
 
 
 class PaystackCallbackApprovalTests(TestCase):

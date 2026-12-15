@@ -16,7 +16,7 @@
                     <h1>Everything members need to participate with confidence.</h1>
                     <p class="mkt-lead ms-0">Clear tools for joining, contributing, following progress and accessing cooperative opportunities.</p>
                     <div class="d-flex flex-wrap gap-2 mt-4">
-                        <a href="{% url 'registerMember' %}" class="btn btn-primary">Become a member</a>
+                        <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-primary">{% if user.is_authenticated %}My account{% else %}Become a member{% endif %}</a>
                         <a href="{% url 'faq' %}" class="btn btn-outline-primary">Read the FAQ</a>
                     </div>
                 </div>
@@ -51,7 +51,7 @@
         <div class="container">
             <h2>Ready to take part?</h2>
             <p class="mkt-sub mb-4">Join a community designed around shared participation and practical progress.</p>
-            <a href="{% url 'registerMember' %}" class="btn btn-primary">Create your account</a>
+            <a href="{% if user.is_authenticated %}{% url 'myAccount' %}{% else %}{% url 'registerMember' %}{% endif %}" class="btn btn-primary">{% if user.is_authenticated %}My account{% else %}Create your account{% endif %}</a>
         </div>
     </section>
 </main>

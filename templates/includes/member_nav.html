@@ -47,9 +47,9 @@
             </li>
         </ul>
 
-        <div class="nav-heading">Money</div>
+        {% if user.is_member %}
+        <div class="nav-heading">Programme</div>
         <ul class="nav flex-column">
-            {% if user.is_member %}
             {% if HELP_LIFEPLUS_ENABLED %}
             <li class="nav-item {% if section == 'help_lifeplus' %} active {% endif %}">
                 <a href="{% url 'hlp_ledgers:dashboard' %}" class="nav-link">
@@ -69,8 +69,8 @@
                 </a>
             </li>
             {% endif %}
-            {% endif %}
         </ul>
+        {% endif %}
 
         <div class="nav-heading">Account</div>
         <ul class="nav flex-column">

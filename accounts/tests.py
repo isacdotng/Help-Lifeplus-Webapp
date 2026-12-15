@@ -240,6 +240,31 @@ class BrandingTests(TestCase):
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)
 
+    def test_public_navigation_and_calls_to_action_match_authentication(self):
+        anonymous_response = self.client.get(reverse('home'))
+        self.assertContains(anonymous_response, 'Register Now')
+        self.assertContains(anonymous_response, 'Pay ₦2,800 through Paystack')
+
+        user = make_user('public_nav_member@example.com')
+        self.client.force_login(user)
+        for name in ('home', 'about', 'features'):
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name))
+                self.assertContains(response, reverse('myAccount'))
+                self.assertContains(response, 'Sign out')
+                self.assertNotContains(response, 'Register Now')
+
+    def test_pending_member_dashboard_has_no_nonfunctional_notifications(self):
+        user = make_user('pending_dashboard_member@example.com')
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('members:memberDashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'notificationDropdown')
+        self.assertNotContains(response, '/ws/notification/')
+        self.assertNotContains(response, 'nav-heading">Programme')
+
     def test_admin_login_page_renders_with_site_name_in_portal_heading(self):
         from django.conf import settings
         response = self.client.get(reverse('admin_login'))
