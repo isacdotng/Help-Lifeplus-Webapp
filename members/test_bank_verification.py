@@ -14,7 +14,7 @@ from requests import Timeout
 from apps.hlp_ledgers.models import Ledger, Stage
 from apps.hlp_payouts.models import Payout
 from apps.hlp_payouts.services import approve_payout, mark_payout_paid
-from help_lifeplus.paystack import PaystackError, PaystackRejection, resolve_bank_account
+from help_lifeplus.paystack import PaystackError, PaystackRateLimit, PaystackRejection, resolve_bank_account
 from members.bank_lookup import bank_name_matches, nigerian_banks
 from members.models import Member, MembershipApplication, MembershipApplicationDraft
 
@@ -120,6 +120,24 @@ class BankLookupTests(TestCase):
         self.assertIn('reason=invalid_json upstream_status=502', captured.output[0])
         self.assertNotIn('sk_test_example', captured.output[0])
 
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_example', PAYSTACK_PUBLIC_KEY='pk_test_example')
+    @patch('help_lifeplus.paystack.requests.get')
+    def test_account_lookup_uses_bounded_rate_limit_reset_without_logging_header(self, get):
+        get.return_value = Mock(status_code=429, headers={'x-ratelimit-reset': '37'})
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackRateLimit) as error:
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertEqual(error.exception.retry_after, 37)
+        self.assertIn('upstream_status=429 retry_after=37', captured.output[0])
+        get.return_value.json.assert_not_called()
+
+        get.return_value.headers['x-ratelimit-reset'] = 'secret sk_test_example'
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackRateLimit) as error:
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertEqual(error.exception.retry_after, 60)
+        self.assertNotIn('sk_test_example', captured.output[0])
+
 
 class MembershipBankFlowTests(TestCase):
     def setUp(self):
@@ -176,6 +194,15 @@ class MembershipBankFlowTests(TestCase):
         response = self.client.post(url, {'bank_code': '044', 'account_number': '0012345678'})
         self.assertEqual(response.json(), {'account_name': 'TEST USER', 'name_matches': True})
         resolve.assert_called_once_with(account_number='0012345678', bank_code='044')
+
+    @patch('members.views.verified_account_name', side_effect=PaystackRateLimit(37))
+    def test_ajax_lookup_returns_rate_limit_cooldown(self, resolve):
+        response = self.client.post(reverse('members:resolve_membership_account'), {
+            'bank_code': '044', 'account_number': '0012345678',
+        })
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response['Retry-After'], '37')
+        self.assertNotIn('0012345678', response.json()['detail'])
 
     @patch('members.views.bank_for_code', return_value={'code': '044', 'name': 'Access Bank'})
     @patch('members.views.verified_account_name', side_effect=[PaystackError('Unavailable'), 'Test User'])

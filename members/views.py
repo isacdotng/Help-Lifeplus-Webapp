@@ -22,7 +22,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from help_lifeplus.paystack import PaystackError, PaystackRejection, initialize_transaction
+from help_lifeplus.paystack import PaystackError, PaystackRateLimit, PaystackRejection, initialize_transaction
 from .bank_lookup import bank_for_code, bank_name_matches, nigerian_banks, verified_account_name
 from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
@@ -223,6 +223,10 @@ def resolve_membership_account(request):
         return JsonResponse({'detail': str(exc)}, status=400)
     except PaystackRejection:
         return JsonResponse({'detail': 'Could not resolve this account. Check the bank and account number.'}, status=422)
+    except PaystackRateLimit as exc:
+        response = JsonResponse({'detail': 'Bank verification is busy. Please wait before retrying.'}, status=429)
+        response['Retry-After'] = str(exc.retry_after)
+        return response
     except PaystackError:
         return JsonResponse({'detail': 'Verification is temporarily unavailable. Save a draft and retry later.'}, status=503)
     return JsonResponse({

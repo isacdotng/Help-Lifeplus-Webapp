@@ -27,6 +27,12 @@ class PaystackRejection(PaystackError):
     """Raised when initialization is definitively rejected before checkout."""
 
 
+class PaystackRateLimit(PaystackError):
+    def __init__(self, retry_after):
+        self.retry_after = retry_after
+        super().__init__('Bank verification is rate-limited')
+
+
 def _headers():
     if getattr(settings, 'HELP_LIFEPLUS_TEST_PAYMENTS_ONLY', False):
         if not (settings.PAYSTACK_PUBLIC_KEY.startswith('pk_test_') and settings.PAYSTACK_SECRET_KEY.startswith('sk_test_')):
@@ -115,6 +121,17 @@ def resolve_bank_account(*, account_number, bank_code):
             reason,
         )
         raise PaystackError('Could not verify bank account') from exc
+    if response.status_code == 429:
+        try:
+            retry_after = int(response.headers.get('x-ratelimit-reset', '60'))
+        except (TypeError, ValueError):
+            retry_after = 60
+        retry_after = max(1, min(retry_after, 3600))
+        logger.warning(
+            'Paystack bank resolve failed: reason=rate_limited upstream_status=429 retry_after=%s',
+            retry_after,
+        )
+        raise PaystackRateLimit(retry_after)
     try:
         payload = response.json()
     except ValueError as exc:

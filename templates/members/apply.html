@@ -134,6 +134,15 @@ document.addEventListener('DOMContentLoaded', function() {
     let banks = [];
     let lookupTimer;
     let lookupVersion = 0;
+    let lookupCooldownUntil = 0;
+
+    function showLookupCooldown() {
+        const seconds = Math.ceil((lookupCooldownUntil - Date.now()) / 1000);
+        if (seconds <= 0) return false;
+        nameResult.textContent = 'Account name unavailable';
+        bankStatus.textContent = `Bank verification is busy. Wait ${seconds} seconds, then reselect your bank to retry. You can save a draft.`;
+        return true;
+    }
 
     function renderBanks() {
         const query = bankSearch.value.trim().toLocaleLowerCase();
@@ -150,6 +159,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     async function resolveAccount() {
+        if (showLookupCooldown()) return;
         const version = ++lookupVersion;
         nameResult.textContent = 'Checking account name…';
         bankStatus.textContent = '';
@@ -159,6 +169,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 method: 'POST', headers: {'X-CSRFToken': csrfToken, 'Content-Type': 'application/x-www-form-urlencoded'}, body,
             });
             const result = await response.json();
+            if (response.status === 429) {
+                const seconds = Number.parseInt(response.headers.get('Retry-After'), 10);
+                lookupCooldownUntil = Date.now() + (Number.isFinite(seconds) && seconds > 0 ? seconds : 60) * 1000;
+            }
             if (version !== lookupVersion) return;
             if (!response.ok) throw new Error(result.detail || 'Could not verify this account.');
             nameResult.textContent = result.account_name;
@@ -177,6 +191,7 @@ document.addEventListener('DOMContentLoaded', function() {
         lookupVersion++;
         nameResult.textContent = 'Select your bank and enter a 10-digit account number.';
         bankStatus.textContent = '';
+        if (showLookupCooldown()) return;
         if (bankCodeField.value && accountNumberField.value.length === 10) {
             lookupTimer = setTimeout(resolveAccount, 350);
         }
