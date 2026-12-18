@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
+from requests import Timeout
 
 from apps.hlp_ledgers.models import Ledger, Stage
 from apps.hlp_payouts.models import Payout
@@ -76,6 +77,48 @@ class BankLookupTests(TestCase):
         with self.assertRaises(PaystackError) as error:
             resolve_bank_account(account_number='0012345678', bank_code='044')
         self.assertNotIsInstance(error.exception, PaystackRejection)
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_example', PAYSTACK_PUBLIC_KEY='pk_test_example')
+    @patch('help_lifeplus.paystack.requests.get')
+    def test_account_lookup_logs_only_safe_upstream_diagnostics(self, get):
+        get.return_value = Mock(ok=False, status_code=401)
+        get.return_value.json.return_value = {
+            'status': False, 'code': 'invalid_api_key',
+            'message': 'Secret sk_test_example and account 0012345678 are invalid',
+        }
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackError):
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertIn('upstream_status=401 provider_code=invalid_api_key', captured.output[0])
+        self.assertNotIn('0012345678', captured.output[0])
+        self.assertNotIn('sk_test_example', captured.output[0])
+
+        get.return_value.json.return_value['code'] = 'sk_test_example'
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackError):
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertIn('provider_code=unavailable', captured.output[0])
+        self.assertNotIn('sk_test_example', captured.output[0])
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_example', PAYSTACK_PUBLIC_KEY='pk_test_example')
+    @patch('help_lifeplus.paystack.requests.get', side_effect=Timeout('secret sk_test_example'))
+    def test_account_lookup_logs_request_failure_without_exception_details(self, get):
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackError):
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertIn('reason=timeout upstream_status=unavailable', captured.output[0])
+        self.assertNotIn('sk_test_example', captured.output[0])
+
+    @override_settings(PAYSTACK_SECRET_KEY='sk_test_example', PAYSTACK_PUBLIC_KEY='pk_test_example')
+    @patch('help_lifeplus.paystack.requests.get')
+    def test_account_lookup_logs_invalid_json_without_response_body(self, get):
+        get.return_value = Mock(status_code=502)
+        get.return_value.json.side_effect = ValueError('Secret sk_test_example in response')
+        with self.assertLogs('help_lifeplus.paystack', level='WARNING') as captured:
+            with self.assertRaises(PaystackError):
+                resolve_bank_account(account_number='0012345678', bank_code='044')
+        self.assertIn('reason=invalid_json upstream_status=502', captured.output[0])
+        self.assertNotIn('sk_test_example', captured.output[0])
 
 
 class MembershipBankFlowTests(TestCase):

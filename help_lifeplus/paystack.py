@@ -9,12 +9,14 @@ their own models before/after the call.
 import requests
 import hashlib
 import hmac
+import logging
 import re
 import time
 from decimal import Decimal
 from django.conf import settings
 
 PAYSTACK_BASE_URL = 'https://api.paystack.co'
+logger = logging.getLogger(__name__)
 
 
 class PaystackError(Exception):
@@ -106,14 +108,40 @@ def resolve_bank_account(*, account_number, bank_code):
             f'{PAYSTACK_BASE_URL}/bank/resolve', headers=_headers(),
             params={'account_number': account_number, 'bank_code': bank_code}, timeout=10,
         )
+    except requests.RequestException as exc:
+        reason = 'timeout' if isinstance(exc, requests.Timeout) else 'request_error'
+        logger.warning(
+            'Paystack bank resolve failed: reason=%s upstream_status=unavailable provider_code=unavailable',
+            reason,
+        )
+        raise PaystackError('Could not verify bank account') from exc
+    try:
         payload = response.json()
-    except (requests.RequestException, ValueError) as exc:
+    except ValueError as exc:
+        logger.warning(
+            'Paystack bank resolve failed: reason=invalid_json upstream_status=%s provider_code=unavailable',
+            response.status_code,
+        )
         raise PaystackError('Could not verify bank account') from exc
     if not isinstance(payload, dict) or not response.ok or not payload.get('status'):
+        code = payload.get('code') if isinstance(payload, dict) else None
+        provider_code = (
+            code if isinstance(code, str) and re.fullmatch(r'[a-z][a-z0-9_]{0,63}', code)
+            and not re.search(r'\d{10}', code)
+            and not code.startswith(('sk_', 'pk_', 'whsec_')) else 'unavailable'
+        )
+        logger.warning(
+            'Paystack bank resolve failed: reason=provider_response upstream_status=%s provider_code=%s',
+            response.status_code, provider_code,
+        )
         error_type = PaystackRejection if response.status_code in (400, 404, 422) else PaystackError
         raise error_type('Could not verify bank account')
     data = payload.get('data') or {}
     if str(data.get('account_number', '')) != account_number or not isinstance(data.get('account_name'), str) or not data['account_name'].strip():
+        logger.warning(
+            'Paystack bank resolve failed: reason=invalid_account_data upstream_status=%s provider_code=unavailable',
+            response.status_code,
+        )
         raise PaystackError('Could not verify bank account')
     return data['account_name'].strip()
 
