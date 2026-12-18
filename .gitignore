@@ -29,48 +29,16 @@ db.sqlite3
 db.sqlite3-journal
 media/
 static/
-
-# Environment variables
-.env
-.env.*
-
-# Virtual Environment
-venv/
-ENV/
-env/
-Venv/
-
-# IDE
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-.DS_Store?
-
-# Django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-media/
-static/
 _staticfiles_collected/
-migrations/
-!apps/hlp_*/migrations/
-!apps/hlp_*/migrations/*.py
-!members/migrations/
-!members/migrations/0002_bank_verification_and_draft.py
 
 # Environment variables
 .env
 .env.*
 !.env.example
-.venv
+
+# Virtual Environment
+venv/
+.venv/
 ENV/
 env/
 Venv/
@@ -82,13 +50,10 @@ Venv/
 *.swp
 *.swo
 *~
+.qodo/
+.superpowers/
 
 # OS
 .DS_Store
 Thumbs.db
 .DS_Store?
-__pycache__/
-*.egg-info/
-.installed.cfg
-.qodo
-.superpowers/
