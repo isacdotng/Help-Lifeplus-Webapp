@@ -36,7 +36,7 @@ class CloudinaryMediaStorageTests(SimpleTestCase):
         self.assertEqual(storage.save('payment_verifications/proof.pdf', ContentFile(b'pdf')), 'authenticated/raw/help-lifeplus/payment_verifications/proof.pdf')
 
 
-class NotificationEmailTests(SimpleTestCase):
+class NotificationEmailTests(TestCase):
     @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', SITE_DOMAIN='example.test', DEFAULT_FROM_EMAIL='help@example.test')
     def test_handler_sends_member_email_with_stable_message_id(self):
         member = SimpleNamespace(user=SimpleNamespace(email='member@example.test'))
@@ -44,6 +44,22 @@ class NotificationEmailTests(SimpleTestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('Pearl', mail.outbox[0].body)
         self.assertEqual(mail.outbox[0].extra_headers['Message-ID'], '<hlp-stable-id@example.test>')
+        html, mimetype = mail.outbox[0].alternatives[0]
+        self.assertEqual(mimetype, 'text/html')
+        self.assertIn('Pearl', html)
+        self.assertIn('https://example.test/help-lifeplus/', html)
+        self.assertIn('max-width:600px', html)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_notification_details_are_escaped_in_html(self):
+        member = SimpleNamespace(user=SimpleNamespace(email='member@example.test', first_name='Ada'))
+        send_member_notification(
+            member=member, event='payout_created',
+            context={'reference': '<script>alert(1)</script>'}, idempotency_key='safe-id',
+        )
+        html = mail.outbox[0].alternatives[0][0]
+        self.assertIn('&lt;script&gt;', html)
+        self.assertNotIn('<script>', html)
 
 
 class CloudinaryModelFieldTests(TestCase):

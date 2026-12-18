@@ -508,8 +508,8 @@ hr { border-color: var(--d-border); opacity: 1; }
 .navbar-brand img.navbar-brand-dark,
 .navbar-brand img.navbar-brand-light {
   width: auto;
-  height: 42px;
-  max-width: min(100%, 140px);
+  height: 64px;
+  max-width: min(100%, 180px);
   object-fit: contain;
 }
 
@@ -852,7 +852,14 @@ section[style*="background-color:#f8f9fa"] { background-color: var(--d-canvas) !
    7. RESPONSIVE + A11Y
    ========================================================================= */
 @media (max-width: 991.98px) {
-  .header-global .navbar-collapse {
+  .header-global #navbar_global {
+    position: static;
+    height: auto !important;
+    opacity: 1;
+    overflow: visible;
+    animation: none;
+    box-shadow: none;
+    background: transparent;
     padding: 0.75rem 0 1rem;
     border-top: 1px solid var(--d-border);
     margin-top: 0.65rem;
@@ -863,7 +870,16 @@ section[style*="background-color:#f8f9fa"] { background-color: var(--d-canvas) !
 
 @media (max-width: 767.98px) {
   .content { padding: 1.25rem 1rem 2.5rem; }
-  .sidebar { width: 100%; }
+  .sidebar {
+    position: static;
+    width: 100%;
+  }
+  .sidebar .sidebar-sticky {
+    position: static;
+    height: auto;
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+  }
   .page-head__title { font-size: 1.3rem; }
   .stat__value { font-size: 1.5rem; }
   .overview { padding: 1.1rem; }
@@ -887,6 +903,8 @@ section[style*="background-color:#f8f9fa"] { background-color: var(--d-canvas) !
 }
 
 @media (max-width: 575.98px) {
+  .navbar-brand img.navbar-brand-dark,
+  .navbar-brand img.navbar-brand-light { height: 56px; }
   .header-global .navbar-brand {
     max-width: calc(100% - 64px);
     margin-right: 0.5rem;

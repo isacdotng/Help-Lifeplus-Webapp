@@ -1,7 +1,14 @@
 from herald.base import EmailNotification
 
+from accounts.email_context import get_email_branding
 
-class LoanRepaymentReminder(EmailNotification):
+
+class BrandedEmailNotification(EmailNotification):
+    def get_context_data(self):
+        return {**super().get_context_data(), **get_email_branding()}
+
+
+class LoanRepaymentReminder(BrandedEmailNotification):
     template_name = 'loan_repayment_reminder'
 
     def __init__(self, loan):
@@ -14,7 +21,7 @@ class LoanRepaymentReminder(EmailNotification):
         self.context = {'loan': loan, 'user': loan.user}
 
 
-class SavingsMaturityReminder(EmailNotification):
+class SavingsMaturityReminder(BrandedEmailNotification):
     template_name = 'savings_maturity_reminder'
 
     def __init__(self, plan):

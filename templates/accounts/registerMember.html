@@ -1,112 +1,91 @@
 {% extends '../base.html' %}
-{% load static %}
 {% block title %}Register — {{ site_name }}{% endblock title %}
+
 {% block content %}
 <main>
     <section class="auth-page min-vh-100 d-flex align-items-center justify-content-center py-4 py-md-5">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-12 col-md-10 col-lg-8">
-                    <div class="signin-inner auth-card my-3 my-lg-0 p-3 p-md-4 p-lg-5 w-100">
+                    <div class="signin-inner auth-card my-3 my-lg-0 p-3 p-md-4 p-lg-5 w-100" style="border-top: 4px solid var(--brand-accent);">
                         <div class="text-center mb-4">
                             <img class="site-logo site-logo-auth" src="{{ brand_logo_url }}" alt="{{ site_name }} logo">
                             <p class="mkt-eyebrow mt-3 mb-2">{{ site_name }} Portal</p>
+                            <h1 class="h4 mb-1">Become a member</h1>
+                            <p class="text-muted mb-0">Create your account to begin your membership application.</p>
                         </div>
+
                         {% include '../includes/alerts.html' %}
                         {% if form.errors or m_form.errors %}
-                        <div class="alert alert-danger" role="alert">
-                            <strong>Please correct the highlighted registration details.</strong>
-                            {{ form.non_field_errors }}{{ m_form.non_field_errors }}
-                            {% for field in form %}{% for error in field.errors %}<div>{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
-                        </div>
+                            <div class="alert alert-danger" role="alert">
+                                <strong>Please correct the highlighted registration details.</strong>
+                                {{ form.non_field_errors }}{{ m_form.non_field_errors }}
+                                <ul class="mb-0 mt-2">
+                                    {% for field in form %}
+                                        {% if field.errors %}
+                                            <li><a class="alert-link" href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></li>
+                                        {% endif %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
                         {% endif %}
-                        <div class="text-center mb-4">
-                            <h1 class="h4 mb-1">Become a member</h1>
-                            <p class="text-muted mb-0">Create your account, verify your email, complete the membership application, then pay ₦2,800 once.</p>
+
+                        <div class="alert alert-info small" role="note">
+                            <strong>Next step:</strong> Check your email to activate your account, then complete your membership application and pay the one-time ₦2,800 fee. Registration alone does not create a Help-LifePlus ledger or charge you.
                         </div>
-                        <form method="post" action="{% url 'registerMember'%}" id="registrationForm" novalidate>
+
+                        <form method="post" action="{% url 'registerMember' %}" id="registrationForm" novalidate>
                             {% csrf_token %}
-                            <div class="row g-3 mb-4">
-                                <div class="col-12">
-                                    <div class="alert alert-info">
-                                        <p class="small mb-0"><strong>Next step:</strong> Check your email to activate your account. Registration alone does not create a Help-LifePlus ledger or charge you.</p>
+                            <fieldset class="mb-4">
+                                <legend class="fs-6 fw-bold text-primary mb-3">Your details</legend>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="{{ form.first_name.id_for_label }}" class="form-label">First name</label>
+                                        {{ form.first_name }}
+                                        {% if form.first_name.errors %}<div class="invalid-feedback d-block">{{ form.first_name.errors|striptags }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.last_name.id_for_label }}" class="form-label">Last name</label>
+                                        {{ form.last_name }}
+                                        {% if form.last_name.errors %}<div class="invalid-feedback d-block">{{ form.last_name.errors|striptags }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+                                        {{ form.username }}
+                                        {% if form.username.errors %}<div class="invalid-feedback d-block">{{ form.username.errors|striptags }}</div>{% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.email.id_for_label }}" class="form-label">Email address</label>
+                                        {{ form.email }}
+                                        {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors|striptags }}</div>{% endif %}
                                     </div>
                                 </div>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-12 col-md-6">
-                                    <div class="form-group mb-3">
-                                        <label for="first_name" class="form-label">First Name</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-user"></span>
-                                            </span>
-                                            {{ form.first_name }}
-                                        </div>
+                            </fieldset>
+
+                            <fieldset>
+                                <legend class="fs-6 fw-bold text-primary mb-3">Secure your account</legend>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+                                        {{ form.password }}
+                                        {% if form.password.errors %}<div class="invalid-feedback d-block">{{ form.password.errors|striptags }}</div>{% endif %}
                                     </div>
-                                    <div class="form-group mb-3">
-                                        <label for="last_name" class="form-label">Last Name</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-user"></span>
-                                            </span>
-                                            {{ form.last_name }}
-                                        </div>
-                                    </div>
-                                    <div class="form-group mb-3">
-                                        <label for="username" class="form-label">Username</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-user"></span>
-                                            </span>
-                                            {{ form.username }}
-                                        </div>
+                                    <div class="col-md-6">
+                                        <label for="{{ form.confirm_password.id_for_label }}" class="form-label">Confirm password</label>
+                                        {{ form.confirm_password }}
+                                        {% if form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ form.confirm_password.errors|striptags }}</div>{% endif %}
                                     </div>
                                 </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="form-group mb-3">
-                                        <label for="email" class="form-label">Email</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-envelope"></span>
-                                            </span>
-                                            {{ form.email }}
-                                        </div>
-                                    </div>
-                                    <div class="form-group mb-3">
-                                        <label for="password" class="form-label">Password</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-lock"></span>
-                                            </span>
-                                            {{ form.password }}
-                                        </div>
-                                    </div>
-                                    <div class="form-group mb-3">
-                                        <label for="confirm_password" class="form-label">Confirm Password</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text">
-                                                <span class="fas fa-lock"></span>
-                                            </span>
-                                            {{ form.confirm_password }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="d-grid gap-2 mt-4">
+                            </fieldset>
+
+                            <div class="d-grid mt-4">
                                 <button type="submit" class="btn btn-primary py-2">Sign up</button>
                             </div>
                         </form>
-                        <div class="position-relative my-4">
-                            <hr>
-                            <p class="small position-absolute top-50 start-50 translate-middle bg-light px-2 text-muted">or</p>
-                        </div>
-                        <div class="text-center">
-                            <p class="mb-0">
-                                Already have an account?
-                                <a href="{% url 'login' %}" class="text-primary fw-bold">Login here</a>
-                            </p>
-                            <a href="{% url 'home' %}" class="small d-inline-block mt-3"><i class="fas fa-arrow-left me-1"></i>Back to home</a>
+
+                        <div class="text-center mt-4">
+                            <p class="mb-0">Already have an account? <a href="{% url 'login' %}" class="text-primary fw-bold">Sign in</a></p>
+                            <a href="{% url 'home' %}" class="small d-inline-block mt-3">Back to home</a>
                         </div>
                     </div>
                 </div>
@@ -123,19 +102,17 @@ document.addEventListener('DOMContentLoaded', function() {
     const password = form.querySelector('input[name="password"]');
     const confirmPassword = form.querySelector('input[name="confirm_password"]');
 
-    function validatePassword() {
-        if (password.value !== confirmPassword.value) {
-            confirmPassword.setCustomValidity("Passwords don't match");
-        } else {
-            confirmPassword.setCustomValidity('');
-        }
+    function validatePasswords() {
+        confirmPassword.setCustomValidity(
+            password.value === confirmPassword.value ? '' : "Passwords don't match"
+        );
     }
 
-    password.addEventListener('change', validatePassword);
-    confirmPassword.addEventListener('keyup', validatePassword);
+    password.addEventListener('input', validatePasswords);
+    confirmPassword.addEventListener('input', validatePasswords);
 
-    // Add touch-friendly form validation
     form.addEventListener('submit', function(event) {
+        validatePasswords();
         if (!form.checkValidity()) {
             event.preventDefault();
             event.stopPropagation();

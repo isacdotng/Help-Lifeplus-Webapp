@@ -1,13 +1,20 @@
 from django import forms
 from django.core.validators import RegexValidator
+from django.utils import timezone
 from .models import Member, MembershipApplication
 from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Row, Column, Field, Div, HTML, Submit
+from crispy_forms.layout import Layout, Row, Column
 
 phone_validator = RegexValidator(
     regex=r'^\+?[0-9\s\-()]{7,20}$',
     message="Enter a valid phone number."
 )
+
+
+def validate_phone_digits(value):
+    if not 7 <= sum(character.isdigit() for character in value) <= 15:
+        raise forms.ValidationError('Enter a phone number with 7 to 15 digits.')
+
 
 class MemberForm(forms.ModelForm):
     class Meta:
@@ -18,137 +25,91 @@ class MemberForm(forms.ModelForm):
         }
 
 class MembershipApplicationForm(forms.ModelForm):
-    phone_number = forms.CharField(validators=[phone_validator])
+    phone_number = forms.CharField(max_length=20, validators=[phone_validator, validate_phone_digits])
+    next_of_kin_phone = forms.CharField(max_length=20, validators=[phone_validator, validate_phone_digits])
     date_of_birth = forms.DateField(
         widget=forms.DateInput(attrs={'type': 'date'}),
         help_text='Must be at least 18 years old'
     )
     profile_picture = forms.ImageField(
-        help_text='Upload a clear photo for your membership card'
+        help_text='Upload a clear photo for your membership card',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/*'}),
     )
     account_number = forms.CharField(
         max_length=10,
         min_length=10,
         help_text="Enter your 10-digit account number",
-        widget=forms.TextInput(attrs={'class': 'form-control', 'pattern': '[0-9]{10}'}),
+        widget=forms.TextInput(attrs={'class': 'form-control', 'inputmode': 'numeric', 'pattern': '[0-9]{10}'}),
     )
 
     class Meta:
         model = MembershipApplication
-        exclude = ['user', 'status', 'application_number', 'payment_completed', 'payment_reference',
-                  'payment_date', 'application_date', 'approval_date', 'rejection_reason', 'admin_notes']
+        fields = [
+            'full_name', 'email', 'date_of_birth', 'phone_number', 'state_of_origin',
+            'state_of_residence', 'profession', 'profile_picture', 'bank_code',
+            'account_number', 'savings_type', 'next_of_kin_name',
+            'next_of_kin_relationship', 'next_of_kin_phone', 'how_did_you_hear',
+            'referrer_name', 'referrer_is_member',
+        ]
+        labels = {
+            'savings_type': 'Savings preference',
+            'referrer_is_member': 'My referrer is a member',
+        }
+        help_texts = {
+            'referrer_name': 'Optional unless your referrer is a member.',
+        }
         widgets = {
             'how_did_you_hear': forms.Textarea(attrs={'rows': 3}),
             'savings_type': forms.Select(attrs={'class': 'form-select'}),
-            'bank_name': forms.Select(attrs={'class': 'form-select'}),
+            'bank_code': forms.HiddenInput(),
             'full_name': forms.TextInput(attrs={'class': 'form-control'}),
             'state_of_origin': forms.TextInput(attrs={'class': 'form-control'}),
             'state_of_residence': forms.TextInput(attrs={'class': 'form-control'}),
             'profession': forms.TextInput(attrs={'class': 'form-control'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
-            'account_name': forms.TextInput(attrs={'class': 'form-control'}),
             'next_of_kin_name': forms.TextInput(attrs={'class': 'form-control'}),
             'next_of_kin_relationship': forms.TextInput(attrs={'class': 'form-control'}),
             'next_of_kin_phone': forms.TextInput(attrs={'class': 'form-control'}),
             'referrer_name': forms.TextInput(attrs={'class': 'form-control'}),
         }
 
+    def __init__(self, *args, user=None, draft=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if user is not None:
+            self.initial['full_name'] = user.get_full_name()
+            self.initial['email'] = user.email
+            for field_name in ('full_name', 'email'):
+                self.fields[field_name].disabled = True
+                self.fields[field_name].help_text = 'Taken from your registered account.'
+        self.fields['bank_code'].required = True
+        self.fields['account_number'].required = True
+        if draft and draft.profile_picture:
+            self.fields['profile_picture'].required = False
+            self.fields['profile_picture'].help_text = 'A photo is saved in your draft. Upload a new one only to replace it.'
+
+    def clean_date_of_birth(self):
+        birth_date = self.cleaned_data['date_of_birth']
+        today = timezone.localdate()
+        age = today.year - birth_date.year - (
+            (today.month, today.day) < (birth_date.month, birth_date.day)
+        )
+        if age < 18:
+            raise forms.ValidationError('You must be at least 18 years old to apply.')
+        return birth_date
+
     def clean_account_number(self):
         account_number = self.cleaned_data.get('account_number')
-        if not account_number.isdigit():
+        if not account_number.isascii() or not account_number.isdigit():
             raise forms.ValidationError("Account number must contain only digits")
         if len(account_number) != 10:
             raise forms.ValidationError("Account number must be exactly 10 digits")
         return account_number
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.helper = FormHelper()
-        self.helper.form_tag = True
-        self.helper.form_method = 'POST'
-        self.helper.form_class = 'form-horizontal'
-        self.helper.label_class = 'col-lg-3'
-        self.helper.field_class = 'col-lg-9'
-
-        # Make bank fields required for new applications
-        self.fields['bank_name'].required = True
-        self.fields['account_name'].required = True
-        self.fields['account_number'].required = True
-
-        # Make sure all required fields from the model are required in the form
-        self.fields['full_name'].required = True
-        self.fields['date_of_birth'].required = True
-        self.fields['state_of_origin'].required = True
-        self.fields['state_of_residence'].required = True
-        self.fields['profession'].required = True
-        self.fields['phone_number'].required = True
-        self.fields['email'].required = True
-        self.fields['profile_picture'].required = True
-        self.fields['savings_type'].required = True
-        self.fields['next_of_kin_name'].required = True
-        self.fields['next_of_kin_relationship'].required = True
-        self.fields['next_of_kin_phone'].required = True
-        self.fields['how_did_you_hear'].required = True
-
-        self.helper.layout = Layout(
-            HTML("<h5 class='mb-4'>Basic Information</h5>"),
-            Row(
-                Column('full_name', css_class='form-group col-md-6 mb-3'),
-                Column('date_of_birth', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('state_of_origin', css_class='form-group col-md-6 mb-3'),
-                Column('state_of_residence', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('profession', css_class='form-group col-md-6 mb-3'),
-                Column('phone_number', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('email', css_class='form-group col-md-6 mb-3'),
-                Column('profile_picture', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            HTML("<h5 class='mb-4 mt-4'>Savings Information</h5>"),
-            Row(
-                Column('savings_type', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            HTML("<h5 class='mb-4 mt-4'>Bank Information</h5>"),
-            Row(
-                Column('bank_name', css_class='form-group col-md-6 mb-3'),
-                Column('account_name', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('account_number', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            HTML("<h5 class='mb-4 mt-4'>Next of Kin Information</h5>"),
-            Row(
-                Column('next_of_kin_name', css_class='form-group col-md-6 mb-3'),
-                Column('next_of_kin_relationship', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('next_of_kin_phone', css_class='form-group col-md-6 mb-3'),
-                css_class='form-row'
-            ),
-            HTML("<h5 class='mb-4 mt-4'>Referral Information</h5>"),
-            Row(
-                Column('how_did_you_hear', css_class='form-group col-md-12 mb-3'),
-                css_class='form-row'
-            ),
-            Row(
-                Column('referrer_name', css_class='form-group col-md-6 mb-3'),
-                Column('referrer_is_member', css_class='form-group col-md-6 mb-3 mt-4'),
-                css_class='form-row'
-            ),
-            Submit('submit', 'Submit Application', css_class='btn btn-primary mt-4')
-        )
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('referrer_is_member') and not cleaned_data.get('referrer_name'):
+            self.add_error('referrer_name', 'Enter the name of your member referrer.')
+        return cleaned_data
 
 class MemberProfileForm(forms.ModelForm):
     # Fields from MembershipApplication
@@ -161,7 +122,8 @@ class MemberProfileForm(forms.ModelForm):
     class Meta:
         model = MembershipApplication
         exclude = ['user', 'status', 'application_number', 'payment_completed', 'payment_reference',
-                  'payment_date', 'application_date', 'approval_date', 'rejection_reason', 'admin_notes']
+                  'payment_date', 'application_date', 'approval_date', 'rejection_reason', 'admin_notes',
+                  'bank_code', 'bank_verification_status', 'bank_verified_at', 'bank_reviewed_at', 'bank_reviewed_by']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

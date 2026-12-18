@@ -75,6 +75,49 @@ def verify_transaction(reference):
     return data['data']
 
 
+def list_banks():
+    banks = []
+    cursor = None
+    seen_cursors = set()
+    for _ in range(20):
+        params = {'country': 'nigeria', 'currency': 'NGN', 'type': 'nuban', 'use_cursor': 'true', 'perPage': 100}
+        if cursor:
+            params['next'] = cursor
+        try:
+            response = requests.get(f'{PAYSTACK_BASE_URL}/bank', headers=_headers(), params=params, timeout=10)
+            payload = response.json()
+        except (requests.RequestException, ValueError) as exc:
+            raise PaystackError('Could not load banks') from exc
+        if not isinstance(payload, dict) or not response.ok or not payload.get('status') or not isinstance(payload.get('data'), list):
+            raise PaystackError('Could not load banks')
+        banks.extend(payload['data'])
+        cursor = (payload.get('meta') or {}).get('next')
+        if not cursor:
+            return banks
+        if cursor in seen_cursors:
+            break
+        seen_cursors.add(cursor)
+    raise PaystackError('Could not load the complete bank list')
+
+
+def resolve_bank_account(*, account_number, bank_code):
+    try:
+        response = requests.get(
+            f'{PAYSTACK_BASE_URL}/bank/resolve', headers=_headers(),
+            params={'account_number': account_number, 'bank_code': bank_code}, timeout=10,
+        )
+        payload = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise PaystackError('Could not verify bank account') from exc
+    if not isinstance(payload, dict) or not response.ok or not payload.get('status'):
+        error_type = PaystackRejection if response.status_code in (400, 404, 422) else PaystackError
+        raise error_type('Could not verify bank account')
+    data = payload.get('data') or {}
+    if str(data.get('account_number', '')) != account_number or not isinstance(data.get('account_name'), str) or not data['account_name'].strip():
+        raise PaystackError('Could not verify bank account')
+    return data['account_name'].strip()
+
+
 def verify_webhook_signature(body, headers):
     secret = getattr(settings, 'PAYSTACK_WEBHOOK_SECRET', '')
     if secret:

@@ -1,0 +1,62 @@
+# HELP-LIFEPLUS staging test handoff — 2026-12-16
+
+## Environment
+
+- Repository: `/Users/jay/Code/Django/Prudent-Cooperative-main`.
+- Render workspace: `tea-cv78ioq3esus73ebuph0`; staging web service: `srv-dcgliqbncjis7398fl40` (`https://help-lifeplus-staging.onrender.com`).
+- Neon project: `aged-glade-63744602`; staging branch: `br-broad-bar-a6bw84l6`; database: `help_lifeplus_prod` (its name is misleading, but this is the staging branch).
+- Staging uses Paystack test keys with `HELP_LIFEPLUS_TEST_PAYMENTS_ONLY=true`. Do not switch to live keys during testing. `DJANGO_DEBUG` was not changed for the live tests.
+
+## Verified live
+
+- Registration email reached the requested mailbox. The activation link itself was not exercised; the synthetic account was activated directly on the staging branch to continue testing.
+- A real application image upload reached Cloudinary.
+- Two Paystack test-mode enrollment charges were confirmed. The second payment's signed `charge.success` webhook reached staging at 2026-12-16 16:19 UTC and returned HTTP 200 before the browser callback. The callback redirected to sign-in only because the browser was not logged in as the synthetic account.
+- Each confirmed charge created one active Manager ledger and nine ₦200 programme credits. Replaying the authenticated callback did not create a duplicate. The member dashboard and ledger API returned HTTP 200.
+- At the 2026-12-16 read-only Neon check: two active ledgers, 16 reserved credits, two pending credits, zero contributions, zero progressing stages. Internally recorded programme cash and unused credits were both ₦3,600, with no payout liability. These are test-branch book balances, not bank settlement.
+
+## Ledger, contribution and cron test
+
+- `apps/hlp_contributions/test_funding.py` has an **uncommitted, undeployed** test for `hlp_maintenance`. With five synthetic confirmed members in an isolated SQLite test database, the command allocated six credits; four distinct contributions completed the first Manager stage; the ledger advanced to Pearl and created an ₦800 pending payout. A second command run made no duplicate contributions or payouts, and programme surplus stayed nonnegative.
+- All seven funding tests passed. Another 33 ledger/contribution tests passed, with four PostgreSQL-only tests skipped. Local and Render logs still showed unrelated naive-datetime warnings for savings/loan fields.
+- Render's only existing cron service is `help-lifeplus-maintenance` (`crn-dcgjoko473hc73ajgbpg`). It runs every 15 minutes and succeeded at 16:30 UTC, but `render.yaml` links its `DATABASE_URL` to the **production** `help-lifeplus` web service, not staging. It reported zero allocations. **Do not manually trigger or repoint this production cron for staging tests.**
+- `render.test.yaml` is a separate staging Blueprint template with a cron, but it provisions a separate Render Postgres database; it is not the Neon-backed staging deployment. No staging cron service existed at the 2026-12-16 handoff.
+
+## 2026-12-17 staging cron and live allocation
+
+- With approval, created Render cron `help-lifeplus-staging-credit-allocation` (`crn-dchqqr5bedkc73fslkb0`) in the staging workspace, scheduled every 15 minutes UTC. It uses the Neon staging branch's pooled read-write endpoint and the same deployed Git revision as the staging web service (`f48a80934d907e9a20a5921a6f8b04092a0a768a`). Auto-deploy is disabled; `DJANGO_DEBUG=false`. The production cron was not changed.
+- At creation, this job ran **only** `python manage.py hlp_drain_credits`. The Render connector could not read the staging web service's SMTP/Paystack secret values, so the job initially used nonfunctional test-shaped Paystack placeholders and a nonfunctional Cloudinary placeholder solely to satisfy Django startup checks. The first two runs failed startup check `hlp.E004` before any database changes; this was corrected before the successful runs. The command and credentials were subsequently updated as recorded below.
+- Manual run at 09:57 UTC succeeded and allocated both pending ₦200 credits: two completed contributions, one from each ledger to the other. Both active Manager progress records moved from 0/4 to 1/4. Manual repeat at 09:58 UTC succeeded with zero allocations and no duplicate contributions. The 10:00 UTC scheduled run also completed successfully.
+- Afterward: two active ledgers, 16 reserved credits, zero pending credits, two allocated credits, two completed contributions, zero payouts, and zero due notifications. Internal programme cash is ₦3,600, unused credits ₦3,200, unpaid payouts ₦0, and surplus ₦400. This is test-branch bookkeeping, not bank settlement. Three initiated charges remain eligible for reconciliation but are **not** processed by the allocation-only cron.
+
+## 2026-12-17 five-member live staging exercise
+
+- Registered five new synthetic members sequentially through the staging web form (`hlp-stage-20261217-01` through `-05`) using the requested Gmail inbox with plus aliases. The user activated all five via the emailed links. Each submitted a membership application with fake identity/bank data and a test image uploaded to Cloudinary. The user completed each ₦2,800 Paystack **test-mode** checkout after Cloudflare's human-verification challenge; no real money moved.
+- Neon staging branch confirms five approved applications, five confirmed charges and five new active Manager ledgers (IDs 3–7). Each charge recorded ₦1,000 administration and ₦1,800 for nine ₦200 programme credits. Render web logs show five `POST /members/payment/webhook/` responses with HTTP 200, one per test payment. The separate browser's callbacks redirected to sign-in because that browser was not logged in; the signed webhooks still reconciled the charges.
+- The staging allocation cron's **scheduled** 13:15 UTC run allocated four credits and completed existing ledger 1's Manager stage at 4/4, advancing it to Pearl and creating one **pending**, not paid, ₦800 payout. A separate **manual** 13:21 UTC run allocated two more pending credits. Both cron runs finished successfully. Global FIFO sent the newer members' credits to older eligible ledgers, so the five new ledgers remain at Manager; this is expected.
+- Final read-only Neon check: seven confirmed funded ledgers total, 63 credits (eight allocated, 55 reserved, none pending), eight completed ₦200 contributions, one pending ₦800 payout, and no paid payouts. Programme cash is ₦12,600, unused credits ₦11,000, unpaid payout liability ₦800, leaving ₦800 internal surplus. These are test-branch book balances, not bank settlement. Member 5's live ledger page displayed its active Manager ledger, one allocated credit, eight reserved credits, and the outgoing contribution.
+- **Notification issue resolved end-to-end:** The 13:15 cron logged `TypeError` for notification rows 6–8. It lacked `EMAIL_HOST_USER` and `EMAIL_HOST_PASSWORD`, unlike the staging web service. With an empty `EMAIL_HOST_USER`, Django built `DEFAULT_FROM_EMAIL` as `Help-LifePlus <>`; its SMTP backend raised the same `TypeError` when sanitizing that address. The failure was reproduced locally without a network call. The user added staging SMTP variables and changed the staging cron command to `python manage.py hlp_drain_credits && python manage.py hlp_deliver_notifications`. Deploy `dep-dchuhdmgekts73bpck00` went live. A manual 13:51 UTC run allocated zero credits, delivered **3 of 3** due notifications, and ended successfully. Neon rows 6–8 show `sent_at` around 13:52 UTC, `attempts=2`, and no error. The user confirmed all three messages arrived at `iamsundayjames@gmail.com`. The seven `ledger_activated` emails had already been marked sent by the web service.
+
+## 2026-12-17 full staging maintenance run
+
+- The user reported replacing the staging cron's Paystack placeholders with the staging web service's test keys and changed its command to `python manage.py hlp_maintenance`. Secret values cannot be read through Render MCP. The scheduled 14:30 UTC run executed all three subcommands but exited with one reconciliation error: it checked three initiated charges, confirmed none, allocated no credits, and had no due notifications.
+- The failing charge was staging charge #1, created at 16:29 UTC on 2026-12-15. Staging web logs show that its checkout initialization returned HTTP 400 with `Invalid key`; no checkout was created. The charge remained `initiated` from that earlier attempt, and Paystack verification now returned `Transaction reference not found`. It had no ledger or confirmation timestamp. With user approval, only this row was changed to `failed` on the Neon staging branch.
+- Manual run `crn-dchqqr5bedkc73fslkb0-1797518326` at 14:38 UTC finished successfully: two initiated charges checked, zero confirmed, zero errors, zero pending credits allocated, and zero of zero due notifications delivered. Post-run Neon counts: seven confirmed charges and ledgers, eight contributions, one pending payout, zero pending credits, zero unsent notifications, two initiated charges, and one failed charge. No production cron or database was changed. This run verified clean execution, not recovery of a successful missed callback/webhook; no such payment was due.
+
+## 2026-12-17 staging payout and admin handoff
+
+- Read-only checks on Neon staging branch `br-broad-bar-a6bw84l6`, database `help_lifeplus_prod`, found one pending Manager-stage payout (ID 1) of ₦800. Its beneficiary ledger is active, its enrollment charge is confirmed, four allocated contributions back the full ₦800 gross amount, and internal programme surplus is ₦800. The payout remains **pending**; it has not been approved or marked paid.
+- The management UI at `https://help-lifeplus-staging.onrender.com/help-lifeplus/manage/payouts/?status=pending` requires login and a user with `is_staff`, `is_superuser`, or role `ADMIN` (2). No such staging account existed initially. The user authorized approval only, not a paid transition; approval has **not** occurred because there was no authenticated management session.
+- With the user's requested addresses, created two **staging-only** accounts on that Neon branch: super admin `jamezslim90+hlp-superadmin@gmail.com` (role 2, staff, superuser) and admin `oyinuoyinu@gmail.com` (role 2, not staff or superuser). `jamezslim90@gmail.com` was already an active role-1 account, so the user approved the separate Gmail plus-address. Each new account has a profile. They were inserted inactive with unusable passwords; password-reset emails were requested through the staging app. The UI reported the requests sent, and a later database check showed both accounts active with usable password hashes. Actual sign-in and email receipt were not independently verified. No password, hash, or reset token is recorded here.
+- There are seven staging `Member` records, each with a user email. Existing plaintext passwords are not recoverable. Six addresses use the user's Gmail inbox or its plus-addresses; one synthetic address is on `example.com` and cannot receive a password-reset email there.
+- **Security issue not fixed:** `accounts/views.py` exposes unauthenticated `/registerAdmin/`, which creates role-2 Admin accounts after email activation. Restrict or remove public admin registration before relying on admin authorization, especially before production launch. No code or production state was changed in this account setup.
+
+## Next steps
+
+1. Confirm both staging admins can sign in. Using an authorized admin session, approve only pending payout ID 1, then verify its status, audit event, and approval email. Do not mark it paid without an actual or explicitly simulated payment-reference workflow.
+2. Close public admin registration in code and deploy the fix to staging before further access-control testing; then verify unauthenticated registration is denied.
+3. Keep the production cron untouched. If testing successful payment recovery is required, create a new Paystack test-mode enrollment that deliberately misses callback and webhook reconciliation, then verify the staging cron recovers it without duplicate ledger or credits.
+4. Preserve `DJANGO_DEBUG=false` on the public staging web service.
+5. Before production, rotate the Cloudinary API secret that was shared in chat and review the naive-datetime warnings.
+
+No credentials, passwords, or secret values are recorded here. Do not commit or deploy the uncommitted test change without review.

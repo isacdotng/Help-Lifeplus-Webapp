@@ -1,4 +1,5 @@
 import logging
+from html import unescape
 
 from .models import User
 from members.models import Member, MembershipApplication
@@ -8,9 +9,11 @@ from django.template.loader import render_to_string
 from django.utils.http import urlsafe_base64_encode
 from django.utils.encoding import force_bytes
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, EmailMultiAlternatives
 from django.conf import settings
-from .context_processors import get_branding_values
+from django.template import TemplateDoesNotExist
+from django.utils.html import strip_tags
+from .email_context import get_email_branding
 
 logger = logging.getLogger(__name__)
 
@@ -55,19 +58,24 @@ def send_verification_email(request, user, mail_subject, email_template):
     try:
         from_email = settings.DEFAULT_FROM_EMAIL
         current_site = get_current_site(request)
-        brand = get_branding_values()
-        for key in ('brand_logo_url', 'brand_logo_inverse_url', 'brand_favicon_url'):
-            brand[key] = request.build_absolute_uri(brand[key])
-        message = render_to_string(email_template, {
+        brand = get_email_branding(current_site.domain)
+        context = {
             'user': user,
             'domain': current_site,
             'uid': urlsafe_base64_encode(force_bytes(user.pk)),
             'token': default_token_generator.make_token(user),
             **brand,
-        })
+        }
+        message = render_to_string(email_template, context)
+        try:
+            text_message = render_to_string(f"{email_template.removesuffix('.html')}.txt", context)
+        except TemplateDoesNotExist:
+            text_message = unescape(strip_tags(message.split('</head>', 1)[-1]))
         to_email = user.email
-        mail = EmailMessage(mail_subject, message, from_email, to=[to_email])
-        mail.content_subtype = "html"
+        mail = EmailMultiAlternatives(
+            mail_subject, text_message, from_email, to=[to_email]
+        )
+        mail.attach_alternative(message, 'text/html')
         mail.send()
         return True
     except Exception:
@@ -77,7 +85,7 @@ def send_verification_email(request, user, mail_subject, email_template):
 
 def send_notification(mail_subject, mail_template, context):
     from_email = settings.DEFAULT_FROM_EMAIL
-    context = {**context, 'site_name': settings.SITE_NAME}
+    context = {**context, **get_email_branding()}
     message = render_to_string(mail_template, context)
     if(isinstance(context['to_email'], str)):
         to_email = []
@@ -93,7 +101,7 @@ def send_appointment_email(mail_subject, mail_template, context):
 
         from_email = settings.DEFAULT_FROM_EMAIL
         to_email = context['to_email']
-        context = {**context, 'site_name': settings.SITE_NAME}
+        context = {**context, **get_email_branding()}
         message = render_to_string(mail_template, context)
         mail = EmailMessage(mail_subject, message, from_email, to=[to_email])
         mail.content_subtype = "html"

@@ -1,13 +1,17 @@
-<p>Hi {{ user.first_name }},</p>
+{% extends 'emails/base.html' %}
+{% load humanize %}
 
-<p>This is a reminder that your next loan repayment is coming up.</p>
-
-<ul>
-  <li>Amount due: NGN {{ loan.monthly_payment }}</li>
-  <li>Due date: {{ loan.next_payment_date }}</li>
-  <li>Outstanding balance: NGN {{ loan.loan_balance }}</li>
-</ul>
-
-<p>Please ensure funds are available to avoid a late payment.</p>
-
-<p>Help-LifePlus</p>
+{% block title %}Loan repayment reminder · {{ site_name }}{% endblock %}
+{% block preheader %}Your next loan repayment is due {{ loan.next_payment_date|date:'j M Y' }}.{% endblock %}
+{% block eyebrow %}Loan reminder{% endblock %}
+{% block heading %}Your repayment is coming up{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;">Hi {{ user.first_name|default:'there' }},</p>
+<p style="margin:0 0 24px;">This is a reminder that your next loan repayment is approaching.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:0 0 24px;background-color:#f2f6f3;">
+  <tr><td class="detail-label" style="padding:14px 18px;border-bottom:1px solid #dce8df;color:#53665a;">Amount due</td><td class="detail-value" align="right" style="padding:14px 18px;border-bottom:1px solid #dce8df;color:{{ brand_primary_dark_color }};font-weight:bold;">NGN {{ loan.monthly_payment|floatformat:2|intcomma }}</td></tr>
+  <tr><td class="detail-label" style="padding:14px 18px;border-bottom:1px solid #dce8df;color:#53665a;">Due date</td><td class="detail-value" align="right" style="padding:14px 18px;border-bottom:1px solid #dce8df;color:#24342d;font-weight:bold;">{{ loan.next_payment_date|date:'j M Y' }}</td></tr>
+  <tr><td class="detail-label" style="padding:14px 18px;color:#53665a;">Outstanding balance</td><td class="detail-value" align="right" style="padding:14px 18px;color:#24342d;font-weight:bold;">NGN {{ loan.loan_balance|floatformat:2|intcomma }}</td></tr>
+</table>
+<p style="margin:0;">Please ensure funds are available before your due date.</p>
+{% endblock %}

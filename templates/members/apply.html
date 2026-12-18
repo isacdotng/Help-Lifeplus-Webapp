@@ -1,147 +1,110 @@
-{%extends 'base.html'%}
-{% load static %}
-{% load crispy_forms_tags %}
+{% extends 'base.html' %}
+{% load crispy_forms_tags humanize %}
+
+{% block title %}Membership application · {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white text-center">
-                    <h3 class="mb-0">Membership Application</h3>
-                </div>
-                <div class="card-body">
-                    {% if messages %}
-                    <div class="messages">
-                        {% for message in messages %}
-                        <div class="alert alert-{{ message.tags }}">
-                            {{ message }}
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% endif %}
+<div class="container py-5" style="max-width: 1020px;">
+    <div class="text-center mb-4">
+        <span class="badge rounded-pill bg-primary px-3 py-2 mb-3">Join {{ site_name }}</span>
+        <h1 class="mb-2">Membership application</h1>
+        <p class="text-muted mb-0">Tell us about yourself before continuing to the one-time enrollment payment.</p>
+    </div>
 
-                    {% if form.errors %}
-                    <div class="alert alert-danger">
-                        <strong>Please correct the following errors:</strong>
-                        {{ form.non_field_errors }}
-                        <ul>
+    <div class="card shadow-sm" style="border-top: 4px solid var(--brand-accent);">
+        <div class="card-body p-4 p-lg-5">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" role="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.errors %}
+                <div class="alert alert-danger" role="alert">
+                    <strong>Please correct the highlighted fields.</strong>
+                    {{ form.non_field_errors }}
+                    <ul class="mb-0 mt-2">
                         {% for field in form %}
                             {% if field.errors %}
-                            <li>{{ field.label }}: {{ field.errors|striptags }}</li>
+                                <li><a class="alert-link" href="#id_{{ field.name }}">{{ field.label }}: {{ field.errors|striptags }}</a></li>
                             {% endif %}
                         {% endfor %}
-                        </ul>
-                    </div>
-                    {% endif %}
-
-                    <form method="post" enctype="multipart/form-data" id="membershipForm">
-                        {% csrf_token %}
-                        <div class="row mb-4">
-                            <div class="col-12">
-                                <div class="alert alert-info">
-                                    <p class="mb-0"><strong>Next step:</strong> Submit this application, then pay the one-time, non-refundable ₦2,800 fee through Paystack. After payment is verified, membership is approved and one Help-LifePlus ledger starts at Manager. No later stage payment is required.</p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="membership-form">
-                            <h5 class="mb-4">Basic Information</h5>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.full_name|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.date_of_birth|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.state_of_origin|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.state_of_residence|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.profession|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.phone_number|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.email|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.profile_picture|as_crispy_field }}
-                                </div>
-                            </div>
-
-                            <h5 class="mb-2 mt-4">Savings preference</h5>
-                            <p class="text-muted small">This is an application detail only; savings features are not currently part of the Help-LifePlus payment.</p>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.savings_type|as_crispy_field }}
-                                </div>
-                            </div>
-
-                            <h5 class="mb-4 mt-4">Bank Information</h5>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.bank_name|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.account_name|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.account_number|as_crispy_field }}
-                                </div>
-                            </div>
-
-                            <h5 class="mb-4 mt-4">Next of Kin Information</h5>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.next_of_kin_name|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6">
-                                    {{ form.next_of_kin_relationship|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.next_of_kin_phone|as_crispy_field }}
-                                </div>
-                            </div>
-
-                            <h5 class="mb-4 mt-4">Referral Information</h5>
-                            <div class="row mb-3">
-                                <div class="col-md-12">
-                                    {{ form.how_did_you_hear|as_crispy_field }}
-                                </div>
-                            </div>
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    {{ form.referrer_name|as_crispy_field }}
-                                </div>
-                                <div class="col-md-6 mt-4">
-                                    {{ form.referrer_is_member|as_crispy_field }}
-                                </div>
-                            </div>
-
-                            <div class="row mt-4">
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-primary">Submit application and continue to payment</button>
-                                </div>
-                            </div>
-                        </div>
-                    </form>
+                    </ul>
                 </div>
+            {% endif %}
+
+            <div class="alert alert-light border border-primary mb-4" role="note">
+                <strong>What happens next?</strong> Submit your application, then pay the one-time, non-refundable
+                ₦{{ membership_fee|floatformat:2|intcomma }} fee through Paystack. After payment is verified, your
+                membership is approved and one {{ site_name }} ledger starts at Manager. No later stage payment is required.
             </div>
+
+            {% if draft %}<p class="small text-muted">Draft saved {{ draft.updated_at|date:"j M Y, H:i" }}. You can finish your application when bank verification is available.</p>{% endif %}
+
+            <form method="post" enctype="multipart/form-data" id="membershipForm">
+                {% csrf_token %}
+
+                <fieldset class="mb-4">
+                    <legend class="fs-5 fw-bold text-primary border-bottom pb-2 mb-3 w-100">1. Personal details</legend>
+                    <p class="small text-muted mb-3">Your name and email come from your registered account and cannot be changed on this form.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">{{ form.full_name|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.email|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.date_of_birth|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.phone_number|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.state_of_origin|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.state_of_residence|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.profession|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.profile_picture|as_crispy_field }}</div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-4">
+                    <legend class="fs-5 fw-bold text-primary border-bottom pb-2 mb-3 w-100">2. Bank details</legend>
+                    <p class="small text-muted mb-3">Choose the bank and enter the account where you would receive eligible programme payouts. We will confirm the account name automatically.</p>
+                    {{ form.bank_code }}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="bank-search" class="form-label">Search banks</label>
+                            <input id="bank-search" class="form-control mb-2" type="search" autocomplete="off" placeholder="Search Nigerian banks">
+                            <label for="bank-select" class="form-label">Bank</label>
+                            <select id="bank-select" class="form-select" aria-describedby="bank-status" {% if form.bank_code.errors %}aria-invalid="true"{% endif %}><option value="">Loading banks…</option></select>
+                            {% if form.bank_code.errors %}<div class="text-danger small">{{ form.bank_code.errors|striptags }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">{{ form.account_number|as_crispy_field }}</div>
+                        <div class="col-12">
+                            <strong>Account name</strong>
+                            <p id="account-name-result" class="mb-1" aria-live="polite">Select your bank and enter a 10-digit account number.</p>
+                            <p id="bank-status" class="small text-muted mb-0" aria-live="polite"></p>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-4">
+                    <legend class="fs-5 fw-bold text-primary border-bottom pb-2 mb-3 w-100">3. Next of kin</legend>
+                    <div class="row g-3">
+                        <div class="col-md-6">{{ form.next_of_kin_name|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.next_of_kin_relationship|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.next_of_kin_phone|as_crispy_field }}</div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="mb-4">
+                    <legend class="fs-5 fw-bold text-primary border-bottom pb-2 mb-3 w-100">4. Preferences and referral</legend>
+                    <p class="small text-muted mb-3">Savings preference is an application detail only; it does not change the enrollment fee or programme stages.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6">{{ form.savings_type|as_crispy_field }}</div>
+                        <div class="col-12">{{ form.how_did_you_hear|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.referrer_name|as_crispy_field }}</div>
+                        <div class="col-md-6 d-flex align-items-center">{{ form.referrer_is_member|as_crispy_field }}</div>
+                    </div>
+                </fieldset>
+
+                <div class="d-grid d-sm-flex justify-content-sm-end border-top pt-4">
+                    <button type="submit" name="action" value="save_draft" class="btn btn-outline-primary me-sm-2 mb-2 mb-sm-0" formnovalidate>Save draft</button>
+                    <button type="submit" name="action" value="submit" class="btn btn-primary btn-lg px-4">Submit application and continue to payment</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -151,45 +114,95 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const form = document.getElementById('membershipForm');
-    form.addEventListener('submit', function(e) {
-        const submitBtn = form.querySelector('button[type="submit"]');
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = 'Submitting...';
-    });
-
-    // Show/hide referrer name field based on referrer_is_member checkbox
-    const referrerIsMemCheck = document.querySelector('input[name="referrer_is_member"]');
-    const referrerNameField = document.querySelector('#div_id_referrer_name');
-
-    function toggleReferrerName() {
-        if (referrerIsMemCheck && referrerNameField) {
-            if (referrerIsMemCheck.checked) {
-                referrerNameField.style.display = 'block';
-            } else {
-                referrerNameField.style.display = 'none';
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            const submitButton = event.submitter;
+            if (submitButton) {
+                if (submitButton.value !== 'save_draft') submitButton.disabled = true;
+                submitButton.textContent = submitButton.value === 'save_draft' ? 'Saving…' : 'Submitting…';
             }
+        });
+    }
+
+    const accountNumberField = document.querySelector('input[name="account_number"]');
+    const bankCodeField = document.getElementById('id_bank_code');
+    const bankSelect = document.getElementById('bank-select');
+    const bankSearch = document.getElementById('bank-search');
+    const nameResult = document.getElementById('account-name-result');
+    const bankStatus = document.getElementById('bank-status');
+    const csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]').value;
+    let banks = [];
+    let lookupTimer;
+    let lookupVersion = 0;
+
+    function renderBanks() {
+        const query = bankSearch.value.trim().toLocaleLowerCase();
+        let selectedCode = bankCodeField.value;
+        if (selectedCode && !banks.some(bank => bank.code === selectedCode)) {
+            bankCodeField.value = '';
+            selectedCode = '';
+        }
+        bankSelect.replaceChildren(new Option('Choose your bank', ''));
+        banks.filter(bank => bank.code === selectedCode || bank.name.toLocaleLowerCase().includes(query)).forEach(bank => {
+            bankSelect.add(new Option(bank.name, bank.code));
+        });
+        bankSelect.value = selectedCode;
+    }
+
+    async function resolveAccount() {
+        const version = ++lookupVersion;
+        nameResult.textContent = 'Checking account name…';
+        bankStatus.textContent = '';
+        try {
+            const body = new URLSearchParams({bank_code: bankCodeField.value, account_number: accountNumberField.value});
+            const response = await fetch('{% url "members:resolve_membership_account" %}', {
+                method: 'POST', headers: {'X-CSRFToken': csrfToken, 'Content-Type': 'application/x-www-form-urlencoded'}, body,
+            });
+            const result = await response.json();
+            if (version !== lookupVersion) return;
+            if (!response.ok) throw new Error(result.detail || 'Could not verify this account.');
+            nameResult.textContent = result.account_name;
+            bankStatus.textContent = result.name_matches
+                ? 'Account name confirmed.'
+                : 'This name differs from your registered name. You can continue, but payouts will be held for review.';
+        } catch (error) {
+            if (version !== lookupVersion) return;
+            nameResult.textContent = 'Account name unavailable';
+            bankStatus.textContent = error.message + ' You can save a draft and retry.';
         }
     }
 
-    // Initial toggle
-    toggleReferrerName();
-
-    // Add event listener
-    if (referrerIsMemCheck) {
-        referrerIsMemCheck.addEventListener('change', toggleReferrerName);
+    function scheduleLookup() {
+        clearTimeout(lookupTimer);
+        lookupVersion++;
+        nameResult.textContent = 'Select your bank and enter a 10-digit account number.';
+        bankStatus.textContent = '';
+        if (bankCodeField.value && accountNumberField.value.length === 10) {
+            lookupTimer = setTimeout(resolveAccount, 350);
+        }
     }
 
-    // Format account number to ensure it's 10 digits
-    const accountNumberField = document.querySelector('input[name="account_number"]');
-    if (accountNumberField) {
-        accountNumberField.addEventListener('input', function(e) {
-            let value = e.target.value.replace(/\D/g, '');
-            if (value.length > 10) {
-                value = value.substring(0, 10);
-            }
-            e.target.value = value;
+    bankSearch.addEventListener('input', renderBanks);
+    bankSelect.addEventListener('change', function() {
+        bankCodeField.value = bankSelect.value;
+        scheduleLookup();
+    });
+    accountNumberField.addEventListener('input', function(event) {
+        event.target.value = event.target.value.replace(/\D/g, '').slice(0, 10);
+        scheduleLookup();
+    });
+
+    fetch('{% url "members:membership_banks" %}')
+        .then(response => response.json().then(result => {
+            if (!response.ok) throw new Error(result.detail || 'Banks unavailable');
+            banks = result.banks;
+            renderBanks();
+            scheduleLookup();
+        }))
+        .catch(error => {
+            bankSelect.replaceChildren(new Option('Banks unavailable', ''));
+            bankStatus.textContent = error.message + ' Save a draft and retry later.';
         });
-    }
 });
 </script>
 {% endblock include_js %}

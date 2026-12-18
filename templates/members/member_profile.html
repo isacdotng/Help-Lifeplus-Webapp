@@ -40,9 +40,10 @@
                 <div class="col-12 col-lg-6">
                     <section class="card h-100"><div class="card-body">
                         <h2 class="h5">Bank details on application</h2>
-                        <p class="mb-1">{{ application.get_bank_name_display|default:"No bank selected" }}</p>
+                        <p class="mb-1">{{ application.bank_name|default:"No bank selected" }}</p>
                         <p class="mb-1">{{ application.account_name|default:"—" }}</p>
                         <p class="mb-0">{{ application.account_number|default:"—" }}</p>
+                        {% if application.bank_verification_status == 'review_required' %}<p class="small text-warning mb-0 mt-2">Your bank name needs review. Membership remains active, but payouts are on hold until review is complete.</p>{% endif %}
                     </div></section>
                 </div>
                 <div class="col-12 col-lg-6">

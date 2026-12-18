@@ -1,0 +1,21 @@
+{% extends 'emails/base.html' %}
+
+{% block title %}Account update · {{ site_name }}{% endblock %}
+{% block preheader %}{{ message }}{% endblock %}
+{% block eyebrow %}Programme update{% endblock %}
+{% block heading %}{{ message }}{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;">Hi {{ member.user.first_name|default:'there' }},</p>
+{% if details %}
+<p style="margin:0 0 20px;">Here are the latest details for your account:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;margin:0 0 26px;background-color:#f2f6f3;">
+  {% for detail in details %}
+  <tr><td class="detail-label" style="padding:12px 18px;border-bottom:1px solid #dce8df;color:#53665a;">{{ detail.label }}</td><td class="detail-value" align="right" style="padding:12px 18px;border-bottom:1px solid #dce8df;color:{{ brand_primary_dark_color }};font-weight:bold;overflow-wrap:anywhere;word-break:break-word;">{{ detail.value }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+<p style="margin:0 0 24px;">Sign in to view the full update in your account.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0;">
+  <tr><td bgcolor="{{ brand_primary_color }}" style="background-color:{{ brand_primary_color }};border-radius:6px;"><a href="{{ dashboard_url }}" style="display:inline-block;padding:14px 24px;color:#ffffff;font-size:15px;line-height:20px;font-weight:bold;text-decoration:none;">View your account</a></td></tr>
+</table>
+{% endblock %}

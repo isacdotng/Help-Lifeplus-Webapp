@@ -89,7 +89,7 @@ class MemberPayoutListView(MemberPageMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        return Payout.objects.filter(ledger__in=ledgers_for_user(self.request.user)).select_related("ledger", "stage")
+        return Payout.objects.filter(ledger__in=ledgers_for_user(self.request.user)).select_related("ledger__member__application", "stage")
 
 
 class ManagementDashboardView(ManagementRequiredMixin, TemplateView):
@@ -218,7 +218,7 @@ class ManagementPayoutListView(ManagementRequiredMixin, ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        queryset = Payout.objects.select_related("ledger__member__user", "stage")
+        queryset = Payout.objects.select_related("ledger__member__user", "ledger__member__application", "stage")
         status = self.request.GET.get("status", "")
         if status in Payout.Status.values:
             queryset = queryset.filter(status=status)

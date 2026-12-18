@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import MembershipApplication, Member, PaymentVerification
+from .models import MembershipApplication, MembershipApplicationDraft, Member, PaymentVerification
 
 class PaymentVerificationInline(admin.TabularInline):
     model = PaymentVerification
@@ -10,10 +10,10 @@ class PaymentVerificationInline(admin.TabularInline):
 @admin.register(MembershipApplication)
 class MembershipApplicationAdmin(admin.ModelAdmin):
     list_display = ['application_number', 'full_name', 'status', 'payment_completed',
-                    'application_date','bank_name', 'account_number', 'account_name']
-    list_filter = ['status', 'payment_completed', 'application_date']
+                    'application_date','bank_name', 'account_number', 'account_name', 'bank_verification_status']
+    list_filter = ['status', 'payment_completed', 'bank_verification_status', 'application_date']
     search_fields = ['application_number', 'full_name', 'email', 'phone_number']
-    readonly_fields = ['application_number', 'application_date', 'payment_completed', 'payment_reference', 'payment_date', 'status', 'approval_date']
+    readonly_fields = ['application_number', 'application_date', 'payment_completed', 'payment_reference', 'payment_date', 'status', 'approval_date', 'bank_name', 'bank_code', 'account_name', 'account_number', 'bank_verification_status', 'bank_verified_at', 'bank_reviewed_at', 'bank_reviewed_by']
 
     fieldsets = (
         ('Basic Information', {
@@ -39,9 +39,18 @@ class MembershipApplicationAdmin(admin.ModelAdmin):
             'fields': ('status', 'application_date', 'approval_date', 'rejection_reason')
         }),
         ('Bank Information', {
-            'fields': ('bank_name', 'account_number', 'account_name')
+            'fields': ('bank_name', 'bank_code', 'account_number', 'account_name', 'bank_verification_status', 'bank_verified_at', 'bank_reviewed_at', 'bank_reviewed_by')
         })
     )
+
+
+@admin.register(MembershipApplicationDraft)
+class MembershipApplicationDraftAdmin(admin.ModelAdmin):
+    list_display = ('user', 'updated_at')
+    readonly_fields = ('user', 'data', 'profile_picture', 'updated_at')
+
+    def has_add_permission(self, request):
+        return False
 
 @admin.register(Member)
 class MemberAdmin(admin.ModelAdmin):

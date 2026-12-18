@@ -63,6 +63,8 @@ _staticfiles_collected/
 migrations/
 !apps/hlp_*/migrations/
 !apps/hlp_*/migrations/*.py
+!members/migrations/
+!members/migrations/0002_bank_verification_and_draft.py
 
 # Environment variables
 .env

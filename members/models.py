@@ -21,29 +21,11 @@ class MembershipApplication(models.Model):
         ('MONTHLY', 'Monthly'),
     )
 
-    BANK_CHOICES = [
-        ('ACCESS', 'Access Bank'),
-        ('CITIBANK', 'Citibank Nigeria'),
-        ('ECOBANK', 'Ecobank Nigeria'),
-        ('FIDELITY', 'Fidelity Bank'),
-        ('FCMB', 'First City Monument Bank'),
-        ('FSDH', 'FSDH Merchant Bank'),
-        ('GTB', 'Guaranty Trust Bank'),
-        ('HERITAGE', 'Heritage Bank'),
-        ('KEYSTONE', 'Keystone Bank'),
-        ('POLARIS', 'Polaris Bank'),
-        ('PROVIDUS', 'Providus Bank'),
-        ('STANBIC', 'Stanbic IBTC Bank'),
-        ('STANDARD', 'Standard Chartered Bank'),
-        ('STERLING', 'Sterling Bank'),
-        ('SUNTRUST', 'SunTrust Bank'),
-        ('TITAN', 'Titan Trust Bank'),
-        ('UBA', 'United Bank for Africa'),
-        ('UNION', 'Union Bank'),
-        ('UNITY', 'Unity Bank'),
-        ('WEMA', 'Wema Bank'),
-        ('ZENITH', 'Zenith Bank'),
-    ]
+    class BankVerificationStatus(models.TextChoices):
+        LEGACY = 'legacy', 'Not checked (existing application)'
+        VERIFIED = 'verified', 'Verified'
+        REVIEW_REQUIRED = 'review_required', 'Payout review required'
+        CLEARED = 'cleared', 'Reviewed and cleared'
 
     # Basic Information
     user = models.OneToOneField(User, on_delete=models.CASCADE)
@@ -58,9 +40,14 @@ class MembershipApplication(models.Model):
     profile_picture = models.ImageField(upload_to='member_pictures/', verbose_name="Soft Picture for Induction")
 
     # Bank Information
-    bank_name = models.CharField(max_length=50, choices=BANK_CHOICES, help_text="Select your bank", null=True, blank=True)
-    account_name = models.CharField(max_length=100, help_text="Enter your account name as it appears in your bank", null=True, blank=True)
+    bank_name = models.CharField(max_length=150, help_text="Bank selected for payouts", null=True, blank=True)
+    bank_code = models.CharField(max_length=20, blank=True)
+    account_name = models.CharField(max_length=150, help_text="Name returned by the bank", null=True, blank=True)
     account_number = models.CharField(max_length=10, help_text="Enter your 10-digit account number", null=True, blank=True)
+    bank_verification_status = models.CharField(max_length=20, choices=BankVerificationStatus.choices, default=BankVerificationStatus.LEGACY)
+    bank_verified_at = models.DateTimeField(null=True, blank=True)
+    bank_reviewed_at = models.DateTimeField(null=True, blank=True)
+    bank_reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_bank_applications')
 
     # Savings Information
     savings_type = models.CharField(max_length=10, choices=SAVINGS_CHOICES)
@@ -94,6 +81,13 @@ class MembershipApplication(models.Model):
 
     def __str__(self):
         return f"{self.application_number} - {self.full_name}"
+
+
+class MembershipApplicationDraft(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='membership_application_draft')
+    data = models.JSONField(default=dict)
+    profile_picture = models.ImageField(upload_to='member_pictures/drafts/', blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Member(models.Model):

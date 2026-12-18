@@ -49,6 +49,24 @@
                         <tr><th>Date</th><td>{{ application.payment_date|date:"F d, Y H:i" }}</td></tr>
                         {% endif %}
                     </table>
+
+                    <h5 class="mt-4">Bank information</h5>
+                    <table class="table">
+                        <tr><th>Bank</th><td>{{ application.bank_name|default:"—" }}</td></tr>
+                        <tr><th>Account number</th><td>{{ application.account_number|default:"—" }}</td></tr>
+                        <tr><th>Registered name</th><td>{{ application.full_name }}</td></tr>
+                        <tr><th>Resolved account name</th><td>{{ application.account_name|default:"—" }}</td></tr>
+                        <tr><th>Verification</th><td>{{ application.get_bank_verification_status_display }}</td></tr>
+                    </table>
+                    {% if application.bank_verification_status == 'review_required' %}
+                    <div class="alert alert-warning">Payouts are on hold until these bank details are reviewed. Membership and ledger activity can continue.</div>
+                    <form method="post" class="mb-4">
+                        {% csrf_token %}
+                        <label for="bank_review_note" class="form-label">Review note</label>
+                        <textarea id="bank_review_note" name="bank_review_note" class="form-control mb-2" maxlength="500" required></textarea>
+                        <button type="submit" name="action" value="clear_bank_review" class="btn btn-primary">Clear payout hold</button>
+                    </form>
+                    {% endif %}
                 </div>
             </div>
 

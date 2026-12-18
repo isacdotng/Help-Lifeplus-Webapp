@@ -1,3 +1,5 @@
+import calendar
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from unittest.mock import patch
@@ -7,8 +9,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.forms.models import model_to_dict
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
+from .forms import MembershipApplicationForm
 from .models import Member, MembershipApplication, PaymentVerification
 from apps.hlp_contributions.models import EnrollmentCharge, ReservedCredit
 from apps.hlp_ledgers.models import Ledger
@@ -59,6 +63,7 @@ def make_application(user, **overrides):
         email=user.email,
         profile_picture=make_image(),
         bank_name='ACCESS',
+        bank_code='044',
         account_name='Test User',
         account_number='1234567890',
         savings_type='MONTHLY',
@@ -121,8 +126,7 @@ class MembershipApplicationSubmissionTests(TestCase):
             'phone_number': '+2348012345678',
             'email': self.user.email,
             'profile_picture': make_image(),
-            'bank_name': 'ACCESS',
-            'account_name': 'Test User',
+            'bank_code': '044',
             'account_number': '1234567890',
             'savings_type': 'MONTHLY',
             'next_of_kin_name': 'Kin',
@@ -131,21 +135,96 @@ class MembershipApplicationSubmissionTests(TestCase):
             'how_did_you_hear': 'Friend',
         }
 
+    def application_form(self, **overrides):
+        data = self.application_data()
+        image = data.pop('profile_picture')
+        data.update(overrides)
+        return MembershipApplicationForm(
+            data=data, files={'profile_picture': image}, user=self.user,
+        )
+
+    def test_form_shows_registered_identity_and_current_fee(self):
+        response = self.client.get(reverse('members:apply_membership'))
+
+        self.assertContains(response, 'Membership application')
+        self.assertContains(response, '₦2,800.00')
+        self.assertContains(response, 'id="id_full_name"')
+        self.assertContains(response, 'id="id_email"')
+        self.assertContains(response, 'id="id_referrer_name"')
+        self.assertTrue(response.context['form'].fields['full_name'].disabled)
+        self.assertTrue(response.context['form'].fields['email'].disabled)
+
+    def test_form_accepts_eighteenth_birthday_but_rejects_younger_applicant(self):
+        today = timezone.localdate()
+        birthday = date(
+            today.year - 18, today.month,
+            min(today.day, calendar.monthrange(today.year - 18, today.month)[1]),
+        )
+
+        adult_form = self.application_form(date_of_birth=birthday.isoformat())
+        underage_form = self.application_form(date_of_birth=(birthday + timedelta(days=1)).isoformat())
+
+        self.assertTrue(adult_form.is_valid(), adult_form.errors)
+        self.assertFalse(underage_form.is_valid())
+        self.assertIn('date_of_birth', underage_form.errors)
+
+    def test_form_validates_contacts_bank_and_member_referral(self):
+        for changes, field in (
+            ({'phone_number': 'not-a-phone'}, 'phone_number'),
+            ({'phone_number': '-------'}, 'phone_number'),
+            ({'next_of_kin_phone': 'not-a-phone'}, 'next_of_kin_phone'),
+            ({'next_of_kin_phone': '-------'}, 'next_of_kin_phone'),
+            ({'bank_code': ''}, 'bank_code'),
+            ({'account_number': '123456789'}, 'account_number'),
+            ({'account_number': '٠١٢٣٤٥٦٧٨٩'}, 'account_number'),
+            ({'referrer_is_member': 'on'}, 'referrer_name'),
+        ):
+            with self.subTest(field=field, changes=changes):
+                form = self.application_form(**changes)
+                self.assertFalse(form.is_valid())
+                self.assertIn(field, form.errors)
+
+    def test_form_uses_registered_identity_even_if_post_data_omits_it(self):
+        data = self.application_data()
+        data.pop('full_name')
+        data.pop('email')
+        image = data.pop('profile_picture')
+        form = MembershipApplicationForm(
+            data=data, files={'profile_picture': image}, user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        application = form.save(commit=False)
+        self.assertEqual(application.full_name, self.user.get_full_name())
+        self.assertEqual(application.email, self.user.email)
+
     @override_settings(STORAGES={
         'default': {'BACKEND': 'help_lifeplus.cloudinary_storage.CloudinaryMediaStorage'},
         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
     })
+    @patch('members.views.bank_for_code', return_value={'code': '044', 'name': 'Access Bank'})
+    @patch('members.views.verified_account_name', return_value='Test User')
     @patch('help_lifeplus.cloudinary_storage.cloudinary.uploader.upload')
-    def test_application_upload_saves_and_advances_to_payment(self, upload):
+    def test_application_upload_saves_and_advances_to_payment(self, upload, resolve, bank):
         upload.return_value = {
             'resource_type': 'image', 'type': 'authenticated',
             'public_id': 'help-lifeplus/member_pictures/test', 'format': 'png',
         }
 
-        response = self.client.post(reverse('members:apply_membership'), self.application_data())
+        data = self.application_data()
+        data['full_name'] = 'Different Name'
+        data['email'] = 'different@example.test'
+        data['bank_name'] = 'Forged Bank'
+        data['account_name'] = 'Forged Account Name'
+        response = self.client.post(reverse('members:apply_membership'), data)
 
         self.assertRedirects(response, reverse('members:payment_initiate'), fetch_redirect_response=False)
         application = MembershipApplication.objects.get(user=self.user)
+        self.assertEqual(application.full_name, self.user.get_full_name())
+        self.assertEqual(application.email, self.user.email)
+        self.assertEqual(application.bank_name, 'Access Bank')
+        self.assertEqual(application.account_name, 'Test User')
+        self.assertEqual(application.bank_verification_status, MembershipApplication.BankVerificationStatus.VERIFIED)
         self.assertEqual(application.profile_picture.name, 'authenticated/image/help-lifeplus/member_pictures/test.png')
         upload.assert_called_once()
 
@@ -153,8 +232,10 @@ class MembershipApplicationSubmissionTests(TestCase):
         'default': {'BACKEND': 'help_lifeplus.cloudinary_storage.CloudinaryMediaStorage'},
         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
     })
+    @patch('members.views.bank_for_code', return_value={'code': '044', 'name': 'Access Bank'})
+    @patch('members.views.verified_account_name', return_value='Test User')
     @patch('help_lifeplus.cloudinary_storage.cloudinary.uploader.upload', side_effect=RuntimeError('upload failed'))
-    def test_application_upload_failure_is_logged_without_saving(self, upload):
+    def test_application_upload_failure_is_logged_without_saving(self, upload, resolve, bank):
         with self.assertLogs('members.views', level='ERROR') as logs:
             response = self.client.post(reverse('members:apply_membership'), self.application_data())
 

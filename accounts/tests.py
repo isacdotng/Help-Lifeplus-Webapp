@@ -1,4 +1,7 @@
 from django.contrib.auth import get_user_model
+from django.contrib.sites.shortcuts import get_current_site
+from django.core import mail
+from django.test import RequestFactory
 from django.template.loader import render_to_string
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -9,10 +12,71 @@ from members.tests import make_application, make_user
 from members.models import Member, MembershipApplication
 from savings.models import PaymentAccount, SavingsPlan, SavingsTransaction
 from .models import SiteBranding, User as AccountsUser
-from .utils import detectUser
+from .email_context import get_email_branding
+from .utils import detectUser, send_verification_email
 from audit.services import log_action
 
 User = get_user_model()
+
+
+class EmailTemplateTests(TestCase):
+    @override_settings(
+        EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+        BRAND_PRIMARY_COLOR='#123456',
+        BRAND_PRIMARY_DARK_COLOR='#102030',
+        BRAND_ACCENT_COLOR='#e7b84b',
+    )
+    def test_account_emails_are_branded_multipart_and_link_to_the_right_action(self):
+        user = make_user('email-template@example.com', first_name='Ada')
+        request = RequestFactory().get('/')
+        site_url = f'https://{get_current_site(request).domain}/'
+
+        for template, route, button in (
+            ('accounts/emails/account_verification_email.html', 'activate/', 'Verify email address'),
+            ('accounts/emails/reset_password_email.html', 'reset_password_validate/', 'Reset password'),
+        ):
+            with self.subTest(template=template):
+                self.assertTrue(send_verification_email(request, user, 'Account email', template))
+                sent = mail.outbox[-1]
+                html, mimetype = sent.alternatives[0]
+                self.assertEqual(mimetype, 'text/html')
+                self.assertIn('Hi Ada', html)
+                self.assertIn(button, html)
+                self.assertIn(f'{site_url}{route}', html)
+                self.assertIn(f'{site_url}{route}', sent.body)
+                self.assertNotIn('@media', sent.body)
+                self.assertNotIn('<html', sent.body)
+                self.assertIn(f'{site_url}static/assets/img/help-lifeplus-logo.jpg', html)
+                self.assertIn('#123456', html)
+                self.assertIn('#e7b84b', html)
+                self.assertIn('max-width:600px', html)
+                self.assertIn('max-width: 600px', html)
+
+    def test_admin_review_email_uses_current_brand_and_no_obsolete_copy(self):
+        user = make_user('review-template@example.com', first_name='Ada')
+        for is_approved, expected in (
+            (True, 'Your account is approved'),
+            (False, 'We could not approve your'),
+        ):
+            with self.subTest(is_approved=is_approved):
+                html = render_to_string('accounts/emails/admin_approval_email.html', {
+                    'user': user,
+                    'is_approved': is_approved,
+                    **get_email_branding(),
+                })
+                self.assertIn(expected, html)
+                self.assertNotIn('GetVet', html)
+                self.assertNotIn('licence', html)
+
+    def test_member_name_is_escaped_in_email_html(self):
+        user = make_user('escaped-template@example.com', first_name='<script>alert(1)</script>')
+        html = render_to_string('accounts/emails/admin_approval_email.html', {
+            'user': user,
+            'is_approved': False,
+            **get_email_branding(),
+        })
+        self.assertNotIn('<script>', html)
+        self.assertIn('&lt;script&gt;', html)
 
 
 class DetectUserTests(TestCase):
@@ -30,12 +94,26 @@ class DetectUserTests(TestCase):
 
 
 class MemberRegistrationPageTests(TestCase):
+    def test_signup_groups_fields_with_accessible_labels(self):
+        response = self.client.get(reverse('registerMember'))
+
+        self.assertContains(response, 'Your details')
+        self.assertContains(response, 'Secure your account')
+        for field_name in (
+            'first_name', 'last_name', 'username', 'email', 'password', 'confirm_password',
+        ):
+            with self.subTest(field=field_name):
+                self.assertContains(response, f'for="id_{field_name}"')
+                self.assertContains(response, f'id="id_{field_name}"')
+        self.assertNotContains(response, 'input-group-text')
+
     def test_invalid_signup_explains_errors_and_next_steps(self):
         response = self.client.post(reverse('registerMember'), {})
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Please correct the highlighted registration details')
         self.assertContains(response, 'Registration alone does not create a Help-LifePlus ledger')
+        self.assertContains(response, 'invalid-feedback d-block')
 
 
 class AdminDashboardPendingCountTests(TestCase):

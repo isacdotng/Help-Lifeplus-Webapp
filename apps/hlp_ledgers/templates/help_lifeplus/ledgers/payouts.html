@@ -6,7 +6,7 @@
 {% block hlp_content %}
 <div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
   <thead><tr><th scope="col">Reference</th><th scope="col">Ledger</th><th scope="col">Stage</th><th scope="col">Gross</th><th scope="col">Deduction</th><th scope="col">Net</th><th scope="col">Status</th></tr></thead><tbody>
-  {% for payout in payouts %}<tr><td>{{ payout.reference }}</td><td><a href="{% url 'hlp_ledgers:ledger_detail' payout.ledger_id %}">{{ payout.ledger.ledger_number }}</a></td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}</td></tr>
+  {% for payout in payouts %}<tr><td>{{ payout.reference }}</td><td><a href="{% url 'hlp_ledgers:ledger_detail' payout.ledger_id %}">{{ payout.ledger.ledger_number }}</a></td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}{% if payout.ledger.member.application.bank_verification_status == 'review_required' %}<br><span class="badge bg-warning text-dark">Bank-name review hold</span>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="7" class="text-muted">No payouts yet.</td></tr>{% endfor %}
   </tbody></table></div></div>
 {% include "help_lifeplus/components/pagination.html" %}

@@ -26,7 +26,7 @@ class ReservedFundingTests(TestCase):
             first_name="Ops", last_name="Admin", username="fund-ops", email="fund-ops@example.test", password="pw"
         )
 
-    def enroll(self, number):
+    def enroll(self, number, *, drain=True):
         user = get_user_model().objects.create_user(
             first_name="Member", last_name=str(number), username=f"fund-{number}", email=f"fund-{number}@example.test", password="pw"
         )
@@ -42,8 +42,34 @@ class ReservedFundingTests(TestCase):
         charge.ledger = ledger
         charge.save(update_fields=("ledger",))
         create_reserved_credits(ledger, charge)
-        drain_pending_credits()
+        if drain:
+            drain_pending_credits()
         return ledger, charge
+
+    @override_settings(HELP_LIFEPLUS={**settings.HELP_LIFEPLUS, "CONTRIBUTION_AMOUNT": "200.00", "NOTIFICATION_HANDLER": "apps.hlp_contributions.tests.capture_notification"})
+    def test_maintenance_allocates_credits_and_advances_stage_once(self):
+        ledgers = [self.enroll(number, drain=False)[0] for number in range(1, 6)]
+        self.assertEqual(Contribution.objects.count(), 0)
+        self.assertEqual(ReservedCredit.objects.filter(status=ReservedCredit.Status.PENDING).count(), 5)
+
+        call_command("hlp_maintenance", verbosity=0)
+
+        first = Ledger.objects.get(pk=ledgers[0].pk)
+        manager_progress = first.stage_progress.get(stage__number=2)
+        self.assertEqual(first.current_stage.number, 3)
+        self.assertEqual((manager_progress.current_count, manager_progress.required_count), (4, 4))
+        self.assertEqual(manager_progress.status, StageProgress.Status.COMPLETED)
+        self.assertEqual(Contribution.objects.filter(beneficiary_ledger=first, stage__number=2).count(), 4)
+        self.assertEqual(Payout.objects.get(ledger=first, stage__number=2).net_amount, Decimal("800.00"))
+        self.assertEqual(Contribution.objects.count(), 6)
+        self.assertEqual(ReservedCredit.objects.filter(status=ReservedCredit.Status.ALLOCATED).count(), 6)
+        self.assertEqual(ReservedCredit.objects.filter(ledger=first, status=ReservedCredit.Status.ALLOCATED).count(), 2)
+        before = (Contribution.objects.count(), Payout.objects.count())
+
+        call_command("hlp_maintenance", verbosity=0)
+
+        self.assertEqual((Contribution.objects.count(), Payout.objects.count()), before)
+        self.assertGreaterEqual(programme_balances()["surplus"], 0)
 
     def test_zero_growth_holds_all_funds_and_credits(self):
         ledger, charge = self.enroll(1)

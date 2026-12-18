@@ -37,6 +37,7 @@
                                 <span class="badge {% if application.status == 'APPROVED' %}bg-success{% elif application.status == 'REJECTED' %}bg-danger{% else %}bg-warning{% endif %}">
                                     {{ application.get_status_display }}
                                 </span>
+                                {% if application.bank_verification_status == 'review_required' %}<span class="badge bg-warning text-dark">Payout review</span>{% endif %}
                             </td>
                             <td>
                                 <a href="{% url 'members:review_application' application.id %}" class="btn btn-sm btn-primary">

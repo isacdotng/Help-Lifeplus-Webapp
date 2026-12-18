@@ -5,6 +5,7 @@ from apps.hlp_core.services import audit_event, has_management_permission, notif
 from apps.hlp_core.utils import generate_reference
 from apps.hlp_core.conf import get_setting, payment_reference as validate_payment_reference
 from apps.hlp_ledgers.locking import lock_workflow
+from members.models import MembershipApplication
 from .models import Payout
 
 
@@ -31,11 +32,18 @@ def _authorize(actor, action, payout):
         raise PermissionError(f"Not permitted to {action} payout")
 
 
+def _require_bank_review_cleared(payout):
+    application = payout.ledger.member.application
+    if application and application.bank_verification_status == MembershipApplication.BankVerificationStatus.REVIEW_REQUIRED:
+        raise ValueError('Payout is on hold pending bank-name review')
+
+
 @transaction.atomic
 def approve_payout(payout, actor):
     lock_workflow()
     payout = Payout.objects.select_for_update().get(pk=payout.pk)
     _authorize(actor, "approve", payout)
+    _require_bank_review_cleared(payout)
     if payout.status == Payout.Status.APPROVED:
         return payout
     if payout.status != Payout.Status.PENDING:
@@ -78,6 +86,7 @@ def mark_payout_paid(payout, actor, *, payment_reference=""):
         return payout
     if payout.status != Payout.Status.APPROVED:
         raise ValueError("Only approved payouts can be marked paid")
+    _require_bank_review_cleared(payout)
     from apps.hlp_contributions.services.liquidity import require_payout_liquidity
     require_payout_liquidity(payout)
     if payment_reference:

@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ user.first_name|default:'there' }},
+
+Thanks for joining {{ site_name }}. Please confirm your email address to activate your account:
+
+{{ site_origin }}{% url 'activate' uidb64=uid token=token %}
+
+If you did not create this account, you can ignore this email.
+
+{{ site_name }}
+{% endautoescape %}

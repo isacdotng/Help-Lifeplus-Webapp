@@ -1,10 +1,12 @@
 from django.http import HttpResponse, JsonResponse
+from django import forms
+from django.core.cache import cache
 from django.db import IntegrityError, models
 from django.core.paginator import Paginator
 from django.shortcuts import render, get_object_or_404, redirect
 from django.views.generic import DetailView, CreateView
 from django.urls import reverse_lazy
-from .models import Member, MembershipApplication, PaymentVerification
+from .models import Member, MembershipApplication, MembershipApplicationDraft, PaymentVerification
 from audit.services import log_action
 from help_lifeplus.csv_export import CSVExportMixin
 from django.contrib import messages
@@ -20,10 +22,11 @@ from django.db import transaction
 from django.urls import reverse
 from django.conf import settings
 from django.utils import timezone
-from help_lifeplus.paystack import PaystackRejection, initialize_transaction
+from help_lifeplus.paystack import PaystackError, PaystackRejection, initialize_transaction
+from .bank_lookup import bank_for_code, bank_name_matches, nigerian_banks, verified_account_name
 from .forms import MembershipApplicationForm, MemberForm
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from help_lifeplus.paystack import verify_webhook_signature
 import logging
 import time
@@ -109,28 +112,123 @@ def apply_membership(request):
     except MembershipApplication.DoesNotExist:
         pass
 
+    draft = MembershipApplicationDraft.objects.filter(user=request.user).first()
+    if request.method == 'POST' and request.POST.get('action') == 'save_draft':
+        try:
+            save_membership_draft(request, draft)
+        except Exception:
+            logger.exception('Could not save membership draft for user %s', request.user.pk)
+            messages.error(request, 'Could not save your draft. Please try again.')
+        else:
+            messages.success(request, 'Draft saved. You can return to verify your bank account and submit later.')
+        return redirect('members:apply_membership')
+
     if request.method == 'POST':
-        form = MembershipApplicationForm(request.POST, request.FILES)
+        form = MembershipApplicationForm(request.POST, request.FILES, user=request.user, draft=draft)
         if form.is_valid():
             try:
-                application = form.save(commit=False)
-                application.user = request.user
-                with transaction.atomic():
-                    application.save()
-                messages.success(request, 'Application submitted successfully. Please proceed with payment.')
-                return redirect('members:payment_initiate')
-            except Exception:
-                logger.exception('Could not save membership application for user %s', request.user.pk)
-                messages.error(request, 'Error saving application. Please try again.')
+                bank_code = form.cleaned_data['bank_code']
+                bank = bank_for_code(bank_code)
+                if bank is None:
+                    form.add_error('bank_code', 'Select a bank from the list.')
+                    raise ValueError('Invalid bank selection')
+                account_name = verified_account_name(form.cleaned_data['account_number'], bank_code)
+            except (PaystackError, ValueError):
+                if form.errors:
+                    messages.error(request, 'Please select a valid bank and try again.')
+                else:
+                    try:
+                        save_membership_draft(request, draft)
+                    except Exception:
+                        logger.exception('Could not save membership draft for user %s', request.user.pk)
+                        messages.error(request, 'Bank verification failed and we could not save your draft. Please try again.')
+                    else:
+                        messages.warning(request, 'Bank verification is unavailable or the account could not be resolved. Your draft is saved; please retry later.')
+                    return redirect('members:apply_membership')
+            else:
+                try:
+                    application = form.save(commit=False)
+                    application.user = request.user
+                    application.bank_code = bank_code
+                    application.bank_name = bank['name']
+                    application.account_name = account_name
+                    application.bank_verified_at = timezone.now()
+                    application.bank_verification_status = (
+                        MembershipApplication.BankVerificationStatus.VERIFIED
+                        if bank_name_matches(request.user.get_full_name(), account_name)
+                        else MembershipApplication.BankVerificationStatus.REVIEW_REQUIRED
+                    )
+                    if draft and draft.profile_picture and not form.cleaned_data.get('profile_picture'):
+                        application.profile_picture = draft.profile_picture.name
+                    with transaction.atomic():
+                        application.save()
+                        if draft:
+                            draft.delete()
+                    messages.success(request, 'Application submitted successfully. Please proceed with payment.')
+                    return redirect('members:payment_initiate')
+                except Exception:
+                    logger.exception('Could not save membership application for user %s', request.user.pk)
+                    messages.error(request, 'Error saving application. Please try again.')
         else:
             messages.error(request, 'Please correct the errors in the form.')
     else:
-        form = MembershipApplicationForm(initial={
-            'email': request.user.email,
-            'full_name': f"{request.user.first_name} {request.user.last_name}"
-        })
+        form = MembershipApplicationForm(user=request.user, draft=draft, initial=draft.data if draft else None)
 
-    return render(request, 'members/apply.html', {'form': form})
+    return render(request, 'members/apply.html', {
+        'form': form,
+        'membership_fee': settings.MEMBERSHIP_FEE,
+        'draft': draft,
+    })
+
+
+def save_membership_draft(request, draft=None):
+    if draft is None:
+        draft = MembershipApplicationDraft(user=request.user)
+    fields = MembershipApplicationForm.Meta.fields
+    draft.data = {
+        field: request.POST.get(field, '')[:200]
+        for field in fields if field not in ('full_name', 'email', 'profile_picture', 'referrer_is_member')
+    }
+    draft.data['referrer_is_member'] = request.POST.get('referrer_is_member') == 'on'
+    draft.save()
+    picture = request.FILES.get('profile_picture')
+    if picture:
+        forms.ImageField().clean(picture)
+        picture.seek(0)
+        draft.profile_picture.save(picture.name, picture)
+    return draft
+
+
+@login_required
+@require_GET
+def list_membership_banks(request):
+    try:
+        return JsonResponse({'banks': nigerian_banks()})
+    except PaystackError:
+        return JsonResponse({'detail': 'Bank list is temporarily unavailable. Save a draft and retry later.'}, status=503)
+
+
+@login_required
+@require_POST
+def resolve_membership_account(request):
+    throttle_key = f'bank-lookup-user-{request.user.pk}'
+    cache.add(throttle_key, 0, 60)
+    if cache.incr(throttle_key) > 20:
+        return JsonResponse({'detail': 'Too many lookups. Please wait a minute.'}, status=429)
+    account_number = request.POST.get('account_number', '')
+    bank_code = request.POST.get('bank_code', '')
+    try:
+        account_name = verified_account_name(account_number, bank_code)
+    except ValueError as exc:
+        return JsonResponse({'detail': str(exc)}, status=400)
+    except PaystackRejection:
+        return JsonResponse({'detail': 'Could not resolve this account. Check the bank and account number.'}, status=422)
+    except PaystackError:
+        return JsonResponse({'detail': 'Verification is temporarily unavailable. Save a draft and retry later.'}, status=503)
+    return JsonResponse({
+        'account_name': account_name,
+        'name_matches': bank_name_matches(request.user.get_full_name(), account_name),
+    })
 
 
 @login_required
@@ -167,16 +265,19 @@ def application_status(request):
 
 
 @login_required(login_url='login')
-@user_passes_test(check_role_admin)
+@user_passes_test(lambda account: check_role_admin(account) or account.is_superuser)
 def review_applications(request):
-    applications = MembershipApplication.objects.filter(status='PENDING').order_by('-application_date')
+    applications = MembershipApplication.objects.filter(
+        models.Q(status='PENDING') |
+        models.Q(bank_verification_status=MembershipApplication.BankVerificationStatus.REVIEW_REQUIRED)
+    ).order_by('-application_date')
     return render(request, 'members/review_applications.html', {
         'applications': applications
     })
 
 
 @login_required(login_url='login')
-@user_passes_test(check_role_admin)
+@user_passes_test(lambda account: check_role_admin(account) or account.is_superuser)
 def review_application(request, application_id):
     application = get_object_or_404(MembershipApplication, id=application_id)
     payments = PaymentVerification.objects.filter(application=application)
@@ -185,6 +286,21 @@ def review_application(request, application_id):
         action = request.POST.get('action')
         already_approved = application.status == 'APPROVED'
         already_rejected = application.status == 'REJECTED'
+        if action == 'clear_bank_review':
+            if application.bank_verification_status != MembershipApplication.BankVerificationStatus.REVIEW_REQUIRED:
+                messages.error(request, 'This application does not have a bank-name review hold.')
+                return redirect('members:review_application', application_id=application.id)
+            note = request.POST.get('bank_review_note', '').strip()
+            if not note:
+                messages.error(request, 'Add a review note before clearing the payout hold.')
+                return redirect('members:review_application', application_id=application.id)
+            application.bank_verification_status = MembershipApplication.BankVerificationStatus.CLEARED
+            application.bank_reviewed_at = timezone.now()
+            application.bank_reviewed_by = request.user
+            application.save(update_fields=('bank_verification_status', 'bank_reviewed_at', 'bank_reviewed_by'))
+            log_action(request.user, 'bank_name_review_cleared', application, description=f'{application.application_number}: {note[:500]}')
+            messages.success(request, 'Bank-name review completed; payout hold cleared.')
+            return redirect('members:review_application', application_id=application.id)
         if action == 'approve':
             from apps.hlp_contributions.models import EnrollmentCharge
             if not EnrollmentCharge.objects.filter(user=application.user, application_key=application.application_number, status=EnrollmentCharge.Status.CONFIRMED, ledger__isnull=False).exists():
@@ -221,33 +337,32 @@ def review_application(request, application_id):
 
 class PaystackMembershipPaymentView(LoginRequiredMixin, View):
     def get(self, request):
-        try:
-            application = get_object_or_404(MembershipApplication, user=request.user)
-
-            if application.payment_completed:
-                messages.info(request, 'Payment has already been completed.')
-                return redirect('members:memberDashboard')
-
-            context = {
-                'PAYSTACK_PUBLIC_KEY': settings.PAYSTACK_PUBLIC_KEY,
-                'email': request.user.email,
-                'amount': settings.MEMBERSHIP_FEE,
-                'application': application
-            }
-            return render(request, 'members/payment_initiate.html', context)
-        except MembershipApplication.DoesNotExist:
+        application = MembershipApplication.objects.filter(user=request.user).first()
+        if application is None:
             messages.error(request, 'Please submit your membership application first.')
             return redirect('members:apply_membership')
+        if application.payment_completed:
+            messages.info(request, 'Payment has already been completed.')
+            return redirect('members:memberDashboard')
+
+        context = {
+            'PAYSTACK_PUBLIC_KEY': settings.PAYSTACK_PUBLIC_KEY,
+            'email': request.user.email,
+            'amount': settings.MEMBERSHIP_FEE,
+            'application': application
+        }
+        return render(request, 'members/payment_initiate.html', context)
 
     def post(self, request):
         try:
             if not settings.HELP_LIFEPLUS_ENABLED:
                 raise ValueError('HELP-LIFEPLUS must be enabled for programme enrollment')
+            application = MembershipApplication.objects.filter(user=request.user).first()
+            if application is None:
+                return JsonResponse({'status': 'error', 'message': 'Submit your membership application before payment'}, status=400)
             from apps.hlp_contributions.models import EnrollmentCharge
             from apps.hlp_contributions.services.funding import ADMIN_SHARE, ENROLLMENT_FEE, PROGRAMME_SHARE, validate_programme_policy
             validate_programme_policy()
-            application = get_object_or_404(MembershipApplication, user=request.user)
-
             if application.payment_completed or Member.objects.filter(user=request.user).exists():
                 return JsonResponse({
                     'status': 'error',

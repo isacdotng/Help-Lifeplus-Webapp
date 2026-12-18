@@ -19,9 +19,11 @@
 <div class="card"><div class="card-body table-responsive"><table class="table align-middle mb-0">
   <thead><tr><th scope="col">Reference</th><th scope="col">Ledger / member</th><th scope="col">Stage</th><th scope="col">Gross</th><th scope="col">Deduction</th><th scope="col">Net</th><th scope="col">Status</th><th scope="col">Payment reference</th><th scope="col">Action</th></tr></thead><tbody>
   {% for payout in payouts %}<tr>
-    <td>{{ payout.reference }}</td><td><a href="{% url 'hlp_ledgers:manage_ledger_detail' payout.ledger_id %}">{{ payout.ledger.ledger_number }}</a><br><small>{{ payout.ledger.member }}</small></td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}</td><td>{{ payout.payment_reference|default:"—" }}</td>
+    <td>{{ payout.reference }}</td><td><a href="{% url 'hlp_ledgers:manage_ledger_detail' payout.ledger_id %}">{{ payout.ledger.ledger_number }}</a><br><small>{{ payout.ledger.member }}</small>{% if payout.ledger.member.application.bank_verification_status == 'review_required' %}<br><a class="small" href="{% url 'members:review_application' payout.ledger.member.application_id %}">Review bank-name mismatch</a>{% endif %}</td><td>{{ payout.stage.name }}</td><td>₦{{ payout.gross_amount|floatformat:2|intcomma }}</td><td>₦{{ payout.programme_deduction|floatformat:2|intcomma }}</td><td>₦{{ payout.net_amount|floatformat:2|intcomma }}</td><td>{{ payout.get_status_display }}</td><td>{{ payout.payment_reference|default:"—" }}</td>
     <td>
-      {% if payout.status == 'pending' %}
+      {% if payout.ledger.member.application.bank_verification_status == 'review_required' %}
+      <span class="badge bg-warning text-dark">On hold for bank-name review</span>
+      {% elif payout.status == 'pending' %}
       <form method="post" action="{% url 'hlp_ledgers:manage_payout_approve' payout.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-primary" type="submit">Approve</button></form>
       <form method="post" action="{% url 'hlp_ledgers:manage_payout_reject' payout.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-outline-danger" type="submit">Reject</button></form>
       {% elif payout.status == 'approved' %}

@@ -92,10 +92,15 @@
                 max-width: 100%;
                 object-fit: contain;
             }
-            .navbar-brand img.site-logo-nav { height: 42px; max-width: min(100%, 140px); }
-            .site-logo-sidebar { height: 52px; max-width: min(100%, 180px); margin: 0 auto; }
-            .site-logo-auth { height: 76px; max-width: min(100%, 220px); margin: 0 auto; }
-            .site-logo-footer { height: 56px; max-width: min(100%, 180px); }
+            .navbar-brand img.site-logo-nav { height: 64px; max-width: min(100%, 180px); }
+            .site-logo-sidebar { height: 72px; max-width: min(100%, 220px); margin: 0 auto; }
+            .site-logo-auth { height: 100px; max-width: min(100%, 260px); margin: 0 auto; }
+            .site-logo-footer { height: 72px; max-width: min(100%, 220px); }
+            @media (max-width: 575.98px) {
+                .navbar-brand img.site-logo-nav { height: 56px; }
+                .site-logo-sidebar, .site-logo-footer { height: 64px; }
+                .site-logo-auth { height: 84px; }
+            }
         </style>
 
     </head>

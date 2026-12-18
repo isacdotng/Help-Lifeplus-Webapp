@@ -77,6 +77,10 @@ class LoanRepaymentReminderTests(TestCase):
         self.assertEqual(sent.to, ['borrower@example.com'])
         self.assertIn(str(loan.monthly_payment), sent.body)
         self.assertIn(str(due_date), sent.subject)
+        html, mimetype = sent.alternatives[0]
+        self.assertEqual(mimetype, 'text/html')
+        self.assertIn('NGN 2,000.00', html)
+        self.assertIn('max-width:600px', html)
 
 
 class SavingsMaturityReminderTests(TestCase):
@@ -92,6 +96,10 @@ class SavingsMaturityReminderTests(TestCase):
         sent = mail.outbox[0]
         self.assertEqual(sent.to, ['saver@example.com'])
         self.assertIn(str(maturity_date), sent.subject)
+        html, mimetype = sent.alternatives[0]
+        self.assertEqual(mimetype, 'text/html')
+        self.assertIn('NGN 5,000.00', html)
+        self.assertIn('max-width:600px', html)
 
 
 class SendDueRemindersCommandTests(TestCase):

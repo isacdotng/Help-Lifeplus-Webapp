@@ -13,6 +13,8 @@ urlpatterns = [
     path('profile/', views.MemberProfileView.as_view(), name='profile'),
     # Member Application Flow
     path('apply/', views.apply_membership, name='apply_membership'),
+    path('apply/banks/', views.list_membership_banks, name='membership_banks'),
+    path('apply/resolve-account/', views.resolve_membership_account, name='resolve_membership_account'),
     path('application/status/', views.application_status, name='application_status'),
 
     path('payment/initiate/', views.PaystackMembershipPaymentView.as_view(), name='payment_initiate'),

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}{{ site_name }} update{% endblock %}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .email-shell { padding: 16px 10px !important; }
+      .email-header { padding: 22px 24px !important; }
+      .email-content { padding: 30px 24px !important; }
+      .email-footer { padding: 20px 24px !important; }
+      .email-heading { font-size: 26px !important; line-height: 34px !important; }
+      .detail-label, .detail-value { display:block !important; width:auto !important; text-align:left !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f2f6f3;color:#24342d;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;">
+  <span style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden;mso-hide:all;">{% block preheader %}An update from {{ site_name }}.{% endblock %}</span>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;background-color:#f2f6f3;">
+    <tr>
+      <td align="center" class="email-shell" style="padding:36px 16px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;max-width:600px;background-color:#ffffff;border-top:5px solid {{ brand_primary_color }};">
+          <tr>
+            <td class="email-header" style="padding:26px 44px;border-bottom:1px solid #e5ebe6;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-collapse:collapse;">
+                <tr>
+                  <td width="68" style="width:68px;vertical-align:middle;">
+                    {% if brand_logo_url %}<img src="{{ brand_logo_url }}" width="56" height="56" alt="{{ site_name }} logo" style="display:block;width:56px;height:56px;object-fit:contain;border:0;">{% endif %}
+                  </td>
+                  <td style="vertical-align:middle;font-family:Georgia,'Times New Roman',serif;font-size:20px;line-height:26px;font-weight:bold;color:{{ brand_primary_dark_color }};">{{ site_name }}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="email-content" style="padding:40px 44px 44px;font-size:16px;line-height:26px;color:#33453a;">
+              <p style="margin:0 0 12px;padding-left:11px;border-left:3px solid {{ brand_accent_color }};color:{{ brand_primary_color }};font-size:12px;line-height:18px;font-weight:bold;letter-spacing:1.6px;text-transform:uppercase;">{% block eyebrow %}Account update{% endblock %}</p>
+              <h1 class="email-heading" style="margin:0 0 22px;color:{{ brand_primary_dark_color }};font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:38px;font-weight:normal;">{% block heading %}{% endblock %}</h1>
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+          <tr>
+            <td class="email-footer" style="padding:24px 44px;background-color:#edf4ef;border-top:1px solid #e0e9e2;font-size:13px;line-height:20px;color:#53665a;">
+              <p style="margin:0 0 8px;">Sent by {{ site_name }}.</p>
+              <p style="margin:0;">{% if site_url %}<a href="{{ site_url }}" style="color:{{ brand_primary_dark_color }};text-decoration:underline;">Visit {{ site_name }}</a> &nbsp;&middot;&nbsp; {% endif %}&copy; {% now "Y" %} {{ site_name }}</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

@@ -1,12 +1,18 @@
-{% autoescape off %}
+{% extends 'emails/base.html' %}
 
-Hi {{user.first_name}},
-
+{% block title %}Account review · {{ site_name }}{% endblock %}
+{% block preheader %}Your {{ site_name }} account review is complete.{% endblock %}
+{% block eyebrow %}Account review{% endblock %}
+{% block heading %}{% if is_approved %}Your account is approved{% else %}An update on your account{% endif %}{% endblock %}
+{% block content %}
+<p style="margin:0 0 18px;">Hi {{ user.first_name|default:'there' }},</p>
 {% if is_approved %}
-Congratulations! Your licence has been approved by our admin team. --{{ site_name }}
+<p style="margin:0 0 26px;">Your {{ site_name }} account has been approved. You can now sign in to continue.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 26px;">
+  <tr><td bgcolor="{{ brand_primary_color }}" style="background-color:{{ brand_primary_color }};border-radius:6px;"><a href="{{ site_origin }}{% url 'login' %}" style="display:inline-block;padding:14px 24px;color:#ffffff;font-size:15px;line-height:20px;font-weight:bold;text-decoration:none;">Sign in</a></td></tr>
+</table>
 {% else %}
-We're sorry! You are not eligible for publishing your services on our platform. For more details, please contact support@getvetplatform.com. --GetVet
+<p style="margin:0 0 18px;">We could not approve your {{ site_name }} account at this time.</p>
+<p style="margin:0;">If you have questions about this decision, please contact our support team.</p>
 {% endif %}
-
-
-{% endautoescape %}
+{% endblock %}
